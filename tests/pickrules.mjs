@@ -15,7 +15,8 @@
 // Real data: production's /api/picks at 2:00 PM Pacific on Friday Nov 27, its kinds' records
 // (tests/fixtures/pick-kinds-20261127.json). /api/picks leaves out the kinds off the list, so
 // NBA threes and assists unders (off since Nov 1) have no record in it: here they stand for a kind
-// whose record was not read.
+// whose record was not read. LoL's series favourites (on from Nov 28, the thirteenth kind) came
+// after it, so they have none in it either.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -68,13 +69,13 @@ for (const k of j.kinds) console.log(`  ${k.kind.padEnd(13)} ${(k.status + (k.si
 ok(/max-age=600/.test(res.headers.get('cache-control') || '') && !asked.length, 'kept ten minutes at the edge; nothing fetched, so no odds read');
 const PICK_KINDS = (/const PICK_KINDS = \{([\s\S]*?)\n\};/.exec(wsrc) || ['', ''])[1];
 const kindKeys = [...PICK_KINDS.matchAll(/^ {2}([a-z_]+): \{/gm)].map((m) => m[1]);
-ok(kindKeys.length === 12 && j.kinds.length === 12 && kindKeys.every((k) => by[k]), `every kind Picks has carried, ${j.kinds.length} of ${kindKeys.length}`);
-ok(j.kinds.map((k) => k.kind).join() === 'nfl_ml,nfl_ptd,nba_ml,nhl_ml,nhl_more,soccer_fav,ufc_ml,mlb_ml,mlb_pp,nba_blk_more,nba_reb_gap,nba_pp',
-  "on first, held next, off last; the tabs' order of sports in each");
+ok(kindKeys.length === 13 && j.kinds.length === 13 && kindKeys.every((k) => by[k]), `every kind Picks has carried, ${j.kinds.length} of ${kindKeys.length}`);
+ok(j.kinds.map((k) => k.kind).join() === 'nfl_ml,nfl_ptd,nba_ml,nhl_ml,nhl_more,soccer_fav,ufc_ml,lol_ml,mlb_ml,mlb_pp,nba_blk_more,nba_reb_gap,nba_pp',
+  "on first, held next, off last; the tabs' order of sports in each, LoL after the UFC");
 ok(by.nba_pp.status === 'off' && by.nba_pp.since === '2026-11-01', 'threes and assists unders: off since Nov 1');
 ok(by.nba_blk_more.status === 'held' && by.nba_blk_more.since === '2026-11-24' && by.nba_reb_gap.status === 'held' && by.nba_reb_gap.since === '2026-11-24',
   'blocks Mores and rebounds Lesses: held off by hand since Nov 24');
-ok(j.kinds.filter((k) => k.status === 'on').length === 9 && j.kinds.filter((k) => k.status === 'on').every((k) => !k.since), 'the other nine on, with no date of leaving');
+ok(j.kinds.filter((k) => k.status === 'on').length === 10 && j.kinds.filter((k) => k.status === 'on').every((k) => !k.since), 'the other ten on, with no date of leaving');
 
 console.log('\n-- the records --');
 ok(by.nba_ml.record.n === 123 && by.nba_ml.record.hit === 94 && by.nba_ml.record.hitRate === 76.4 && by.nba_ml.record.proven === true, "NBA favourites at 65%+: 94 of 123, production's own");
@@ -82,7 +83,7 @@ ok(by.nba_blk_more.record.since && by.nba_blk_more.record.since.from === '2026-1
   'blocks Mores keep what they have done since their rule: 50 of 96 since Oct 27');
 ok(JSON.stringify(by.nhl_more.parts) === JSON.stringify([{ label: 'points', n: 228, hit: 114, hitRate: 50 }, { label: 'assists', n: 141, hit: 81, hitRate: 57.4 }]) && !('byStat' in by.nhl_more.record),
   'the NHL Mores by stat at the first read, points 114 of 228 and assists 81 of 141, without the whole band table');
-ok(by.nba_pp.record === null && !('parts' in by.nba_ml), 'a kind with no record kept shows none rather than a zero');
+ok(by.nba_pp.record === null && by.lol_ml.record === null && !('parts' in by.nba_ml), 'a kind with no record kept shows none rather than a zero (threes and assists, and LoL, newer than the copy)');
 
 console.log('\n-- the changes, dated --');
 const dates = (k) => by[k].changes.map((c) => c.date);
@@ -90,7 +91,8 @@ ok(j.kinds.every((k) => k.changes.length && k.changes.every((c, i, a) => /^\d{4}
   'every kind has its changes, each dated, oldest first');
 ok(['nba_ml', 'nba_pp', 'nfl_ml', 'soccer_fav', 'mlb_ml', 'mlb_pp'].every((k) => dates(k)[0] === '2026-10-09'), 'the first six kinds on from the list\'s first day, Oct 9');
 ok(dates('nhl_ml')[0] === '2026-10-22' && dates('nfl_ptd')[0] === '2026-10-27' && dates('nba_blk_more')[0] === '2026-10-28' && dates('nhl_more')[0] === '2026-10-28'
-  && dates('nba_reb_gap')[0] === '2026-10-30' && dates('ufc_ml')[0] === '2026-11-20', 'the rest from the day each came on: NHL Oct 22, passing TDs Oct 27, the Mores Oct 28, rebounds Oct 30, UFC Nov 20');
+  && dates('nba_reb_gap')[0] === '2026-10-30' && dates('ufc_ml')[0] === '2026-11-20' && dates('lol_ml').join() === '2026-11-28',
+  'the rest from the day each came on: NHL Oct 22, passing TDs Oct 27, the Mores Oct 28, rebounds Oct 30, UFC Nov 20, LoL Nov 28');
 ok(j.kinds.filter((k) => k.since).every((k) => k.changes[k.changes.length - 1].date === k.since), "a kind held or off: its last change is the day it left");
 ok(dates('nfl_ml').join() === '2026-10-09,2026-10-26' && /75%\+/.test(by.nfl_ml.changes[1].what), 'NFL favourites: on at 65%+, then the bar raised to 75%+ on Oct 26');
 ok(dates('nba_reb_gap').join() === '2026-10-30,2026-11-18,2026-11-24' && dates('nhl_more').join() === '2026-10-28,2026-11-14,2026-11-19',
@@ -106,10 +108,10 @@ const down = await call('/api/pick-rules');
 const jd = await down.json();
 dbDown = false;
 ok(down.status === 200 && /max-age=5\b/.test(down.headers.get('cache-control') || '') && /SQLITE_NOMEM/.test(jd.recordError || ''), 'a database refusal: said, and kept seconds');
-ok(jd.kinds.length === 12 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
+ok(jd.kinds.length === 13 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
 NOW = RealDate.parse('2026-12-02T20:00:00Z');
 const after = await (await call('/api/pick-rules')).json();
-ok(!('next' in after) && after.kinds.length === 12, 'Dec 2: the Dec 1 call is no longer shown as next');
+ok(!('next' in after) && after.kinds.length === 13, 'Dec 2: the Dec 1 call is no longer shown as next');
 NOW = RealDate.parse(K.asOf);
 
 // ---- the page ----------------------------------------------------------------------------------
@@ -141,12 +143,15 @@ ok(P.day('2026-11-01') === 'Nov 1' && P.day('2026-10-09') === 'Oct 9' && P.day('
 P.renderRules(j);
 const rows = els.trRules.innerHTML.split('<div class="tr-rule ').slice(1).map((r) => text('<div class="tr-rule ' + r));
 console.log('  ' + rows[0]);
-console.log('  ' + rows[9]);
-ok(els.trRulesSec.hidden === false && rows.length === 12, 'twelve rows, the section shown');
+console.log('  ' + rows[7]);
+console.log('  ' + rows[10]);
+ok(els.trRulesSec.hidden === false && rows.length === 13, 'thirteen rows, the section shown');
 ok(/^NFL moneyline favourite on Picks listed at 75%\+ · landed 22 of 27 \(81\.5%\) fewer than 30 graded Oct 9 On at 65%\+ Oct 26 Bar raised to 75%\+/.test(rows[0]),
   'NFL favourites first: on Picks, at 75%+, 22 of 27 with too few graded to judge, then its two changes');
-ok(/^NBA blocks More \(PrizePicks\) held off since Nov 24 listed at 55%\+ · landed 66 of 119 \(55\.5%\) · 50 of 96 \(52\.1%\) since Oct 27 /.test(rows[9]),
+ok(/^NBA blocks More \(PrizePicks\) held off since Nov 24 listed at 55%\+ · landed 66 of 119 \(55\.5%\) · 50 of 96 \(52\.1%\) since Oct 27 /.test(rows[10]),
   'blocks Mores: held off since Nov 24, their whole record and the run since their rule');
+ok(/^LoL series favourite, both teams 8\+ maps on Picks listed at 75%\+ · record not read just now Nov 28 On at 75%\+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 \(82%\)/.test(rows[7])
+  && rows[6].startsWith('UFC moneyline') && rows[8].startsWith('MLB'), 'LoL between the UFC and MLB: on Picks at 75%+, and the day it came on with the replay behind it');
 const reb = rows.find((r) => r.startsWith('NBA rebounds Less'));
 const nhl = rows.find((r) => r.startsWith('NHL points/assists More'));
 ok(/landed 144 of 282 \(51\.1%\) under 54\.2%/.test(reb) && /landed 195 of 369 \(52\.8%\) under 54\.2%/.test(nhl), "a full record under the 6-pick Flex's 54.2% is marked: rebounds Lesses, the NHL Mores");
@@ -154,15 +159,16 @@ ok(/points 114 of 228 \(50\.0%\) · assists 81 of 141 \(57\.4%\)/.test(nhl) && /
   'the NHL Mores by stat, and the band rule with its date');
 const ufc = rows.find((r) => r.startsWith('UFC moneyline'));
 ok(/landed 2 of 4 \(50\.0%\) fewer than 30 graded/.test(ufc) && !/under 54\.2%/.test(ufc), 'a thin record, UFC 2 of 4, is said to be thin and not held to the bar');
-ok(/^NBA PrizePicks under .* off Picks since Nov 1 listed at 70%\+ · record not read just now Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[11]), 'threes and assists: off since Nov 1, no record read, three dated changes');
+ok(/^NBA PrizePicks under .* off Picks since Nov 1 listed at 70%\+ · record not read just now Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[12]), 'threes and assists: off since Nov 1, no record read, three dated changes');
 ok(!/under 54\.2%/.test(rows.find((r) => r.startsWith('NBA moneyline'))), 'a favourite over the bar carries no mark');
 const foot = text(els.trRulesFoot.innerHTML);
 console.log('  ' + foot.slice(0, 200) + '…');
 ok(/^Against 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
-  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 1 : The NBA props card's legs/.test(foot),
-  'under it: the 54.2% said, the logging, what is never on Picks, and Dec 1');
+  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 1 : The NBA props card's legs/.test(foot)
+  && /; LoL kills, assists and deaths, until your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
+  'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and Dec 1');
 P.renderRules(jd);
-ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 12, 'the records failing: every row says it, none reads a zero');
+ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');
 
 const rulesAt = html.indexOf('id="trRulesSec"'), stripAt = html.indexOf('id="trStrip"');
 ok(rulesAt > 0 && rulesAt < stripAt && /<section class="tr-sec" id="trRulesSec" hidden>/.test(html) && /<h2>What's on Picks, and why<\/h2>/.test(html) && /<h2>MLB batter unders<\/h2>/.test(html),

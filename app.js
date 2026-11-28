@@ -2043,6 +2043,9 @@
   function initialsOf(name, team) {
     const clean = (s) => String(s || '').replace(/\s+ML$/, '').replace(/[^\p{L}\s.'-]/gu, '');
     if (team) {
+      // A short name with a digit in it stays whole (2026-11-28): LoL's "T1" read "T".
+      const whole = String(name || '').replace(/\s+ML$/, '').trim();
+      if (/^[A-Z][A-Z0-9]{1,3}$/.test(whole) && /\d/.test(whole)) return whole;
       const raw = clean(name).trim();
       if (/^[A-Z]{2,4}$/.test(raw)) return raw;
       const words = raw.split(/\s+/).filter((w) => w && !/^(FC|SC|CF|AFC|AC|SV|CD|FK)$/i.test(w));
@@ -5913,8 +5916,8 @@
   // question. /api/picks builds the list from the logs, admits only kinds of leg
   // whose stated chance has held up, and logs what it shows so the list earns a
   // record of its own. Each star takes the leg under the id its own board uses.
-  const PICK_BOARD = { mlb_ml: 'ML', mlb_pp: 'PrizePicks', nba_ml: 'NBA ML', nba_pp: 'PrizePicks', nba_blk_more: 'PrizePicks', nba_reb_gap: 'PrizePicks', nhl_ml: 'NHL ML', nhl_more: 'PrizePicks', nfl_ml: 'NFL ML', soccer_fav: 'Soccer', ufc_ml: 'UFC ML' };
-  const PICK_SPORT = { mlb: 'MLB', nba: 'NBA', nhl: 'NHL', nfl: 'NFL', soccer: 'Soccer', ufc: 'UFC' };
+  const PICK_BOARD = { mlb_ml: 'ML', mlb_pp: 'PrizePicks', nba_ml: 'NBA ML', nba_pp: 'PrizePicks', nba_blk_more: 'PrizePicks', nba_reb_gap: 'PrizePicks', nhl_ml: 'NHL ML', nhl_more: 'PrizePicks', nfl_ml: 'NFL ML', soccer_fav: 'Soccer', ufc_ml: 'UFC ML', lol_ml: 'LoL ML' };
+  const PICK_SPORT = { mlb: 'MLB', nba: 'NBA', nhl: 'NHL', nfl: 'NFL', soccer: 'Soccer', ufc: 'UFC', lol: 'LoL' };
   // Placeholder legs while the list loads (2026-10-12): the section was a
   // blank area for the seconds /api/picks takes on first open.
   // The heading is the recap card's since step 6, so it waits here too.
@@ -8834,7 +8837,7 @@
       + `<span><b>★ 75%+, both teams 8+ maps</b> ${lolOf(r.picks)}</span>`
       + `<span><b>65–75%</b> ${lolOf(b['65-75'])}</span>`
       + `<span><b>Under 65%</b> ${lolOf(under)}</span>`
-      + '<span class="ufc-rec-note">Each series’ favourite, at the chance on show when it started. In the replay of the 2026 season, 75%+ with both teams eight maps in won 131 of 160 (82%, about 83% shown); 65–75% was noisy. Not on Picks yet.</span>'
+      + '<span class="ufc-rec-note">Each series’ favourite, at the chance on show when it started. In the replay of the 2026 season, 75%+ with both teams eight maps in won 131 of 160 (82%, about 83% shown); 65–75% was noisy. The ★ ones go on Picks and in its moneyline entry.</span>'
       + '</div>';
   }
   function lolMatchHtml(m, view = 'ml') {
@@ -8849,7 +8852,7 @@
       return `<div class="lol-t${fav ? ' is-fav' : ''}${x.won ? ' is-won' : ''}">`
         + `<span class="lol-tn"><b>${esc(lolName(x.name))}${x.won ? ' <span class="ufc-w">W</span>' : ''}</b>${known ? `<span class="lol-tm">${esc(String(x.maps))} map${x.maps === 1 ? '' : 's'}</span>` : ''}</span>`
         + (m.score ? `<span class="lol-sc">${esc(String(m.score[i]))}</span>` : '')
-        + `<span class="lol-p">${x.p != null ? `${fav && m.bar ? '<span class="ufc-star" title="75%+ with both teams eight maps in">★</span> ' : ''}${esc(String(x.p))}%` : '—'}</span>`
+        + `<span class="lol-p">${x.p != null ? `${fav && m.bar ? '<span class="ufc-star" title="On Picks: 75%+ with both teams eight maps in">★</span> ' : ''}${esc(String(x.p))}%` : '—'}</span>`
         + '</div>';
     };
     const split = t[0] && t[0].p != null ? `<div class="lol-split" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, t[0].p))}%"></span></div>` : '';

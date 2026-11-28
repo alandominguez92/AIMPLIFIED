@@ -5483,7 +5483,7 @@ function entryNflKey(gameId) {
 }
 async function gradeEntryLegsOther(db) {
   const open = ((await db.prepare(
-    "SELECT * FROM entry_legs WHERE result IS NULL AND sport IN ('nfl','soccer','nba','nhl','ufc') AND game_id IS NOT NULL"
+    "SELECT * FROM entry_legs WHERE result IS NULL AND sport IN ('nfl','soccer','nba','nhl','ufc','lol') AND game_id IS NOT NULL"
   ).all()).results || []).filter((l) => l.market === 'ml' || (l.sport === 'nfl' && ENTRY_NFL_YDS[l.market])
     || (l.sport === 'nba' && nbaPropMarket(l.market))
     || (l.sport === 'nhl' && NHL_PROP_COLS.includes(l.market))
@@ -5522,6 +5522,14 @@ async function gradeEntryLegsOther(db) {
         ORDER BY sport, date, game_id, market`
     ).bind(...socIds).all()).results || []);
   }
+  // A LoL series (2026-11-28) by Leaguepedia's match id, the leg's game, from the LoL tab's log.
+  const lolById = new Map();
+  const lolIds = [...new Set(open.filter((l) => l.sport === 'lol' && l.market === 'ml').map((l) => String(l.game_id).replace(/^g/, '')))];
+  try {
+    for (const ids of lolChunks(lolIds)) {
+      for (const s of ((await db.prepare(`SELECT match_id, start, team1, team2, winner, ff FROM lolseries WHERE match_id IN (${lolMarks(ids.length)})`).bind(...ids).all()).results || [])) lolById.set(s.match_id, s);
+    }
+  } catch (e) { /* no LoL tables yet */ }
   const keys = open.filter((l) => l.sport === 'nfl').map((l) => entryNflKey(l.game_id)).filter(Boolean);
   let nflGames = [], nflYds = [];
   if (keys.length) {
@@ -5608,6 +5616,10 @@ async function gradeEntryLegsOther(db) {
         }
       } else if (d.settled) result = 'void';
       else continue;
+    } else if (l.sport === 'lol') {
+      // The team by name, or by the side it was listed on; a forfeit voids it, as the log does.
+      result = lolLegResult(lolById.get(String(l.game_id).replace(/^g/, '')), l.player, l.side === 'team1' ? 1 : l.side === 'team2' ? 2 : null);
+      if (!result) continue;
     } else if (BY_ID.includes(l.sport)) {
       const g = soc.find((x) => x.sport === l.sport && x.game_id === String(l.game_id).replace(/^g/, ''));
       if (!g) continue;
@@ -6016,7 +6028,7 @@ const REC_SOURCES = {
   // trackRecordMlb: the track record's MLB half, every row of six tables.
   'track-mlb': [['picks'], ['bpicks'], ['mlpicks'], ['rlpicks'], ['totpicks'], ['pppicks']],
   // pickKindRecords: graded rows only (each read is `result IN (...)`).
-  'pick-kinds': [['mlpicks', REC_GRADED], ['pppicks', REC_GRADED], ['gmpicks', REC_GRADED], ['nbapp', REC_GRADED], ['nhlpp', REC_GRADED]],
+  'pick-kinds': [['mlpicks', REC_GRADED], ['pppicks', REC_GRADED], ['gmpicks', REC_GRADED], ['nbapp', REC_GRADED], ['nhlpp', REC_GRADED], ['lolseries', REC_GRADED]],
   // edgeBetRecord: the edge bets once graded.
   'edge-bets': [['edgebets', REC_GRADED]],
   // socPropsBoard's record at the default lines.
@@ -9183,6 +9195,11 @@ const PICK_KINDS = {
   // UFC from 2026-11-19, the owner's call ("Moneyline now"): the other moneylines' bar, the sharp
   // books' favourite at 65%+. No record of its own yet; the UFC tab keeps it from the first card.
   ufc_ml: { sport: 'ufc', label: 'UFC moneyline favourite', min: 65 },
+  // League of Legends from 2026-11-28, the owner's call ("PrizePicks has LoL team picks, go ahead
+  // with step 2"): the LoL tab's own chance (no book in the odds feed prices esports), at 75%+ with
+  // both teams eight maps into the season (lolPickLeg). The Nov 27 replay of 2026: those favourites
+  // won 131 of 160 (82%, about 83% shown); at 65-75% the chance was noisy, so they stay on the tab.
+  lol_ml: { sport: 'lol', label: 'LoL series favourite, both teams 8+ maps', min: 75 },
 };
 // ---- Edge and stake (2026-10-27, the owner's call: quarter Kelly) -----------
 // Edge is where the chance and the price meet: EV = p x decimal - 1, so +110
@@ -9272,7 +9289,8 @@ function entryStake(ps, type) {              // ps: chances 0-1
 // stays led by its player picks, with one NFL team pick; the moneylines have an
 // entry of their own (ML_ENTRY_KINDS, mlPoolOf).
 const PP_ENTRY_KINDS = new Set(['mlb_pp', 'nba_pp', 'nba_blk_more', 'nba_reb_gap', 'nhl_more', 'nfl_ptd']);
-const ML_ENTRY_KINDS = new Set(['mlb_ml', 'nba_ml', 'nhl_ml', 'nfl_ml', 'soccer_fav', 'ufc_ml']);
+// LoL's series favourites from 2026-11-28: PrizePicks takes LoL team picks (the owner).
+const ML_ENTRY_KINDS = new Set(['mlb_ml', 'nba_ml', 'nhl_ml', 'nfl_ml', 'soccer_fav', 'ufc_ml', 'lol_ml']);
 
 // ---- Bets with an edge (2026-10-27) -------------------------------------------
 // The list ranks by how likely a leg is to land; sharp betting asks where a
@@ -10164,6 +10182,19 @@ async function picksCandidates(env, now) {
     }
   }
 
+  // League of Legends (2026-11-28): each series' favourite from the LoL tab's own log, whose chance
+  // is kept current until the start (lolLogSeries), at the bar (lolPickLeg). Through lolseries_start;
+  // no table until lolTick has run once.
+  try {
+    const lol = (await db.prepare(`SELECT match_id, league, date, start, bo, team1, team2, p1, maps1, maps2 FROM lolseries
+        WHERE start > ? AND start <= ? AND graded_at IS NULL AND ff IS NULL AND p1 IS NOT NULL`)
+      .bind(new Date(now).toISOString(), new Date(until).toISOString()).all()).results || [];
+    for (const s of lol) { const l = lolPickLeg(s); if (l) legs.push(l); }
+  } catch (e) {
+    // A refused read leaves the list's LoL rows as they were; no table yet has none to leave.
+    if (!/no such table/i.test(String((e && e.message) || e))) unavailable.add('lol_ml');
+  }
+
   // NBA PrizePicks unders: rotation players, as on the NBA card, in the
   // markets the list was built on (blocks and steals are logged only). Nothing
   // dated from PICK_KINDS.nba_pp.off on: only a replay of an earlier day gets
@@ -10453,6 +10484,11 @@ async function dayPickResult(db, r) {
       r.src_date, r.game_id, r.player_key, r.market);
     return ppMoreResult(ppShownResult(m, r.label));
   }
+  // A LoL series (2026-11-28) by the schedule's result, on the team listed; a forfeit void.
+  if (r.kind === 'lol_ml') {
+    const s = await one('SELECT start, team1, team2, winner, ff FROM lolseries WHERE match_id = ?', r.game_id);
+    return { win: 'hit', loss: 'miss', void: 'void' }[lolLegResult(s, r.team)] || null;
+  }
   const sport = PICK_GM_SPORT[r.kind];
   if (!sport) return null;
   const m = await one('SELECT result FROM gmpicks WHERE sport = ? AND date = ? AND game_id = ? AND market = ?', sport, r.src_date, r.game_id, r.market);
@@ -10565,6 +10601,10 @@ async function dayPickDrops(db, now, listed) {
       why = gmDropWhy(g, r, other);
       // As listed: a favourite that flipped is a different leg.
       if (g && g.pick === r.team) result = { win: 'hit', loss: 'miss', push: 'push', void: 'void' }[g.result] || null;
+    } else if (r.kind === 'lol_ml') {
+      const s = await one('SELECT start, team1, team2, p1, winner, ff FROM lolseries WHERE match_id = ?', r.game_id);
+      why = lolDropWhy(s, r, other);
+      if (s && s.p1 != null && (s.p1 >= 50 ? s.team1 : s.team2) === r.team) result = { win: 'hit', loss: 'miss', void: 'void' }[lolLegResult(s, r.team)] || null;
     }
     if (!why) why = other ? dropOutranked(other) : 'off the list before its start';
     return { date: r.date, kind: r.kind, label: r.label, p: round1(r.p), lastOn: r.seen_at, why, result, ...(actual != null ? { actual } : {}) };
@@ -10583,6 +10623,8 @@ const PICK_KINDS_SETTLE_MS = 30 * 60e3;
 async function pickKindRecords(env) {
   const db = env.DB;
   await ensureMlPickSchema(db); await ensurePpSchema(db); await ensureGamePickSchema(db); await ensureNbaSchema(db); await ensureNhlPpSchema(db);
+  // The LoL log too (2026-11-28), for the trigger on it: once an isolate, as ensureRecordFlags goes.
+  if (!REC_READY.has('pick-kinds')) await ensureLolSchema(db);
   return recordCached(env, 'pick-kinds', async () => ({ data: await pickKindBuild(db), complete: true }), '', PICK_KINDS_SETTLE_MS);
 }
 async function pickKindBuild(db) {
@@ -10605,6 +10647,13 @@ async function pickKindBuild(db) {
   // 2026-09-24 a capture filed four Sunday passers under Thursday too.
   const ptd = (await db.prepare("SELECT date, game_id, commence, market, win_prob, result FROM gmpicks WHERE sport = 'nflptd' AND result IN ('win','loss')").all()).results || [];
   for (const r of dedupePassTds(ptd)) if (r.win_prob != null && r.win_prob >= PICK_KINDS.nfl_ptd.min) add('nfl_ptd', r.result === 'win');
+  // LoL series favourites (2026-11-28), from the LoL tab's log: graded on the favourite at its last
+  // chance before the start, at the bar with both teams eight maps in, as lolPickLeg lists them.
+  try {
+    for (const s of ((await db.prepare("SELECT p1, maps1, maps2, result FROM lolseries WHERE result IN ('win','loss')").all()).results || [])) {
+      if (s.p1 != null && lolWarm(s) && lolFavP(s) >= PICK_KINDS.lol_ml.min) add('lol_ml', s.result === 'win');
+    }
+  } catch (e) { /* no LoL tables yet */ }
   // The kind's record is the legs the list carries, so a blocks or steals leg,
   // or one under a PrizePicks line below the books', cannot vouch for a threes
   // leg beside it.
@@ -10882,14 +10931,17 @@ function pickRuleLog() {
       [SOCCER_LEAGUES.bundesliga.from, 'Bundesliga in for the Europa League, which the books priced only a handful of games in'],
     ],
     ufc_ml: [['2026-11-20', "On at 65%+, the other moneylines' bar"]],
+    lol_ml: [['2026-11-28', 'On at 75%+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 (82%) against about 83% shown. 65-75% stays on the LoL tab']],
   };
 }
-// Logged and graded, never on Picks.
+// Logged and graded, never on Picks. LoL's props (2026-11-28) wait for your PrizePicks lines to
+// land 55%+ over 100 or more legs (step three of the LoL plan).
 const PICK_LOGGED_ONLY = ['NBA blocks and steals unders', 'NHL points and assists Lesses', "the NBA, NHL and NFL props cards' legs",
-  'soccer props', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns'];
+  'soccer props', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns',
+  'LoL kills, assists and deaths, until your PrizePicks lines land 55%+ over 100 or more'];
 // The next call the owner set (2026-11-26): the NBA props card's legs, on Dec 1.
 const PICK_NEXT = { date: '2026-12-01', what: "The NBA props card's legs, threes and assists aside: on Picks if they have landed 55%+ over 100 or more legs since the Nov 20 fix, else they wait" };
-const PICK_SPORT_ORDER = ['nfl', 'nba', 'nhl', 'soccer', 'ufc', 'mlb'];   // the tabs' order
+const PICK_SPORT_ORDER = ['nfl', 'nba', 'nhl', 'soccer', 'ufc', 'lol', 'mlb'];   // the tabs' order
 // A kind's place on the list on a date: taken off (PICK_KINDS' off), held by hand (PICK_HELD), or on.
 function pickKindPlace(kind, v, date) {
   if (v.off && date >= v.off) return { status: 'off', since: v.off };
@@ -13570,6 +13622,8 @@ async function ensureLolSchema(db) {
     kills INTEGER, deaths INTEGER, assists INTEGER, team_kills INTEGER, win INTEGER, PRIMARY KEY (game_id, player))`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS lolplayers_who ON lolplayers (player, start)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS lolgames_match ON lolgames (match_id)').run();
+  // Picks reads the series to start in the next day (2026-11-28), every fifteen minutes.
+  await db.prepare('CREATE INDEX IF NOT EXISTS lolseries_start ON lolseries (start)').run();
   // Each player's kills, assists and deaths over the maps PrizePicks counts (2026-11-28): the
   // stand-in line and the rule's side logged until the start, PrizePicks' line where typed, and
   // what he did.
@@ -13718,6 +13772,48 @@ function lolRecordOf(rows) {
   for (const [k, lo, hi] of [['50-55', 50, 55], ['55-65', 55, 65], ['65-75', 65, 75], ['75+', 75, 101]]) byBand[k] = tally(g.filter((x) => x.p >= lo && x.p < hi));
   return { n: g.length, byBand, picks: tally(g.filter((x) => x.p >= 75 && x.warm)),
     byLeague: Object.fromEntries(LOL_LEAGUES.map((L) => [L, tally(g.filter((x) => x.league === L && x.p >= 65))])) };
+}
+
+// ---- On Picks (2026-11-28, step two: "PrizePicks has LoL team picks") ----------------------------
+// Both teams eight maps into the season, and the favourite's chance, from a lolseries row.
+const lolWarm = (s) => (s.maps1 || 0) >= LOL_WARM_MAPS && (s.maps2 || 0) >= LOL_WARM_MAPS;
+const lolFavP = (s) => (s.p1 >= 50 ? s.p1 : round1(100 - s.p1));
+// Leaguepedia tells teams of one name apart in brackets, "LYON (2024 American Team)", as the tab's lolName.
+const lolShort = (n) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '') || String(n || '');
+// A series' favourite as a Picks leg, at PICK_KINDS.lol_ml's bar with both teams warm, else null.
+// No book prices esports: no price, no link, no price history. The leg's team is Leaguepedia's name,
+// which its result is read by; the side is the schedule's.
+function lolPickLeg(s) {
+  if (!s || s.p1 == null || !lolWarm(s)) return null;
+  const p = lolFavP(s);
+  if (!(p >= PICK_KINDS.lol_ml.min)) return null;
+  const fav = s.p1 >= 50 ? 1 : 2, team = fav === 1 ? s.team1 : s.team2, opp = fav === 1 ? s.team2 : s.team1;
+  return { kind: 'lol_ml', gameKey: 'lol:' + s.match_id, legId: `lol:ml:${s.match_id}:${fav}`, p, commence: s.start, odds: null,
+    league: `LoL · ${s.league}`,
+    title: `${lolShort(team)} ML`, sub: `v ${lolShort(opp)} · ${s.bo > 1 ? `Best of ${s.bo}` : 'One map'} · no book price`,
+    src: { date: s.date, game_id: s.match_id, team, market: 'ml' },
+    spec: { sport: 'lol', date: ptDateOf(Date.parse(s.start)), gamePk: s.match_id, player: team, team: lolShort(team), market: 'ml',
+      side: fav === 1 ? 'team1' : 'team2', logo: null, book: { line: null, price: null, win: p }, pp: null } };
+}
+// How a leg on one team of a series went: win, loss, void (a forfeit, as the log has it), or null
+// until the result is in. The team by name, else by its side (1 or 2). A result counts from the
+// start only: a replay's schedule carries the results to come.
+function lolLegResult(s, team, side = null) {
+  if (!s || !(Date.parse(s.start) <= Date.now())) return null;
+  if (s.ff) return 'void';
+  if (s.winner !== 1 && s.winner !== 2) return null;
+  const mine = team === s.team1 ? 1 : team === s.team2 ? 2 : side;
+  return mine === 1 || mine === 2 ? (mine === s.winner ? 'win' : 'loss') : null;
+}
+// Why a listed favourite left the list before its start, from its row at the start.
+function lolDropWhy(s, r, other) {
+  if (!s) return null;
+  if (s.ff) return 'a forfeit: the series was not played';
+  if (s.p1 == null) return null;
+  const fav = s.p1 >= 50 ? s.team1 : s.team2, p = lolFavP(s), min = PICK_KINDS.lol_ml.min;
+  if (fav !== r.team) return `the favourite became ${lolShort(fav)}`;
+  if (p < min) return `its chance was ${round1(p)}% by the start, under the ${min}% bar`;
+  return other ? dropOutranked(other) : null;
 }
 
 // ---------------------------------------------------------------------------
