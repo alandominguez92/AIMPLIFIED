@@ -419,6 +419,8 @@ const HANDLER = {
       ctx.waitUntil(nhlGoalieTick(d1Env(env, 'nhlGoalieTick')).catch(() => null));
       // And whether each sport's stats are still arriving: no requests at all.
       ctx.waitUntil(feedHealthTick(d1Env(env, 'feedHealthTick')).catch(() => null));
+      // The eight MLB rows from before the moved-game rule, voided once (2026-11-28): one StatsAPI call.
+      ctx.waitUntil(voidMovedOnce(d1Env(env, 'voidMovedOnce')).catch(() => null));
       return;
     }
     ctx.waitUntil(captureCloses(d1Env(env, 'captureCloses'), ctx));
@@ -7462,39 +7464,68 @@ const MOVED_VOID_SET = {
   rlpicks: "result='void', team_score=NULL, opp_score=NULL",
   totpicks: "result='void', total_runs=NULL",
 };
+// The repair itself, for the route and for voidMovedOnce. pks and answered say how many games were
+// looked up and how many StatsAPI answered for: none answered voids nothing, on no guess.
+async function voidMovedRows(db, since, until) {
+  await ensureMlPickSchema(db); await ensureRlPickSchema(db); await ensureTotSchema(db);
+  const found = [];
+  for (const table of Object.keys(MOVED_VOID_SET)) {
+    const rows = (await db.prepare(`SELECT date, game_id, result FROM ${table} WHERE date >= ? AND date < ?`)
+      .bind(since, until).all()).results || [];
+    const dates = {};
+    for (const r of rows) (dates[r.game_id] = dates[r.game_id] || new Set()).add(r.date);
+    for (const r of rows) {
+      if (r.result != null && r.result !== 'void' && dates[r.game_id].size > 1) found.push({ table, ...r });
+    }
+  }
+  const pks = [...new Set(found.map((r) => r.game_id))];
+  const byPk = found.length ? await gamesByPk(found.map((r) => r.game_id)) : {};
+  const voided = [], stmts = [];
+  for (const r of found) {
+    const g = byPk[r.game_id];
+    if (!movedOffDate(g, r.date)) continue;
+    stmts.push(db.prepare(`UPDATE ${r.table} SET ${MOVED_VOID_SET[r.table]} WHERE date=? AND game_id=? AND result IS NOT NULL AND result <> 'void'`)
+      .bind(r.date, r.game_id));
+    voided.push({ table: r.table, date: r.date, game_id: r.game_id, was: r.result, playedOn: g.officialDate });
+  }
+  if (stmts.length) await db.batch(stmts);
+  for (const v of voided) console.log(`mlb-void-moved: ${v.table} ${v.date} ${v.game_id} ${v.was} -> void (played ${v.playedOn})`);
+  return { since, until, checked: found.length, pks: pks.length, answered: pks.filter((k) => byPk[k]).length, voided };
+}
 async function voidMovedGameRows(env, url) {
   if (!env || !env.DB) return cors(json({ error: 'env.DB not configured' }, 30));
-  const db = env.DB;
   try {
-    await ensureMlPickSchema(db); await ensureRlPickSchema(db); await ensureTotSchema(db);
     const q = url && url.searchParams ? String(url.searchParams.get('since') || '').trim() : '';
     const since = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : slateDateOffset(-14);
-    const until = slateDate();
-    const found = [];
-    for (const table of Object.keys(MOVED_VOID_SET)) {
-      const rows = (await db.prepare(`SELECT date, game_id, result FROM ${table} WHERE date >= ? AND date < ?`)
-        .bind(since, until).all()).results || [];
-      const dates = {};
-      for (const r of rows) (dates[r.game_id] = dates[r.game_id] || new Set()).add(r.date);
-      for (const r of rows) {
-        if (r.result != null && r.result !== 'void' && dates[r.game_id].size > 1) found.push({ table, ...r });
-      }
-    }
-    const byPk = found.length ? await gamesByPk(found.map((r) => r.game_id)) : {};
-    const voided = [], stmts = [];
-    for (const r of found) {
-      const g = byPk[r.game_id];
-      if (!movedOffDate(g, r.date)) continue;
-      stmts.push(db.prepare(`UPDATE ${r.table} SET ${MOVED_VOID_SET[r.table]} WHERE date=? AND game_id=? AND result IS NOT NULL AND result <> 'void'`)
-        .bind(r.date, r.game_id));
-      voided.push({ table: r.table, date: r.date, game_id: r.game_id, was: r.result, playedOn: g.officialDate });
-    }
-    if (stmts.length) await db.batch(stmts);
-    for (const v of voided) console.log(`mlb-void-moved: ${v.table} ${v.date} ${v.game_id} ${v.was} -> void (played ${v.playedOn})`);
-    return cors(json({ since, until, checked: found.length, voided }, 5));
+    return cors(json(await voidMovedRows(env.DB, since, slateDate()), 5));
   } catch (e) {
     return cors(json({ error: String((e && e.message) || e) }, 5));
   }
+}
+// The rows that rule never reached (2026-11-28, the owner's OK): eight moneylines from Jul 10 to
+// Sep 22, each logged for a rainout that was played the next day, so the same game counted on two
+// dates. Seven were passes; one was the posted Reds -174 of Jul 27, a loss. Any run line or total
+// logged beside them goes the same way. The repair runs once, from Jul 1, on the grading cron,
+// since /api/mlb-void-moved is locked. It is kept as done in feed_cache, with what it voided. A
+// run whose StatsAPI lookup came back empty voids nothing and runs again on the next tick. A run
+// again after it is done (a refused read of the flag) finds nothing to void, and leaves the first
+// run's record as it was.
+const MOVED_ONCE = { key: 'once:mlb-void-moved', since: '2026-07-01' };
+let movedOnceDone = false;
+async function voidMovedOnce(env) {
+  if (movedOnceDone || !env || !env.DB) return null;
+  const db = env.DB;
+  const was = await loadFeedCache(db, MOVED_ONCE.key);
+  if (was.present) { movedOnceDone = true; return null; }
+  const out = await voidMovedRows(db, MOVED_ONCE.since, slateDate());
+  if (out.pks && !out.answered) return out;
+  movedOnceDone = true;
+  try {
+    await ensureFeedCacheSchema(db);
+    await db.prepare('INSERT OR IGNORE INTO feed_cache (key, data, updated_at, claimed_until) VALUES (?,?,?,0)')
+      .bind(MOVED_ONCE.key, JSON.stringify({ at: new Date().toISOString(), ...out }), Date.now()).run();
+  } catch (e) { /* the next isolate's run finds nothing left to void */ }
+  return out;
 }
 
 // Aggregate the graded moneyline picks into a record/units/ROI/CLV summary,

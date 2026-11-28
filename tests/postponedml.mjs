@@ -9,6 +9,11 @@
 // Books void a postponed MLB moneyline not played that day, so the 10-16 row is
 // void. The row logged on 10-18, the day it was played, grades as normal.
 //
+// The rows graded before the rule (eight in production, Jul 10 to Sep 22, each a
+// rainout played the next day) are voided by the same repair run once from the
+// grading cron, from Jul 1 (2026-11-28, the owner's OK), the route being locked.
+// The ALCS rows stand in for them here, graded back as production had them.
+//
 // Every StatsAPI answer is a recorded payload (tests/fixtures), and the stub
 // answers only the exact URLs the graders ask for. Rows live in a real SQLite
 // database because the repair is an UPDATE whose WHERE clause is the safety
@@ -185,6 +190,39 @@ ok(Array.isArray(again.voided) && again.voided.length === 0, `a second run chang
 
 const after = (await rebuild()).ml || {};
 ok(after.record === '0–1' && after.tracked === 1, `the posted record is unchanged by the repair (${after.record})`);
+
+console.log('\n-- once, from the grading cron: the rows from before the rule, from Jul 1 (2026-11-28) --');
+// The 10-16 rows graded back off Game 5, as production's eight were before Oct 19.
+const regrade = () => {
+  sq.prepare("UPDATE mlpicks SET result='loss', team_score=1, opp_score=3 WHERE date='2026-10-16'").run();
+  sq.prepare("UPDATE rlpicks SET result='loss', team_score=1, opp_score=3 WHERE date='2026-10-16'").run();
+  sq.prepare("UPDATE totpicks SET result='win', total_runs=4 WHERE date='2026-10-16'").run();
+};
+regrade();
+const GRADE_CRON = (src.match(/const GRADE_CRON = '([^']+)'/) || [])[1];
+const fireGrade = async () => { const held = []; await mod.default.scheduled({ cron: GRADE_CRON, scheduledTime: Date.now() }, env, { waitUntil: (p) => held.push(p) }); await Promise.allSettled(held); };
+const onceRow = () => sq.prepare("SELECT data FROM feed_cache WHERE key = 'once:mlb-void-moved'").get();
+const lookups = () => asked.filter((u) => u.includes('gamePks=')).length;
+pkDown = true;
+asked.length = 0;
+await fireGrade();
+pkDown = false;
+ok(lookups() === 1 && asked.some((u) => u.includes('gamePks=849817&')) && ml('2026-10-16').result === 'loss' && !onceRow(),
+  `a tick whose lookup fails voids nothing and is not kept as done (${lookups()} lookup, 10-16 ${ml('2026-10-16').result})`);
+asked.length = 0;
+await fireGrade();
+const once = onceRow() ? JSON.parse(onceRow().data) : {};
+const ov = (once.voided || []).map((x) => `${x.table} ${x.date} ${x.was}`).sort().join(' | ');
+ok(lookups() === 1 && ml('2026-10-16').result === 'void' && rl('2026-10-16').result === 'void' && tot('2026-10-16').result === 'void' && ml('2026-10-16').team_score === null,
+  `the next tick voids the three 10-16 rows in one lookup (${show(ml('2026-10-16'))})`);
+ok(ml('2026-10-18').result === 'loss' && rl('2026-10-18').result === 'loss' && tot('2026-10-18').result === 'win' && ml('2026-06-16', 'g824912').result === 'loss',
+  'the rows on the day played, and those before Jul 1, untouched');
+ok(once.since === '2026-07-01' && once.pks === 1 && once.answered === 1 && ov === 'mlpicks 2026-10-16 loss | rlpicks 2026-10-16 loss | totpicks 2026-10-16 win',
+  `kept as done, with what it voided (${ov})`);
+regrade();
+asked.length = 0;
+await fireGrade();
+ok(lookups() === 0 && ml('2026-10-16').result === 'loss', 'once: a later tick runs nothing, even with a row back as graded');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
