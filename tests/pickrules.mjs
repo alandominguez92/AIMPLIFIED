@@ -165,7 +165,7 @@ const foot = text(els.trRulesFoot.innerHTML);
 console.log('  ' + foot.slice(0, 200) + '…');
 ok(/^Against 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
   && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 1 : The NBA props card's legs/.test(foot)
-  && /; LoL kills, assists and deaths, until your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
+  && /; LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
   'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and Dec 1');
 P.renderRules(jd);
 ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');

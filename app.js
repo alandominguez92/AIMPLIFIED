@@ -8890,11 +8890,18 @@
     const of = (x) => (x && x.n ? `${x.hit} of ${x.n} (${Math.round(x.hit / x.n * 1000) / 10}%)` : 'none graded yet');
     const big = stat === 'd' ? 'More on a big underdog’s players (under 35% to win the series), Less on a big favourite’s (65%+)'
       : 'Less on a big underdog’s players (under 35% to win the series), More on a big favourite’s (65%+)';
+    // How far this stat is from Picks' bar (step three, 2026-11-28): each stat on its own, at the
+    // lines typed. Clearing it puts nothing on Picks by itself: that is the owner's call.
+    const bar = d.propsBar || { pct: 55, n: 100 }, pp = r.atPp || {};
+    const toBar = !pp.n ? `Picks needs ${bar.pct}%+ over ${bar.n}`
+      : pp.n < bar.n ? `${bar.n - pp.n} more graded before Picks`
+      : pp.hit / pp.n * 100 >= bar.pct ? `<b>clears Picks’ bar</b> (${bar.pct}%+ over ${bar.n}): your call`
+      : `under Picks’ ${bar.pct}%`;
     return '<div class="ufc-rec">'
       + `<span><b>The side at the 50/50 line</b> ${of(r.atLine)}</span>`
-      + `<span><b>At your PrizePicks lines</b> ${of(r.atPp)}</span>`
+      + `<span><b>At your PrizePicks lines</b> ${of(r.atPp)} · ${toBar}</span>`
       + `<span><b>More at the 50/50 line</b> ${of(r.over)}</span>`
-      + `<span class="ufc-rec-note">Each player’s ${LOL_STAT_WORDS[stat]} over the maps PrizePicks counts (1–2 of a best of three, 1–3 of a best of five), from his last 20 maps this season: the 50/50 line is where they split even. The side: ${big}, both teams eight maps in, none in the LPL. In the replay of the 2026 season it went ${LOL_REPLAY[stat]} at this line outside the LPL. Type PrizePicks’ line to log it: off Picks until those land 55%+ over 100+.</span>`
+      + `<span class="ufc-rec-note">Each player’s ${LOL_STAT_WORDS[stat]} over the maps PrizePicks counts (1–2 of a best of three, 1–3 of a best of five), from his last 20 maps this season: the 50/50 line is where they split even. The side: ${big}, both teams eight maps in, none in the LPL. In the replay of the 2026 season it went ${LOL_REPLAY[stat]} at this line outside the LPL. Type PrizePicks’ line to log it. Each stat stays off Picks until its legs at your lines land ${bar.pct}%+ over ${bar.n} or more; then putting it on is your call.</span>`
       + '</div>';
   }
   function lolPropsHtml(m, stat) {

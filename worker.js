@@ -10936,9 +10936,13 @@ function pickRuleLog() {
 }
 // Logged and graded, never on Picks. LoL's props (2026-11-28) wait for your PrizePicks lines to
 // land 55%+ over 100 or more legs (step three of the LoL plan).
+// LoL props' bar to Picks (2026-11-28, step three): each stat on its own, its legs at the lines
+// typed on the tab (the rule's side, pushes and voids aside). The tab shows how far each stat is
+// from it; putting one on, once it clears, is the owner's call, as the NBA card's on Dec 1.
+const LOL_PROPS_BAR = { pct: 55, n: 100 };
 const PICK_LOGGED_ONLY = ['NBA blocks and steals unders', 'NHL points and assists Lesses', "the NBA, NHL and NFL props cards' legs",
   'soccer props', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns',
-  'LoL kills, assists and deaths, until your PrizePicks lines land 55%+ over 100 or more'];
+  `LoL kills, assists and deaths, each until its legs at your PrizePicks lines land ${LOL_PROPS_BAR.pct}%+ over ${LOL_PROPS_BAR.n} or more`];
 // The next call the owner set (2026-11-26): the NBA props card's legs, on Dec 1.
 const PICK_NEXT = { date: '2026-12-01', what: "The NBA props card's legs, threes and assists aside: on Picks if they have landed 55%+ over 100 or more legs since the Nov 20 fix, else they wait" };
 const PICK_SPORT_ORDER = ['nfl', 'nba', 'nhl', 'soccer', 'ufc', 'lol', 'mlb'];   // the tabs' order
@@ -13826,8 +13830,8 @@ function lolDropWhy(s, r, other) {
 // the series), Over on a big favourite's (65%+), deaths the other way round, both teams eight maps
 // in, and none in the LPL, where it went 48-50%. Outside the LPL at those lines assists went 58.5%
 // (1,028 of 1,756), deaths 57.1% and kills 54.2%. PrizePicks' own line is typed on the tab
-// (/api/lol-lines, the entries key) and graded at that number. All of it is off Picks until the
-// typed lines land 55%+ over 100+ legs (step three).
+// (/api/lol-lines, the entries key) and graded at that number. Each stat is off Picks until its
+// legs at the typed lines land 55%+ over 100+ (step three, LOL_PROPS_BAR).
 const LOL_PROP_STATS = { k: 'kills', a: 'assists', d: 'deaths' };
 const LOL_PROP_PRIOR = 10, LOL_PROP_LAST = 20, LOL_PROP_DOG = 35, LOL_PROP_FAV = 65;
 const LOL_PROPS_REC_KEY = 'lol_props_rec';
@@ -14080,7 +14084,7 @@ async function lolTick(env, now = Date.now()) {
 async function lolBoardData(env, now = Date.now()) {
   const out = { note: 'League of Legends: each team\'s chance from its map results this season (a rating that moves with every win and loss, every team level when the season starts), turned into a series chance by its format. No book in the odds feed prices esports, so there is no price to check it against.',
     leagues: LOL_LEAGUES.map((k) => ({ key: k, name: LOL_LEAGUE_NAME[k] })), matches: [], record: null, asOf: null, season: null, next: null, status: null,
-    warmMaps: LOL_WARM_MAPS };
+    warmMaps: LOL_WARM_MAPS, propsBar: LOL_PROPS_BAR };
   if (!env || !env.DB) { out.error = 'no DB binding'; return out; }
   const db = env.DB;
   const hit = await loadFeedCache(db, LOL_BOARD_KEY).catch(() => null);

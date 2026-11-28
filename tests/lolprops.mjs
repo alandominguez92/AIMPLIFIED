@@ -14,6 +14,8 @@
 //   - PrizePicks' line typed with the entries key (/api/lol-lines) until the start, graded at that
 //     number, and never on the public board
 //   - the board: each match's players by team and role with their three lines; the record
+//   - step three (2026-11-28): each stat's record at the typed lines says how far it is from Picks'
+//     bar, 55%+ over 100, on its own; clearing it says so and leaves the call to the owner
 //
 // Real data: the 2026 maps before Aug 6 (lol-games-2026.json) with each player's last 20 of them
 // (lol-players-2026.json, from Leaguepedia's scoreboards read Nov 27; a player's season count here
@@ -348,6 +350,46 @@ ok(openOf(next.match_id) >= 24, `${next.team1} v ${next.team2} (${next.start.sli
 b = (await get('/api/lol-board')).body;
 ok(b.propsRecord && JSON.stringify(canon(b.propsRecord)) === JSON.stringify(canon(recordOf())), 'the record counts no void');
 ok(binds <= 100, `no statement past D1's 100 bound values (the most: ${binds})`);
+
+console.log('\n-- the page: each stat against Picks\' bar (step three) --');
+ok(JSON.stringify(b.propsBar) === JSON.stringify({ pct: 55, n: 100 }), `the board carries the bar: ${JSON.stringify(b.propsBar)}`);
+const app = fs.readFileSync(BOARD + '/app.js', 'utf8').replace(/\r\n/g, '\n');
+// As tests/lolpicks.mjs lifts the page's functions.
+function lift(nm) {
+  let at = app.indexOf(`function ${nm}(`);
+  const isConst = at < 0;
+  if (isConst) at = app.indexOf(`const ${nm} =`);
+  if (at < 0) throw new Error(`app.js has no ${nm}`);
+  let depth = 0, open = false;
+  for (let i = at; i < app.length; i++) {
+    const ch = app[i];
+    if (ch === '{' || ch === '(' || ch === '[') { depth++; open = true; } else if (ch === '}' || ch === ')' || ch === ']') depth--;
+    if (open && depth === 0) {
+      if (!isConst && ch === '}') return app.slice(at, i + 1);
+      if (isConst && (app[i + 1] === ';' || app[i + 1] === '\n')) return app.slice(at, i + 2);
+    }
+  }
+  throw new Error(`could not close ${nm}`);
+}
+const PG = new Function(['LOL_STAT_WORDS', 'LOL_REPLAY', 'lolPropsRecordHtml'].map(lift).join('\n') + '\nreturn { lolPropsRecordHtml };')();
+const flat = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const atPpOf = (d, st) => (/At your PrizePicks lines (.*?) More at the 50\/50 line/.exec(flat(PG.lolPropsRecordHtml(d, st))) || [])[1];
+// The board as the replay left it: a few lines typed, each stat counted on its own.
+for (const st of ['k', 'a', 'd']) {
+  const x = recordOf().byStat[st].atPp;
+  const want = !x.n ? 'none graded yet · Picks needs 55%+ over 100' : `${x.hit} of ${x.n} (${Math.round(x.hit / x.n * 1000) / 10}%) · ${100 - x.n} more graded before Picks`;
+  ok(atPpOf(b, st) === want, `${STAT[st]} at the typed lines: "${atPpOf(b, st)}"`);
+}
+// Stand-ins for the counts to come (none of them graded yet anywhere): assists at four points.
+const withPp = (hit, n, d = b) => ({ ...d, propsRecord: { byStat: { a: { atLine: { n: 0, hit: 0 }, atPp: { n, hit }, over: { n: 0, hit: 0 } } } } });
+ok(atPpOf(withPp(34, 58), 'a') === '34 of 58 (58.6%) · 42 more graded before Picks', 'partway: 34 of 58, 42 more to go however well it is landing');
+ok(atPpOf(withPp(55, 100), 'a') === '55 of 100 (55%) · clears Picks’ bar (55%+ over 100): your call', 'exactly 55 of 100 clears it, and says the call is yours');
+ok(atPpOf(withPp(61, 104), 'a') === '61 of 104 (58.7%) · clears Picks’ bar (55%+ over 100): your call', 'past it: 61 of 104');
+ok(atPpOf(withPp(54, 100), 'a') === '54 of 100 (54%) · under Picks’ 55%', 'a hundred in and short of it: 54 of 100, under');
+const { propsBar: _bar, ...barless } = b;
+ok(atPpOf(withPp(34, 58, barless), 'a') === '34 of 58 (58.6%) · 42 more graded before Picks', 'a board kept from before the bar was sent reads the same 55% over 100');
+ok(/Each stat stays off Picks until its legs at your lines land 55%\+ over 100 or more; then putting it on is your call\./.test(flat(PG.lolPropsRecordHtml(b, 'a'))),
+  "the note: each stat on its own, and putting one on is the owner's call");
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
