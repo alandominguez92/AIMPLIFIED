@@ -7426,12 +7426,43 @@
     if (r.min) return `starter, ${r.min} min`;
     return '';
   }
+  // Soccer has no injury list (2026-11-29, the owner's "go with option 1 for soccer"): each club's
+  // regulars missing from its posted eleven instead, the worker's socMissing. teams is [{ team, known,
+  // out: [{ n, started, gk }] }]; known is false where too few of a club's matches are read to say.
+  // On a Picks leg and on the Soccer tab's props card.
+  const socMissWho = (p) => `${p.n} (${p.gk ? 'GK, ' : ''}${p.started} of last 5)`;
+  function socMissTag(teams, at) {
+    const t = Date.parse(at || '');
+    const ago = isFinite(t) ? Math.max(1, Math.round((Date.now() - t) / 60000)) : null;
+    const read = ago == null ? '' : ago < 60 ? ` Lineups read ${ago} min ago.` : ` Lineups read ${Math.round(ago / 60)}h ago.`;
+    const miss = teams.filter((s) => s.known && s.out && s.out.length);
+    const unknown = teams.filter((s) => !s.known).map((s) => s.team);
+    const known = teams.filter((s) => s.known).map((s) => s.team);
+    const few = unknown.length ? ` Too few of ${unknown.join(' and ')}’s matches are read to name regulars.` : '';
+    if (miss.length) {
+      const parts = miss.map((s) => `${s.team} not starting: ${s.out.slice(0, 3).map(socMissWho).join(', ')}${s.out.length > 3 ? ` +${s.out.length - 3}` : ''}`);
+      const lines = miss.map((s) => `${s.team} not starting: ${s.out.map(socMissWho).join(', ')}`);
+      return { warn: true, text: parts.join(' · '), parts,
+        title: `${lines.join('. ')}. Regulars, who started 4 or 5 of their club’s last 5, not in ESPN’s posted eleven: injured, suspended, rested or on the bench, which the feed doesn’t say.${few}${read}` };
+    }
+    if (!known.length) return { warn: false, noRegulars: true, text: 'lineup out, no regulars on record', title: `ESPN’s elevens are posted.${few}${read}` };
+    return { warn: false, text: unknown.length ? `${known.join(' and ')}: every regular starts` : 'every regular starts',
+      title: `Everyone who started 4 or 5 of ${known.join(' and ')}’s last 5 is in ESPN’s posted eleven.${few}${read}` };
+  }
   function injuryTag(x) {
     // The NFL's and the NHL's too (2026-11-29). Who on a moneyline may sit, by league: the NBA's
     // game-time decisions, the NHL's day-to-days, the NFL's questionables, its doubtfuls first and
     // marked (the worker's order).
     const maybe = { nba: 'GTD', nhl: 'day-to-day', nfl: 'questionable' };
     const sport = x.sport || (x.spec || {}).sport;
+    // Soccer's regulars missing from the posted elevens; before they're up, says so. A leg in a league
+    // the box scores don't cover comes with none, and has no tag.
+    if (sport === 'soccer') {
+      const s = x.inj;
+      if (!s || !s.lineup) return null;
+      if (!s.posted) return { warn: false, text: 'lineup not out yet', title: 'ESPN posts each side’s eleven about an hour before kickoff. The regulars not in it are named here then: those who started 4 or 5 of their club’s last 5.' };
+      return socMissTag(s.teams || [], s.at);
+    }
     if (!maybe[sport]) return null;
     const i = x.inj;
     // A tab's leg whose game report hasn't come with it says nothing, rather than "check" on every row.
@@ -9724,9 +9755,15 @@
       const starters = new Set(m.rows.map((r) => r.id)).size;
       const isExp = m.lineup === 'expected';
       const count = q ? `${rows.length} found` : `${view === 'best' ? starters : rows.length} ${isExp ? 'expected' : `starter${(view === 'best' ? starters : rows.length) === 1 ? '' : 's'}`}`;
+      // The regulars missing from the posted elevens (2026-11-29), a line a club, away first as the
+      // match is named; open or folded. Nothing where neither club has regulars on record.
+      const mt = m.lineup === 'posted' && m.missing && m.missing.posted
+        ? socMissTag([[m.away, m.awayName], [m.home, m.homeName]].map(([c, nm]) => ({ team: nm || c, ...((m.missing.sides || {})[c] || { known: false, out: [] }) })), m.missing.at) : null;
+      const miss = mt && !mt.noRegulars
+        ? (mt.parts || [mt.text]).map((t) => `<span class="sp-mmiss${mt.warn ? '' : ' ok'}" title="${esc(mt.title)}">${esc(t)}</span>`).join('') : '';
       const mHead = `<button type="button" class="sp-mh" data-action="socp-match" data-id="${esc(m.id)}" aria-expanded="${mOpen}">`
         + `<span class="sp-mt"><b>${esc(m.awayName || m.away)} @ ${esc(m.homeName || m.home)}</b> <span class="pk-sport">${esc(m.label || '')}</span> · <span class="pk-when">${esc(propKick(m.commence))}</span>`
-        + `<span class="sp-mc">${count}</span></span><span class="sp-chev" aria-hidden="true"></span></button>`;
+        + `<span class="sp-mc">${count}</span>${miss}</span><span class="sp-chev" aria-hidden="true"></span></button>`;
       if (!mOpen) return `<div class="sp-match" data-mid="${esc(m.id)}">${mHead}</div>`;
       // Best shows the top eight until asked for the rest; a stat's list and a
       // search show all.

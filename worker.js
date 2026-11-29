@@ -9825,6 +9825,30 @@ async function soccerPickLogos(legs) {
     if (m) l.spec.logo = m[1].toLowerCase();
   }));
 }
+// The regulars missing from each side's posted eleven, on a soccer favourite (2026-11-29, the owner's
+// pick, socMissing): the picked side first, as the other sports' moneylines list who is out. Only in
+// the leagues the box scores cover (SOC_PROP_LEAGUES); a leg in another has no note. Further out than
+// the lineup read, { posted: false } with nothing read. A note only: nothing leaves Picks for it, since
+// a regular on the bench may be rested, and the price has had the news as long as ESPN has. Page
+// reads, waited on as the logos are.
+async function soccerPickLineups(env, legs, now = Date.now()) {
+  await Promise.all(legs.filter((l) => l.kind === 'soccer_fav' && l.clubs && SOC_PROP_LEAGUES[l.clubs.league]).map(async (l) => {
+    if (Date.parse(l.commence) - now > SOC_LINEUP_LEAD_MS) { l.inj = { lineup: true, posted: false }; return; }
+    const { league, home, away } = l.clubs;
+    let fx = [];
+    try { fx = await socFixtures(env, league, l.spec.date); } catch (e) { return; }
+    // Neutral grounds: the feeds can disagree which side is home (soccerPickLogos).
+    const straight = fx.find((x) => clubMatch(x.homeName, home) && clubMatch(x.awayName, away));
+    const f = straight || fx.find((x) => clubMatch(x.homeName, away) && clubMatch(x.awayName, home));
+    if (!f) return;
+    const miss = await socMissing(env, f, now).catch(() => null);
+    if (!miss) return;
+    if (!miss.posted) { l.inj = { lineup: true, posted: false }; return; }
+    const code = { home: straight ? f.home : f.away, away: straight ? f.away : f.home };
+    l.inj = { lineup: true, posted: true, at: miss.at, teams: (l.spec.side === 'away' ? ['away', 'home'] : ['home', 'away'])
+      .map((sd) => ({ team: l.clubs[sd], ...((miss.sides || {})[code[sd]] || { known: false, out: [] }) })) };
+  }));
+}
 
 async function ensureDayPickSchema(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS daypicks (
@@ -11234,8 +11258,9 @@ async function picksBoard(env) {
     const { legs, unavailable } = await picksCandidates(part('candidates'), now);
     const list = pickList(legs), pool = ppPoolOf(legs), mlPool = mlPoolOf(legs), bench = ppBenchOf(legs, pool);
     const onCard = [...new Map([...list, ...pool, ...bench, ...mlPool].map((l) => [l.legId, l])).values()];
-    // Soccer marks are read while the log is written, and waited on only so long.
-    const logos = soccerPickLogos(onCard).catch(() => {});
+    // Soccer marks are read while the log is written, and waited on only so long. The regulars
+    // missing from a posted eleven the same way (2026-11-29).
+    const logos = Promise.all([soccerPickLogos(onCard).catch(() => {}), soccerPickLineups(part('lineups'), onCard, now).catch(() => {})]);
     const logDb = part('log').DB;
     try { await logDayPicks(logDb, list, unavailable, now, pool, mlPool); } catch (e) { out.logError = String((e && e.message) || e); }
     try { await gradeDayPicks(logDb, now); } catch (e) { /* next read */ }
@@ -17657,6 +17682,32 @@ async function socRegulars(db, cid, team, opp, now) {
   }
   return [...seen.values()].filter((s) => s.started >= SOC_EXPECT_MIN_STARTS);
 }
+// Each club's regulars missing from its posted eleven (2026-11-29, the owner's pick of three, "go with
+// option 1 for soccer"). ESPN's injury list is empty for every soccer league, and a keyed source would
+// need an account. A regular here is one socRegulars names: 4 or 5 starts in the club's last 5 whole
+// matches. One not in the eleven is injured, suspended, rested or on the bench, and the feed doesn't
+// say which. On Fulham v Tottenham (Mar 1, 2026) that was Andersen, not in the squad, and Sarr, on the
+// bench. { posted: false } until the lineup is up, read no sooner than SOC_LINEUP_LEAD_MS before
+// kickoff. Once it is, kept by match: the eleven is kept the same way (socLineup), and the matches the
+// regulars come from are already played. known is false for a club with too few matches read to say.
+async function socMissing(env, f, now = Date.now(), starters) {
+  const key = `soc_miss:${f.id}`;
+  const hit = await loadFeedCache(env.DB, key);
+  if (hit.present && hit.data && hit.data.posted) return hit.data;
+  if (Date.parse(f.commence) - now > SOC_LINEUP_LEAD_MS) return { posted: false };
+  const st = starters || await socLineup(env, f);
+  if (!st) return { posted: false };
+  const on = new Set(st.map((s) => String(s.id)));
+  const sides = {};
+  for (const [code, cid, opp] of [[f.home, f.homeId, f.away], [f.away, f.awayId, f.home]]) {
+    const regs = await socRegulars(env.DB, cid, code, opp, now);
+    sides[code] = { known: regs.length > 0, out: regs.filter((r) => !on.has(String(r.id))).sort((a, b) => b.started - a.started)
+      .map((r) => ({ n: r.name, started: r.started, ...(r.gk ? { gk: true } : {}) })) };
+  }
+  const out = { posted: true, at: new Date(now).toISOString(), sides };
+  await saveFeedCache(env.DB, key, out);
+  return out;
+}
 async function socExpectedRows(env, f, pri, ctxAll, now) {
   const db = env.DB;
   const list = [...(await socRegulars(db, f.homeId, f.home, f.away, now)), ...(await socRegulars(db, f.awayId, f.away, f.home, now))];
@@ -17684,8 +17735,9 @@ async function socExpectedTick(env, now = Date.now()) {
     const ctxAll = await socContext(env, pri);
     for (const f of due) await saveFeedCache(db, `soc_exp:${f.id}`, { league: f.lg, commence: f.commence, rows: await socExpectedRows(env, f, pri, ctxAll, now) });
   }
-  // A match that's been played has no more use for its rows.
+  // A match that's been played has no more use for its rows, or for who was missing from it (socMissing).
   await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_exp:' AND key < 'soc_exp;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
+  await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_miss:' AND key < 'soc_miss;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
   return { due: due.length };
 }
 
@@ -17730,6 +17782,8 @@ async function socPropsBoard(env, url) {
       m.lineup = 'posted';
       const ids = starters.map((s) => s.id);
       m.starterIds = ids;
+      // The regulars not in it, for the match's line on the card (2026-11-29).
+      try { m.missing = await socMissing(env, f, now, starters); } catch (e) { /* the match stands without it */ }
       const recent = await socRecentStarts(db, ids, SOC_SEASON_FROM[f.lg]);
       m.rows = socProjectRows(f.lg, starters, recent, await socMatchCtx(db, f, ctxAll, pri), pri);
       const day = ptDateOf(Date.parse(f.commence));

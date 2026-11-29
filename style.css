@@ -2683,6 +2683,9 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .sp-mt { flex:1; min-width:0; }
 .sp-mh b { font-weight:700; }
 .sp-mc { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:3px; font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); }
+/* The regulars missing from a posted eleven (2026-11-29), a line a club under the count. */
+.sp-mmiss { display:block; margin-top:3px; font-size:12px; line-height:1.4; color:var(--caution); overflow-wrap:anywhere; }
+.sp-mmiss.ok { color:var(--textFaint); }
 .sp-chev { flex:none; display:grid; place-items:center; width:30px; height:30px; border:1px solid var(--borderFaint); border-radius:50%; color:var(--text); }
 .sp-chev::before { content:''; width:7px; height:7px; margin-left:-3px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); }
 .sp-mh[aria-expanded="true"] .sp-chev::before { margin:-4px 0 0; transform:rotate(45deg); }
