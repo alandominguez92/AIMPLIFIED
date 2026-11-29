@@ -12,7 +12,10 @@
 // The rows graded before the rule (eight in production, Jul 10 to Sep 22, each a
 // rainout played the next day) are voided by the same repair run once from the
 // grading cron, from Jul 1 (2026-11-28, the owner's OK), the route being locked.
-// The ALCS rows stand in for them here, graded back as production had them.
+// The ALCS rows stand in for them here, graded back as production had them. That
+// run looked for twins table by table; the second (2026-11-29) looks across all
+// three, for a run line logged on the rainout day alone (Sep 22 TOR-BAL: Pinnacle,
+// which the run line needs, didn't price the Sep 23 makeup).
 //
 // Every StatsAPI answer is a recorded payload (tests/fixtures), and the stub
 // answers only the exact URLs the graders ask for. Rows live in a real SQLite
@@ -201,7 +204,8 @@ const regrade = () => {
 regrade();
 const GRADE_CRON = (src.match(/const GRADE_CRON = '([^']+)'/) || [])[1];
 const fireGrade = async () => { const held = []; await mod.default.scheduled({ cron: GRADE_CRON, scheduledTime: Date.now() }, env, { waitUntil: (p) => held.push(p) }); await Promise.allSettled(held); };
-const onceRow = () => sq.prepare("SELECT data FROM feed_cache WHERE key = 'once:mlb-void-moved'").get();
+const ONCE_KEY = (src.match(/const MOVED_ONCE = \{ key: '([^']+)'/) || [])[1];
+const onceRow = (key = ONCE_KEY) => sq.prepare('SELECT data FROM feed_cache WHERE key = ?').get(key);
 const lookups = () => asked.filter((u) => u.includes('gamePks=')).length;
 pkDown = true;
 asked.length = 0;
@@ -223,6 +227,39 @@ regrade();
 asked.length = 0;
 await fireGrade();
 ok(lookups() === 0 && ml('2026-10-16').result === 'loss', 'once: a later tick runs nothing, even with a row back as graded');
+
+console.log('\n-- the second run: a run line logged on the rainout day alone (2026-11-29) --');
+// Production after the first run: the moneyline and total on the rainout day void, the first
+// run's record kept under its own key. The makeup had no Pinnacle price, so the run line, which
+// logs only what Pinnacle prices, has the game on the rainout day alone, graded off the makeup.
+// A new deploy is a fresh isolate: a second copy of the module, its in-memory flag unset.
+sq.prepare("UPDATE mlpicks SET result='void', team_score=NULL, opp_score=NULL WHERE date='2026-10-16'").run();
+sq.prepare("UPDATE totpicks SET result='void', total_runs=NULL WHERE date='2026-10-16'").run();
+sq.prepare("UPDATE rlpicks SET result='loss', team_score=1, opp_score=3 WHERE date='2026-10-16'").run();
+sq.prepare("DELETE FROM rlpicks WHERE date='2026-10-18' AND game_id='g849817'").run();
+sq.prepare("DELETE FROM feed_cache WHERE key LIKE 'once:%'").run();
+const FIRST = JSON.stringify({ at: '2026-11-28T22:14:07.000Z', since: '2026-07-01', until: '2026-11-28', checked: 17, pks: 8, answered: 8,
+  voided: [{ table: 'mlpicks', date: '2026-07-27', game_id: 'g824490', was: 'loss', playedOn: '2026-07-28' }] });
+sq.prepare("INSERT INTO feed_cache (key, data, updated_at, claimed_until) VALUES ('once:mlb-void-moved', ?, 0, 0)").run(FIRST);
+const isolate = async (tag) => import('data:text/javascript;base64,' + Buffer.from(src + `\n// ${tag}\n`).toString('base64'));
+const fireWith = async (m) => { const held = []; await m.default.scheduled({ cron: GRADE_CRON, scheduledTime: Date.now() }, env, { waitUntil: (p) => held.push(p) }); await Promise.allSettled(held); };
+const fresh = await isolate('after the second deploy');
+asked.length = 0;
+await fireWith(fresh);
+ok(rl('2026-10-16') && rl('2026-10-16').result === 'void' && rl('2026-10-16').team_score === null,
+  `the run line on the rainout day alone is void, its makeup score cleared (${show(rl('2026-10-16'))})`);
+ok(lookups() === 1 && asked.some((u) => u.includes('gamePks=849817&')), `in one lookup (${lookups()})`);
+ok(ml('2026-10-18').result === 'loss' && ml('2026-10-18').team_score === 1 && tot('2026-10-18').result === 'win' && ml('2026-10-16').result === 'void',
+  `the day-played moneyline and total stay graded, the rainout-day ones stay void (${show(ml('2026-10-18'))} ${show(tot('2026-10-18'))})`);
+ok(ml('2026-06-16', 'g824912').result === 'loss' && rlS('2026-06-16') === 'loss', 'rows before Jul 1 untouched');
+const second = onceRow() ? JSON.parse(onceRow().data) : {};
+const sv = (second.voided || []).map((x) => `${x.table} ${x.date} ${x.was} (played ${x.playedOn})`).join(' | ');
+ok(ONCE_KEY !== 'once:mlb-void-moved' && second.since === '2026-07-01' && sv === 'rlpicks 2026-10-16 loss (played 2026-10-18)',
+  `kept under its own key (${ONCE_KEY}) with what it voided (${sv || 'nothing'})`);
+ok((onceRow('once:mlb-void-moved') || {}).data === FIRST, "the first run's record is as it was");
+asked.length = 0;
+await fireWith(await isolate('the next isolate'));
+ok(lookups() === 0 && rl('2026-10-16').result === 'void', 'a later isolate finds it done and looks nothing up');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

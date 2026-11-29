@@ -7454,8 +7454,11 @@ async function gradeMlPicks(env) {
 // without this. Idempotent: a voided row is never a candidate again.
 //
 // Candidates are rows whose gamePk was logged on two or more dates inside the
-// window -- a gamePk has one official day, so that is the reschedule leaving a
-// trace -- which keeps it to one StatsAPI call. Only a row whose date differs
+// window, in any of the three tables -- a gamePk has one official day, so that
+// is the reschedule leaving a trace -- which keeps it to one StatsAPI call. The
+// run line logs only games Pinnacle prices, so a makeup Pinnacle skipped leaves
+// the rainout day's run line with no twin in its own table (TOR-BAL, Sep 22 and
+// 23, 2026): the moneyline's two dates make it a candidate. Only a row whose date differs
 // from that game's officialDate is touched. The row on the day it was played,
 // a row whose lookup failed, and anything outside the window are left alone.
 // Default window two weeks; ?since= reaches further back.
@@ -7468,13 +7471,15 @@ const MOVED_VOID_SET = {
 // looked up and how many StatsAPI answered for: none answered voids nothing, on no guess.
 async function voidMovedRows(db, since, until) {
   await ensureMlPickSchema(db); await ensureRlPickSchema(db); await ensureTotSchema(db);
+  const rowsOf = {}, dates = {};
+  for (const table of Object.keys(MOVED_VOID_SET)) {
+    rowsOf[table] = (await db.prepare(`SELECT date, game_id, result FROM ${table} WHERE date >= ? AND date < ?`)
+      .bind(since, until).all()).results || [];
+    for (const r of rowsOf[table]) (dates[r.game_id] = dates[r.game_id] || new Set()).add(r.date);
+  }
   const found = [];
   for (const table of Object.keys(MOVED_VOID_SET)) {
-    const rows = (await db.prepare(`SELECT date, game_id, result FROM ${table} WHERE date >= ? AND date < ?`)
-      .bind(since, until).all()).results || [];
-    const dates = {};
-    for (const r of rows) (dates[r.game_id] = dates[r.game_id] || new Set()).add(r.date);
-    for (const r of rows) {
+    for (const r of rowsOf[table]) {
       if (r.result != null && r.result !== 'void' && dates[r.game_id].size > 1) found.push({ table, ...r });
     }
   }
@@ -7510,7 +7515,11 @@ async function voidMovedGameRows(env, url) {
 // run whose StatsAPI lookup came back empty voids nothing and runs again on the next tick. A run
 // again after it is done (a refused read of the flag) finds nothing to void, and leaves the first
 // run's record as it was.
-const MOVED_ONCE = { key: 'once:mlb-void-moved', since: '2026-07-01' };
+// That first run (Nov 28, kept as once:mlb-void-moved) voided the eight and the Sep 22 total, but
+// looked for twins table by table, so a run line logged on the rainout day alone stayed graded off
+// the makeup. The second run (2026-11-29, the owner's "go ahead and clear the run-line row") looks
+// across the three tables, under its own key; the first record stays as it was.
+const MOVED_ONCE = { key: 'once:mlb-void-moved:2', since: '2026-07-01' };
 let movedOnceDone = false;
 async function voidMovedOnce(env) {
   if (movedOnceDone || !env || !env.DB) return null;
