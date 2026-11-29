@@ -231,13 +231,14 @@ ok(href(P.betLinkHtml(FD_ATL)) === FD_ATL, "FanDuel's too");
 h = P.betLinkHtml(MGM_ATL);
 ok(!/href=/.test(h) && /data-action="bank-open"/.test(h) && text(h) === 'Set your state to open BetMGM', 'BetMGM waits for the state, and says so');
 // The leg's own button (2026-11-01): the Jaguars at -480 read "Set your state to
-// open Caesars" with DraftKings at -485 and no way to bet there.
+// open Caesars" with DraftKings at -485 and no way to bet there. Since 2026-11-29 (the
+// owner's "switch them to DraftKings", tests/legdk.mjs) it is DraftKings' alone: the
+// worker sends a leg's link as DraftKings', and another book's is no button.
 const mgmBest = { link: MGM_ATL, books: [{ book: 'betmgm', link: MGM_ATL }, { book: 'pinnacle', sharp: true }, { book: 'fanduel', link: FD_ATL }, { book: 'draftkings', link: DK_ATL }] };
-ok(P.legLink(mgmBest) === FD_ATL, "no state set: the best price among the books that need none, not a button that only asks for one");
-ok(P.legLink({ link: MGM_ATL, books: [{ book: 'betmgm', link: MGM_ATL }, { book: 'pinnacle', sharp: true }] }) === MGM_ATL, 'with no such book it stays, and asks for the state');
-ok(P.legLink({ link: DK_ATL, books: mgmBest.books }) === DK_ATL && P.legLink({ link: null }) === null, "a best price that needs no state is left alone; no link stays no link");
+ok(P.legLink(mgmBest) === null && P.legLink({ link: FD_ATL, books: mgmBest.books }) === null, "another book's link is no button: not BetMGM's, and not FanDuel's in its place");
+ok(P.legLink({ link: DK_ATL, books: mgmBest.books }) === DK_ATL && P.legLink({ link: null }) === null, "DraftKings' opens as sent; no link stays no link");
 state.bank.state = 'nj';
-ok(P.legLink(mgmBest) === MGM_ATL, 'with a state set, the best price wherever it is');
+ok(P.legLink(mgmBest) === null, 'nor with a state set');
 ok(href(P.betLinkHtml(MGM_ATL)) === MGM_ATL.replace('{state}', 'nj'), "with it, BetMGM's link names it");
 ok(href(P.betLinkHtml(CZR)) === CZR.replace('{state}', 'nj'), "Caesars' too");
 ok(href(P.betLinkHtml(BR)) === 'https://nj.betrivers.com/?page=sportsbook#event/1028754108', "BetRivers' slip wants a bet type and a stake: its event page instead");

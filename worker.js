@@ -9412,8 +9412,22 @@ function atEdgeBook(o) {
   if (!own && o.book !== EDGE_BOOK) return null;
   return { ...o, price: own ? own.price : o.price, book: EDGE_BOOK, link: (own && own.link) || (linkBook(o.link) === EDGE_BOOK ? o.link : null) };
 }
+// A Picks leg at DraftKings' price (2026-11-29, the owner's "switch them to DraftKings"). A leg's
+// button, price and EV had been the best of five books': that night McCord's pass TDs read "Bet at
+// FanDuel" and the Bengals showed BetMGM's -550 (DraftKings -553), at books the owner does not bet.
+// The price and link are now DraftKings', from the leg's every-book list or, with none, its own link;
+// a leg DraftKings does not quote has neither (dk: false). Which legs make the list, and their
+// chances, are the sharp books' as before, and every book's price stays in the leg's books. A leg
+// with no list and no link (MLB's moneylines log one price and no book) is left as it was (dk: null).
+function legAtEdgeBook(l) {
+  const own = (l.books || []).find((b) => b.book === EDGE_BOOK);
+  const ownLink = linkBook(l.link) === EDGE_BOOK;
+  if (own || ownLink) return { odds: own ? own.price : l.odds, link: (own && own.link) || (ownLink ? l.link : null), dk: true };
+  if (Array.isArray(l.books) || l.link) return { odds: null, link: null, dk: false };
+  return { odds: l.odds == null ? null : l.odds, link: null, dk: null };
+}
 // DraftKings' price in a stored every-book list (JSON or parsed), or null.
-const edgeBookPrice = (bp) => { const o = typeof bp === 'string' ? parseJsonOr(bp) : bp; const v = o && o[EDGE_BOOK]; return Array.isArray(v) && typeof v[0] === 'number' ? v[0] : null; };
+const edgeBookPrice =(bp) => { const o = typeof bp === 'string' ? parseJsonOr(bp) : bp; const v = o && o[EDGE_BOOK]; return Array.isArray(v) && typeof v[0] === 'number' ? v[0] : null; };
 async function evBets(env, now) { return (await evScan(env, now)).bets.map(evShown); }
 async function evScan(env, now) {
   const out = [], off = [], all = [];
@@ -11099,24 +11113,32 @@ async function picksBoard(env) {
     // for the page to show on their legs. Read after the log is written; nothing reads them back.
     try { out.minutes = await picksMinutes(part('minutes').DB, onCard); } catch (e) { /* the legs stand without them */ }
     const withHk = onCard.filter((l) => l.hk);
-    // At the best price, as the legs' line has always been: DraftKings' (the fourth) is the edge bets'.
-    (await priceHists(legDb, withHk.map((l) => l.hk))).forEach((h, i) => { if (h.length > 1) hists.set(withHk[i].legId, h.map((p) => p.slice(0, 3))); });
-    const shown = (l, i) => ({
+    // At DraftKings' price since 2026-11-29 (legAtEdgeBook), as the price beside it: the reads that
+    // had one (the fourth, as the edge bets' line). None where DraftKings does not quote the side.
+    (await priceHists(legDb, withHk.map((l) => l.hk))).forEach((h, i) => {
+      const dk = legAtEdgeBook(withHk[i]).dk;
+      const pts = dk ? edgeBookHist(h) : dk === false ? [] : h.map((p) => p.slice(0, 3));
+      if (pts.length > 1) hists.set(withHk[i].legId, pts);
+    });
+    const shown = (l, i) => { const at = legAtEdgeBook(l); return {
       rank: i + 1, kind: l.kind, sport: PICK_KINDS[l.kind].sport, kindLabel: PICK_KINDS[l.kind].label,
-      p: round1(l.p), title: l.title, sub: l.sub, commence: l.commence, odds: l.odds == null ? null : l.odds,
+      p: round1(l.p), title: l.title, sub: l.sub, commence: l.commence, odds: at.odds,
       lineup: l.lineup || null, vsBook: l.vsBook == null ? null : l.vsBook, league: l.league || null,
       firstP: firsts.has(l.legId) ? round1(firsts.get(l.legId).first_p) : null, firstAt: firsts.has(l.legId) ? firsts.get(l.legId).first_at : null,
-      record: pickLegRecord(l, kinds), legId: l.legId, spec: l.spec,
+      // The spec's book price DraftKings' too, which the slip logs a DraftKings bet at.
+      record: pickLegRecord(l, kinds), legId: l.legId, spec: at.dk != null && l.spec && l.spec.book ? { ...l.spec, book: { ...l.spec.book, price: at.odds } } : l.spec,
       ...(l.sharp != null ? { sharp: l.sharp } : {}),
-      // Its edge at the best price, and the quarter-Kelly stake (legStake),
-      // a prop's capped at PROP_STAKE_CAP.
-      ...legStake(l.p, l.odds, kinds[l.kind], PROP_KINDS.has(l.kind) ? PROP_STAKE_CAP : null),
+      // Its edge at DraftKings' price (the best price's until 2026-11-29), and the quarter-Kelly
+      // stake (legStake), a prop's capped at PROP_STAKE_CAP.
+      ...legStake(l.p, at.odds, kinds[l.kind], PROP_KINDS.has(l.kind) ? PROP_STAKE_CAP : null),
       ...(l.modelP != null ? { modelP: l.modelP } : {}),
       // His projection, for the bar under a player leg (2026-10-28).
       ...(l.proj != null ? { proj: l.proj } : {}),
       // And its spread, for a line set on the page (2026-11-01).
       ...(l.disp != null ? { disp: l.disp } : {}),
-      ...(l.link ? { link: l.link } : {}),
+      ...(at.link ? { link: at.link } : {}),
+      // Not quoted at DraftKings: no price and no button, and the page says so.
+      ...(at.dk === false ? { noDk: true } : {}),
       ...(l.books ? { books: l.books } : {}),
       // When PrizePicks' line shown was read (2026-10-31): it moves between reads.
       ...(l.readAt ? { readAt: l.readAt } : {}),
@@ -11125,7 +11147,7 @@ async function picksBoard(env) {
       ...(l.goalies ? { goalies: l.goalies } : {}),
       ...(hists.has(l.legId) ? { hist: hists.get(l.legId) } : {}),
       ...(trends.has(l.legId) ? { trend: trends.get(l.legId) } : {}),
-    });
+    }; };
     out.legs = list.map(shown);
     out.ppPool = pool.map(shown);
     // When tomorrow's entries take over, while today's still has legs to start (2026-11-14).

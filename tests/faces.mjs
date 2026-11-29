@@ -123,14 +123,18 @@ ok(/class="hl-p ring"><span class="hl-pct">/.test(thin) && !/data-sport="picks"/
 const ml = F.heroLegHtml({ ...pp, kind: 'mlb_ml', title: 'LAD ML', odds: -150, spec: { sport: 'mlb', team: 'LAD', market: 'ml' } });
 ok(/class="hl-name">LAD</.test(ml) && /Moneyline <span class="hl-odds">-150</.test(ml) && /team-logos\/119\.svg/.test(ml), 'a moneyline: the club, its mark and price');
 // No sportsbook line or button on a moneyline (the owner, 2026-11-01): DraftKings
-// and FanDuel won't take moneyline-only picks. A player leg keeps both. Nov 1's
-// real legs and links.
+// and FanDuel won't take moneyline-only picks. A player leg keeps both, its button
+// DraftKings' alone since 2026-11-29 (tests/legdk.mjs). Nov 1's real legs and links.
 const hur = F.heroLegHtml({ ...pp, kind: 'nhl_ml', sport: 'nhl', title: 'Hurricanes ML', odds: -265, ev: -5.4, stake: 0, betAt: -300,
   link: 'https://sportsbook.draftkings.com/?outcomes=0ML86944643_1', spec: { sport: 'nhl', team: 'Hurricanes', market: 'ml' } });
 ok(!/bet-at/.test(hur) && !/hl-edge/.test(hur) && /class="hl-add/.test(hur) && /Moneyline <span class="hl-odds">-265</.test(hur), 'a moneyline has no bet button and no sportsbook line, and keeps its price and Add to slip');
 const rodgers = F.heroLegHtml({ ...pp, kind: 'nfl_ptd', sport: 'nfl', title: 'Aaron Rodgers Under 1.5 Pass TDs', odds: -144, ev: 4.7, stake: 1, betAt: -162,
   link: 'https://sportsbook.fanduel.com/addToBetslip?marketId=42.621093728&selectionId=60427', spec: { sport: 'nfl', player: 'Aaron Rodgers', market: 'pass_tds', side: 'Under', pp: { line: 1.5, under: 61.8 } } });
-ok(/Bet at FanDuel/.test(rodgers) && /hl-edge/.test(rodgers), "a passing-TD under keeps FanDuel's button and its price line");
+ok(!/bet-at/.test(rodgers) && /hl-edge/.test(rodgers), "a passing-TD under keeps its price line; FanDuel's link is no button");
+// The Hurricanes' DraftKings link above stands in for his: the button is chosen by the address.
+const rodgersDk = F.heroLegHtml({ ...pp, kind: 'nfl_ptd', sport: 'nfl', title: 'Aaron Rodgers Under 1.5 Pass TDs', odds: -144, ev: 4.7, stake: 1, betAt: -162,
+  link: 'https://sportsbook.draftkings.com/?outcomes=0ML86944643_1', spec: { sport: 'nfl', player: 'Aaron Rodgers', market: 'pass_tds', side: 'Under', pp: { line: 1.5, under: 61.8 } } });
+ok(/Bet at DraftKings/.test(rodgersDk) && /hl-edge/.test(rodgersDk), "DraftKings' is");
 const rpSrc = lift('renderPicks') + lift('legCardHtml');
 // Since the leg card (2026-11-16) a moneyline's price sits in its "Book at -420 needs" tile.
 ok(rpSrc.includes("tiles.push(tile(`Book at ${esc(AM(x.odds))} needs`") && rpSrc.includes("!team && typeof x.odds === 'number' ? `<div class=\"lc-line\">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`")

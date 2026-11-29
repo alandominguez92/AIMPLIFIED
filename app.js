@@ -6105,7 +6105,9 @@
       + `<div class="hl-rec">${r.n ? `Legs like this: <b>${r.hit} of ${r.n}</b> landed (${pct0(r.hitRate)})${recSinceText(r)}${r.proven ? '' : ' · <span class="pk-new">new</span>'}` : 'Legs like this: none graded yet'}</div>`
       // No sportsbook line or button on a moneyline (the owner, 2026-11-01):
       // DraftKings and FanDuel won't take moneyline-only picks.
-      + (!team && typeof x.odds === 'number' && typeof x.ev === 'number' ? `<div class="hl-edge">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>` : '')
+      // DraftKings' price (2026-11-29); where DraftKings does not quote the side, that in its place.
+      + (!team && typeof x.odds === 'number' && typeof x.ev === 'number' ? `<div class="hl-edge">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
+        : !team && x.noDk ? '<div class="hl-edge">Not offered at DraftKings</div>' : '')
       + (x.kind === 'nba_reb_gap' && s.pp ? ppLineStepHtml(x.legId, s.pp.line, x.lineSet ? x.lineSet.read : s.pp.line, x.lineSet, x.commence) : '')
       + `<div class="hl-actions"><button type="button" class="hl-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}">${on ? '★ In your slip' : '☆ Add to slip'}</button>`
       + (team ? '' : betLinkHtml(legLink(x)))
@@ -6435,7 +6437,8 @@
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBarsHtml(x.trend),
-      !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>` : '',
+      !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
+        : !team && x.noDk ? '<div class="lc-line">Not offered at DraftKings</div>' : '',
       priceSparkHtml(x.hist),
       team ? '' : betLinkHtml(legLink(x)),
       booksHtml(x.books, team),
@@ -7076,13 +7079,13 @@
     if (/[\x7b\x7d]/.test(h)) return '';
     return `<a class="bet-at${small ? ' sm' : ''}" href="${esc(h)}" target="_blank" rel="noopener noreferrer"${small ? ` aria-label="Bet at ${esc(bk)}"` : ''}>${small ? 'Bet ↗' : `Bet at ${esc(bk)} ↗`}</a>`;
   }
-  // The button on a leg (2026-11-01): its best price's book, or, while no state
-  // is set, the best of the books that need none, rather than a button that
-  // only asks for a state with DraftKings a nickel behind.
+  // The button on a leg: DraftKings' (2026-11-29, the owner's "switch them to DraftKings"). The
+  // worker sends a leg's link as DraftKings' own, or none where DraftKings does not quote the side
+  // (noDk); a link to another book, as a copy of the list built before carries, is no button. From
+  // 2026-11-01 it was the best price's book, or with no state set the best of those needing none.
   function legLink(x) {
-    if (!String(x.link || '').includes(STATE_SLOT) || (state.bank && state.bank.state)) return x.link;
-    const free = (x.books || []).find((b) => b.link && !b.link.includes(STATE_SLOT));
-    return free ? free.link : x.link;
+    const u = x && x.link ? String(x.link) : '';
+    return /(\.|\/\/)draftkings\./.test(u) ? x.link : null;
   }
   // Every book's price of the side, best first, each with its hold -- how far
   // its prices on the market add up past 100% (2026-10-29). Folded, so a row
