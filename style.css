@@ -1866,7 +1866,9 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .tr-pill-danger { color:var(--danger); background:color-mix(in srgb, var(--danger) 12%, transparent); }
 .tr-pill-model { color:var(--model); background:var(--tintModel); }
 
-.tr-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; margin-bottom:18px; }
+/* min(100%, 320px), as .pod-cols: a bare 320px minimum is wider than a 320 phone's 288px column, so
+   the closing-line and what-would-change-our-mind cards pushed the page to 336 there (2026-11-29). */
+.tr-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 320px),1fr)); gap:18px; margin-bottom:18px; }
 .tr-two .tr-card { margin-bottom:0; }
 .tr-team { font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); margin-left:5px; }
 .tr-line { display:block; font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); margin-top:3px; }
