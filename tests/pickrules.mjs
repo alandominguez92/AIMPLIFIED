@@ -95,8 +95,11 @@ ok(dates('nhl_ml')[0] === '2026-10-22' && dates('nfl_ptd')[0] === '2026-10-27' &
   'the rest from the day each came on: NHL Oct 22, passing TDs Oct 27, the Mores Oct 28, rebounds Oct 30, UFC Nov 20, LoL Nov 28');
 ok(j.kinds.filter((k) => k.since).every((k) => k.changes[k.changes.length - 1].date === k.since), "a kind held or off: its last change is the day it left");
 ok(dates('nfl_ml').join() === '2026-10-09,2026-10-26' && /75%\+/.test(by.nfl_ml.changes[1].what), 'NFL favourites: on at 65%+, then the bar raised to 75%+ on Oct 26');
-ok(dates('nba_reb_gap').join() === '2026-10-30,2026-11-18,2026-11-24' && dates('nhl_more').join() === '2026-10-28,2026-11-14,2026-11-19',
-  'rebounds: on, the automatic hold on Nov 18, by hand on Nov 24; the NHL Mores: on, points by band on Nov 14, assists on Nov 19');
+ok(dates('nba_reb_gap').join() === '2026-10-30,2026-11-18,2026-11-24' && dates('nhl_more').join() === '2026-10-28,2026-11-14,2026-11-19,2026-11-29',
+  'rebounds: on, the automatic hold on Nov 18, by hand on Nov 24; the NHL Mores: on, points by band on Nov 14, assists on Nov 19, a skater listed out off on Nov 29');
+// ESPN's injury list on the NFL's and the NHL's player legs (2026-11-29, tests/leagueinj.mjs).
+ok(dates('nfl_ptd').join() === '2026-10-27,2026-11-29' && /ESPN's injury list has out/.test(by.nfl_ptd.changes[1].what) && /ESPN's injury list has out/.test(by.nhl_more.changes[3].what),
+  'passing TDs and the NHL Mores: a player ESPN lists out leaves, from Nov 29');
 ok(dates('soccer_fav').join() === '2026-10-09,2026-10-22,2026-11-27' && /Bundesliga/.test(by.soccer_fav.changes[2].what), 'soccer: the Europa League on Oct 22, the Bundesliga in its place today');
 ok(j.flex && j.flex.pct === 54.2 && j.flex.label === '6-pick flex' && j.provenN === 30, "the 6-pick Flex's 54.2% and the 30 graded a record needs, from the Worker's own tables");
 ok(j.next && j.next.date === '2026-12-01' && /NBA props card/.test(j.next.what) && Array.isArray(j.loggedOnly) && j.loggedOnly.length >= 5 && j.loggedOnly.some((x) => /NHL points and assists Lesses/.test(x)),

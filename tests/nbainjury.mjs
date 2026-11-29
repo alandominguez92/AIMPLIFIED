@@ -173,10 +173,12 @@ const app = fs.readFileSync(BOARD + '/app.js', 'utf8').replace(/\r\n/g, '\n');
 const at = app.indexOf('  const INJ_ROLE_WORD =');      // the role text (2026-11-10) sits just above it
 const IT = new Function('Date', app.slice(at, app.indexOf('\n  }\n', app.indexOf('  function injuryTag(')) + 4) + '\nreturn injuryTag;')(globalThis.Date);
 NOW = RealDate.parse('2026-11-01T19:47:00Z');
-const t1 = IT(ell), t2 = IT(sh), t3 = IT({ sport: 'nba', spec: { sport: 'nba', playerId: '1' } }), t4 = IT({ sport: 'nhl', spec: {} });
+// The NHL's and the NFL's legs carry ESPN's list too since Nov 29 (tests/leagueinj.mjs): a soccer
+// leg is the one with nothing.
+const t1 = IT(ell), t2 = IT(sh), t3 = IT({ sport: 'nba', spec: { sport: 'nba', playerId: '1' } }), t4 = IT({ sport: 'soccer', spec: {} });
 ok(t1.warn && t1.text === 'GTD: back soreness' && t1.title === "ESPN's injury report, read 12 min ago", `Ellis: "${t1.text}" (${t1.title})`);
 ok(!t2.warn && t2.text === 'no injury listed', `Sharpe at noon: "${t2.text}"`);
-ok(t3.warn && t3.text === 'check injuries' && t4 === null, 'a game not read yet keeps "check injuries"; an NHL leg, nothing');
+ok(t3.warn && t3.text === 'check injuries' && t4 === null, 'a game not read yet keeps "check injuries"; a soccer leg, nothing');
 const t5 = IT(ml);
 ok(t5.warn && JSON.stringify(t5.parts) === JSON.stringify(['Clippers out: Niederhauser, Strus, Ingram +2', 'Warriors out: Green, Curry, Porzingis +1', 'Warriors GTD: Santos'])
   && /Curry \(rest\)/.test(t5.title) && /Moody \(knee surgery\)/.test(t5.title), `the moneyline row: ${(t5.parts || []).join(' | ')}`);

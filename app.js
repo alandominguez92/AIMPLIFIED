@@ -7364,10 +7364,11 @@
       + (set && set.over != null ? `<span class="pp-line-read">Model at ${esc(String(line))}: Less ${pct0(set.under)} · More ${pct0(set.over)}${set.tie >= 0.5 ? ` · an exact ${esc(String(line))} voids the leg (${pct0(set.tie)})` : ''}</span>` : '');
   }
   // The report on the NBA tab (2026-11-01): only for a player it lists, since
-  // "no injury listed" on every row says nothing a clean row does not.
-  function nbaCardInjTag(x) {
+  // "no injury listed" on every row says nothing a clean row does not. The NHL's and the NFL's
+  // cards too (2026-11-29), in their own words.
+  function nbaCardInjTag(x, sport = 'nba') {
     if (!x.inj || !x.inj.status) return '';
-    const t = injuryTag({ ...x, sport: 'nba' });
+    const t = injuryTag({ ...x, sport });
     return ` <span class="tc-wait" title="${esc(t.title)}">${esc(t.text)}</span>`;
   }
   // ESPN's injury report on an NBA leg (2026-11-01): what it lists for him,
@@ -7426,11 +7427,16 @@
     return '';
   }
   function injuryTag(x) {
-    if ((x.sport || (x.spec || {}).sport) !== 'nba') return null;
+    // The NFL's and the NHL's too (2026-11-29). Who on a moneyline may sit, by league: the NBA's
+    // game-time decisions, the NHL's day-to-days, the NFL's questionables, its doubtfuls first and
+    // marked (the worker's order).
+    const maybe = { nba: 'GTD', nhl: 'day-to-day', nfl: 'questionable' };
+    const sport = x.sport || (x.spec || {}).sport;
+    if (!maybe[sport]) return null;
     const i = x.inj;
     // A tab's leg whose game report hasn't come with it says nothing, rather than "check" on every row.
     if (!i && x.injUnread) return null;
-    if (!i) return { warn: true, text: 'check injuries', title: (x.spec || {}).playerId ? "ESPN's report for his game has not been read yet" : 'Who is out on either side' };
+    if (!i) return { warn: true, text: 'check injuries', title: (x.spec || {}).market !== 'ml' ? "ESPN's report for his game has not been read yet" : 'Who is out on either side' };
     const t = Date.parse(i.at || '');
     const ago = isFinite(t) ? Math.max(1, Math.round((Date.now() - t) / 60000)) : null;
     const read = ago == null ? '' : ago < 60 ? `, read ${ago} min ago` : `, read ${Math.round(ago / 60)}h ago`;
@@ -7438,19 +7444,25 @@
     if (Array.isArray(i.teams)) {
       // Each player's place on his team beside his name (2026-11-10): the worker lists the ones
       // who matter most first, so the three shown are those.
-      const named = (p) => { const r = injRoleText(p.role); return r ? `${p.n} (${r})` : p.n; };
+      // The NFL's and the NHL's (2026-11-29): his position, and IR or doubtful where ESPN says so.
+      const place = (p) => (p.role ? injRoleText(p.role) : [p.pos, p.s === 'Injured Reserve' ? 'IR' : p.s === 'Doubtful' ? 'doubtful' : ''].filter(Boolean).join(', '));
+      const named = (p) => { const r = place(p); return r ? `${p.n} (${r})` : p.n; };
       const few = (l) => l.slice(0, 3).map(named).join(', ') + (l.length > 3 ? ` +${l.length - 3}` : '');
-      const full = (l) => l.map((p) => { const r = [p.what, injRoleText(p.role)].filter(Boolean).join('; '); return r ? `${p.n} (${r})` : p.n; }).join(', ');
+      const full = (l) => l.map((p) => { const r = (p.role ? [p.what, injRoleText(p.role)] : [place(p), p.what]).filter(Boolean).join('; '); return r ? `${p.n} (${r})` : p.n; }).join(', ');
       const parts = [], lines = [];
       for (const t of i.teams) {
         if (t.out.length) { parts.push(`${t.team} out: ${few(t.out)}`); lines.push(`${t.team} out: ${full(t.out)}`); }
-        if (t.gtd.length) { parts.push(`${t.team} GTD: ${few(t.gtd)}`); lines.push(`${t.team} GTD: ${full(t.gtd)}`); }
+        if (t.gtd.length) { parts.push(`${t.team} ${maybe[sport]}: ${few(t.gtd)}`); lines.push(`${t.team} ${maybe[sport]}: ${full(t.gtd)}`); }
       }
       if (!parts.length) return { warn: false, text: 'no injuries listed', title: `Neither side on ESPN's injury report${read}` };
       return { warn: true, text: parts.join(' · '), parts, title: `${lines.join('. ')}. ESPN's injury report${read}` };
     }
     if (!i.status) return { warn: false, text: 'no injury listed', title: `Not on ESPN's injury report${read}` };
-    return { warn: true, text: `${i.status === 'Day-To-Day' ? 'GTD' : /^out$/i.test(i.status) ? 'Out' : i.status}${i.what ? ': ' + i.what : ''}`, title: `ESPN's injury report${read}` };
+    // ESPN's word, as a tag says it: the NBA's Day-To-Day is a game-time decision, the NHL's stays
+    // day-to-day; injured reserve is IR.
+    const s = i.status;
+    const word = s === 'Day-To-Day' ? (sport === 'nba' ? 'GTD' : 'Day-to-day') : s === 'Injured Reserve' ? 'IR' : s === 'Suspension' ? 'Suspended' : /^out$/i.test(s) ? 'Out' : s;
+    return { warn: true, text: `${word}${i.what ? ': ' + i.what : ''}`, title: `ESPN's injury report${read}` };
   }
   // A leg's run against its line, named when it is one (2026-10-29): five or
   // more games, seven in ten its way -- or three in ten or fewer, against it.
@@ -7694,7 +7706,7 @@
       // (projLineHtml, 2026-10-28) -- an NHL skater's is points a game.
       return `<li>${star}<div class="tc-leg has-hs">${face}`
         + `<span class="tc-l1"><b>${esc(x.player)}</b><span class="tc-p">${Math.round(ppMoreP(x))}%</span></span>`
-        + `<span class="tc-l2"><span>${x.team ? `<b class="tc-team">${esc(x.team)}</b> · ` : ''}${opp ? `${esc(opp)} · ` : ''}Over ${esc(String(x.point))} ${esc(ppMoreMk(x, sport))} · ${esc(soccerKick(x.commence))}${nbaCardInjTag(x)}${same}${held}</span>`
+        + `<span class="tc-l2"><span>${x.team ? `<b class="tc-team">${esc(x.team)}</b> · ` : ''}${opp ? `${esc(opp)} · ` : ''}Over ${esc(String(x.point))} ${esc(ppMoreMk(x, sport))} · ${esc(soccerKick(x.commence))}${nbaCardInjTag(x, sport)}${same}${held}</span>`
         + `${projLineHtml(x.proj, x.point, 'Over')}</span>`
         + `</div></li>`;
     }).join('')}</ol>`;
@@ -8335,7 +8347,9 @@
       p, modelP: p, proj: x.proj, spec: leg.spec, record: rec, readAt: x.close_at || x.first_at || null,
       // Picks names the goalies only for the games it has a leg in; for the rest the tab hasn't read
       // ESPN, so the card says nothing rather than "no starter listed".
-      goalies, goaliesUnread: !goalies, trend: nhlTrend(x), inj: x.inj || null, offPicks: x.offPicks || null };
+      goalies, goaliesUnread: !goalies, trend: nhlTrend(x), offPicks: x.offPicks || null,
+      // A skater ESPN lists, and only him (2026-11-29), as the NBA card's rows.
+      inj: x.inj && x.inj.status ? x.inj : null, injUnread: true };
   }
   // The NHL Mores Picks lists (its pool, the best PrizePicks takes in each game), by leg id.
   function nhlPicksMoreIds(now = Date.now()) {
@@ -9394,7 +9408,7 @@
       const offStar = on ? `<button type="button" class="tc-add on" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="true" aria-label="Remove ${esc(leg.title)} from your slip">★</button>` : '';
       return `<li class="sp-row sp-out">${offStar}<div class="tc-leg"><div class="sp-tap sp-still">`
         + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span></span>`
-        + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${esc(label[1])}${nbaCardInjTag(p)}</span></span>`
+        + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${esc(label[1])}${nbaCardInjTag(p, sport)}</span></span>`
         + `</div></div></li>`;
     }
     // A row with no number yet opens its setter: a star there would be the app's guess at PrizePicks' line.
@@ -9414,7 +9428,7 @@
     return `<li class="sp-row${open ? ' open' : ''}">${star}<div class="tc-leg">`
       + `<button type="button" class="sp-tap" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">`
       + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : ''}</span>`
-      + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${v.src === 'none' ? esc(label[1]) : `${v.side} ${esc(String(v.line))} ${esc(label[1])}`}${noPct}${propLateTag(v)}${propDisagreeTag(sport, p, s, v)}${propAgainstTag(sport, v)}${propStartTag(sport, p)}${propMinTag(sport, p)}${nbaCardInjTag(p)}</span>`
+      + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${v.src === 'none' ? esc(label[1]) : `${v.side} ${esc(String(v.line))} ${esc(label[1])}`}${noPct}${propLateTag(v)}${propDisagreeTag(sport, p, s, v)}${propAgainstTag(sport, v)}${propStartTag(sport, p)}${propMinTag(sport, p)}${nbaCardInjTag(p, sport)}</span>`
       + (v.src === 'none' ? (v.proj != null ? `<span class="pr-clear dots"><span class="dots-in"><span>proj <b>${esc(String(v.proj))}</b></span>${v.vals.length ? ` <span><span class="dot">·</span> avg ${esc(String(r1(v.vals.reduce((a, x) => a + x, 0) / v.vals.length)))} in last ${v.vals.length}</span>` : ''}</span></span>` : '')
         : `${projLineHtml(v.proj, v.line, v.side)}${v.vals.length ? `<span class="pr-clear">over ${esc(String(v.line))} in ${v.over} of last ${v.vals.length}</span>` : ''}`) + `</span>`
       + `</button>`

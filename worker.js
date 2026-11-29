@@ -442,6 +442,8 @@ const HANDLER = {
     ctx.waitUntil(nbaPpMaybeCapture(d1Env(env, 'nbaPpMaybeCapture')).catch(() => null));
     // ESPN's injury report for the NBA legs on Picks (2026-11-01), free.
     ctx.waitUntil(nbaInjuryTick(d1Env(env, 'nbaInjuryTick')).catch(() => null));
+    // The NFL's and the NHL's, each league's whole list every half hour (2026-11-29), free.
+    for (const sp of Object.keys(LEAGUE_INJ)) ctx.waitUntil(leagueInjuryTick(d1Env(env, `leagueInjuryTick:${sp}`), sp).catch(() => null));
     // Each player's place on his team, for those notes (2026-11-10), every six hours, free.
     ctx.waitUntil(nbaRolesTick(d1Env(env, 'nbaRolesTick')).catch(() => null));
     // A streak with a cause, logged only (2026-11-01): pays for a game only if
@@ -10107,6 +10109,118 @@ function nbaLegInjury(l, byDay, roles = null) {
   return i ? { status: i.f || i.s, out: nbaInjOut(i), what: i.what, ret: i.ret, upd: i.upd, at } : { status: null, at };
 }
 
+// ESPN's injury list for a whole league, the NFL's and the NHL's (2026-11-29, the owner's "show if
+// any outstanding injuries" for football and the rest): site.api's /injuries, one read for every
+// team. The game feed the NBA's report comes from stops at five names a team, newest first: on
+// Nov 29 the Chargers' game listed five Questionables and Doubtfuls, and not Justin Herbert, out,
+// sixth. This list keeps up to 25 a team, newest first, the NFL's "Active" ones among them
+// (practice-squad moves, a player cleared), which are dropped here. Free, every half hour, one
+// feed_cache row a league. The host refuses the Worker when it sends a user agent (nhlGoalieTick).
+const LEAGUE_INJ = {
+  nfl: { key: 'nfl_inj', url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries' },
+  nhl: { key: 'nhl_inj', url: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries' },
+};
+const LEAGUE_INJ_EVERY_MS = 30 * 60e3;
+const LEAGUE_INJ_FROM = '2026-11-29';         // the rule log's date for the two kinds' player legs
+// ESPN's athlete id, which only an entry's links and headshot carry (its own id is the report's).
+function espnAthleteId(a) {
+  for (const h of [...((a && a.links) || []).map((x) => x && x.href), a && a.headshot && a.headshot.href]) {
+    const m = String(h || '').match(/\/id\/(\d+)|\/full\/(\d+)\.png/);
+    if (m) return m[1] || m[2];
+  }
+  return null;
+}
+// The list (pure): [{ team: ESPN's full name, ab: its code, inj: { [athlete id]: { name, ln, pos,
+// s, f, what, ret, upd } } }], s ESPN's status (Out, Injured Reserve, Suspension, Questionable,
+// Doubtful, Day-To-Day), f its fantasy status (INACTIVE for an NFL game-day scratch).
+function leagueInjuriesOf(feed) {
+  const out = [];
+  for (const t of (feed && feed.injuries) || []) {
+    const inj = {};
+    let ab = null;
+    for (const i of t.injuries || []) {
+      const a = i.athlete || {}, d = i.details || {};
+      if (!i.status || /^active$/i.test(i.status)) continue;
+      const id = espnAthleteId(a);
+      if (!id) continue;
+      ab = ab || (a.team && a.team.abbreviation) || null;
+      // "Concussion" twice is one concussion.
+      const what = [...new Set([d.type, d.detail].filter((x) => x && !/^not specified$/i.test(x)).map((x) => String(x).toLowerCase()))].join(' ') || null;
+      inj[id] = { name: a.displayName || null, ln: a.lastName || null, pos: (a.position || {}).abbreviation || null,
+        s: i.status, f: (d.fantasyStatus || {}).abbreviation || null, what, ret: d.returnDate || null, upd: i.date || null };
+    }
+    if (t.displayName) out.push({ team: t.displayName, ab, inj });
+  }
+  return out;
+}
+// Out of the game: Out (an NFL inactive too), injured reserve or a suspension, unless the fantasy
+// status says he may play, as the NBA's (nbaInjOut). Questionable, Doubtful and Day-To-Day may.
+const leagueInjOut = (i) => /^(out|injured reserve|suspension)$/i.test(String((i && i.s) || ''))
+  && !/^(gtd|questionable|doubtful|day-to-day)$/i.test(String((i && i.f) || ''));
+async function leagueInjuryTick(env, sport, now = Date.now()) {
+  const cfg = LEAGUE_INJ[sport];
+  if (!env || !env.DB || !cfg) return null;
+  const c = await loadFeedCache(env.DB, cfg.key);
+  if (c.present && c.data && now - (c.data.at || 0) < LEAGUE_INJ_EVERY_MS) return null;
+  try {
+    const r = await fetch(cfg.url, { headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    const teams = leagueInjuriesOf(await r.json());
+    // An empty answer is a failed read as often as a quiet league: the list already read stands.
+    if (!teams.length && c.present) return null;
+    await saveFeedCache(env.DB, cfg.key, { at: now, teams });
+    return { teams: teams.length };
+  } catch (e) { return null; }
+}
+// The last list read, or null before the first.
+async function leagueInjuryLoad(db, sport) {
+  const c = await loadFeedCache(db, LEAGUE_INJ[sport].key);
+  return c.present && c.data && c.data.at ? c.data : null;
+}
+// A team's entry by any of its names: ESPN's own, the odds feed's ("Montréal Canadiens"), or the
+// NFL log's code, which is its own (the Rams are LA there, LAR at ESPN). Null for a team the list
+// doesn't name, which is a team with nobody on it.
+function leagueInjTeam(rep, sport, name) {
+  if (!rep || !name) return null;
+  const full = sport === 'nfl' ? (Object.keys(NFL_ABBR).find((n) => NFL_ABBR[n] === name) || name) : name;
+  return (rep.teams || []).find((t) => t.team === full) || (rep.teams || []).find((t) => nhlMatch(t.team, full)) || null;
+}
+// A leg's two sides: the NHL's names, or the NFL slip key's codes ("NO @ CIN|2026-11-29").
+function leagueLegSides(l) {
+  const s = l.spec || {};
+  if (s.sport === 'nhl') return l.teams && l.teams.home && l.teams.away ? l.teams : null;
+  const m = String(s.gamePk || '').split('|')[0].split(' @ ');
+  return m.length === 2 && m[0] && m[1] ? { away: m[0], home: m[1] } : null;
+}
+// A list's order: those out of the game before those on injured reserve, the doubtful before the
+// questionable, an NFL quarterback first of each, and the newest news first.
+const leagueInjRank = (sport, i) => (/^injured reserve$/i.test(i.s) || /^questionable$/i.test(i.s) ? 2 : 0) + (sport === 'nfl' && i.pos === 'QB' ? 0 : 1);
+// A leg's line on its league's list (2026-11-29), as nbaLegInjury's on the NBA's: null until the
+// list has been read; for a player what it lists for him, or { status: null }, by name, since
+// neither the passing-TD log nor the NHL's keeps ESPN's id; for a moneyline each side's players
+// out of the game and those who may sit, the picked side first, each with his position.
+function leagueLegInjury(l, rep) {
+  const s = l.spec || {};
+  if (!rep || !rep.at || !(s.sport === 'nfl' || s.sport === 'nhl')) return null;
+  const sides = leagueLegSides(l);
+  if (!sides) return null;
+  const at = new Date(rep.at).toISOString();
+  const list = (sd) => Object.values((leagueInjTeam(rep, s.sport, sides[sd]) || {}).inj || {});
+  if (s.market === 'ml') {
+    const who = (i) => ({ n: i.ln || lastWord(i.name), what: i.what, pos: i.pos, s: i.s });
+    const nick = (t) => (s.sport === 'nfl' ? nflNick(t) : nhlNick(t));
+    return { teams: (s.side === 'away' ? ['away', 'home'] : ['home', 'away']).map((sd) => {
+      const all = list(sd).sort((a, b) => String(b.upd || '').localeCompare(String(a.upd || '')))
+        .sort((a, b) => leagueInjRank(s.sport, a) - leagueInjRank(s.sport, b));
+      return { team: nick(sides[sd]), out: all.filter(leagueInjOut).map(who), gtd: all.filter((i) => !leagueInjOut(i)).map(who) };
+    }), at };
+  }
+  if (!s.player) return null;
+  const k = nbaBaseName(s.player);
+  const i = [...list('home'), ...list('away')].find((x) => nbaBaseName(x.name || '') === k);
+  return i ? { status: i.s, out: leagueInjOut(i), what: i.what, ret: i.ret, upd: i.upd, at } : { status: null, at };
+}
+
 async function picksCandidates(env, now) {
   const db = env.DB;
   const days = [ptDateOf(now), ptDateOf(now + 86400e3)];
@@ -10354,7 +10468,15 @@ async function picksCandidates(env, now) {
   // leaves the list and the pool; the rest carry what it says.
   const injDays = await nbaInjuryDays(db, days).catch(() => new Map());
   const roles = legs.some((l) => l.spec && l.spec.sport === 'nba' && l.spec.market === 'ml') ? await nbaRolesLoad(db).catch(() => null) : null;
-  const kept = legs.filter((l) => { const i = nbaLegInjury(l, injDays, roles); if (i) l.inj = i; return !(i && i.out); });
+  // The NFL's and the NHL's the same way (2026-11-29), from their leagues' lists.
+  const leagueRep = {};
+  for (const sp of Object.keys(LEAGUE_INJ)) if (legs.some((l) => l.spec && l.spec.sport === sp)) leagueRep[sp] = await leagueInjuryLoad(db, sp).catch(() => null);
+  const kept = legs.filter((l) => {
+    const sp = l.spec && l.spec.sport;
+    const i = LEAGUE_INJ[sp] ? leagueLegInjury(l, leagueRep[sp]) : nbaLegInjury(l, injDays, roles);
+    if (i) l.inj = i;
+    return !(i && i.out);
+  });
   await nhlLegGoalies(db, kept).catch(() => null);
   return { legs: kept, unavailable };
 }
@@ -10639,6 +10761,16 @@ async function dayPickDrops(db, now, listed) {
     }
     return null;
   };
+  // The NFL's and the NHL's (2026-11-29): their leagues' lists as last read, by name.
+  const leagueReps = {};
+  const leagueOutWhy = async (sport, name) => {
+    if (!(sport in leagueReps)) leagueReps[sport] = leagueInjuryLoad(db, sport).catch(() => null);
+    const rep = await leagueReps[sport], who = nbaBaseName(name || '');
+    for (const t of (rep && rep.teams) || []) {
+      for (const i of Object.values(t.inj || {})) if (leagueInjOut(i) && nbaBaseName(i.name || '') === who) return `ESPN listed him out${i.what ? ` (${i.what})` : ''}`;
+    }
+    return null;
+  };
   return Promise.all(off.map(async (r) => {
     const other = listed.find((x) => x.date === r.date && String(x.game_id) === String(r.game_id)) || null;
     let why = null, result = null, actual = null;
@@ -10646,13 +10778,13 @@ async function dayPickDrops(db, now, listed) {
       const tbl = r.kind === 'nhl_more' ? 'nhlpp' : 'nbapp';
       const m = await one(`SELECT * FROM ${tbl} WHERE date = ? AND game_id = ? AND player = ? AND market = ?`, r.src_date, r.game_id, r.player_key, r.market);
       const reread = !!(m && (m.close_at || await one(`SELECT 1 AS x FROM ${tbl} WHERE date = ? AND game_id = ? AND close_at IS NOT NULL LIMIT 1`, r.src_date, r.game_id)));
-      why = (r.kind !== 'nhl_more' && await injOutWhy(r)) || ppDropWhy(m, reread, other, r.kind);
+      why = (r.kind === 'nhl_more' ? await leagueOutWhy('nhl', r.player_key) : await injOutWhy(r)) || ppDropWhy(m, reread, other, r.kind);
       const res = ppShownResult(m, r.label);
       result = r.kind === 'nba_pp' || r.kind === 'nba_reb_gap' ? ppLegResult(res) : ppMoreResult(res);
       if (m && m.actual != null) actual = m.actual;
     } else if (PICK_GM_SPORT[r.kind]) {
       const g = await one('SELECT pick, win_prob, result FROM gmpicks WHERE sport = ? AND date = ? AND game_id = ? AND market = ?', PICK_GM_SPORT[r.kind], r.src_date, r.game_id, r.market);
-      why = gmDropWhy(g, r, other);
+      why = (r.kind === 'nfl_ptd' && await leagueOutWhy('nfl', String(r.game_id).split('|')[1])) || gmDropWhy(g, r, other);
       // As listed: a favourite that flipped is a different leg.
       if (g && g.pick === r.team) result = { win: 'hit', loss: 'miss', push: 'push', void: 'void' }[g.result] || null;
     } else if (r.kind === 'lol_ml') {
@@ -10972,12 +11104,16 @@ function pickRuleLog() {
       [PICKS_START, 'On at 65%+'],
       ['2026-10-26', 'Bar raised to 75%+: through Week 7, favourites at 75%+ had won 11 of 14 and those at 65-75% 6 of 12'],
     ],
-    nfl_ptd: [['2026-10-27', "On at 60%+: the sharp books' 60%+ unders had landed 26 of 37 through Week 7"]],
+    nfl_ptd: [
+      ['2026-10-27', "On at 60%+: the sharp books' 60%+ unders had landed 26 of 37 through Week 7"],
+      [LEAGUE_INJ_FROM, "A quarterback ESPN's injury list has out (Out, injured reserve, suspended) leaves the list and the PrizePicks entry, as NBA players have since Nov 1"],
+    ],
     nhl_ml: [['2026-10-22', "On at 65%+: last season's 65%+ favourites won 114 of 171 (66.7%)"]],
     nhl_more: [
       ['2026-10-28', 'On at 55%+: points and assists Mores had landed 20 of 29 where the model leaned More'],
       [NHL_PTS_HOLD_SINCE, `Points Mores only in a chance band that has landed ${NHL_PTS_FAVOR_PCT}%+ over ${NHL_PTS_FAVOR_N} legs or more: at 55%+ they had landed 48% to 52%`],
       [NHL_AST_HOLD_SINCE, 'Assists Mores the same way: 56% at 60-65%, while their 55-60 band, at 59%, stayed on'],
+      [LEAGUE_INJ_FROM, "A skater ESPN's injury list has out leaves the list and the PrizePicks entry, as NBA players have since Nov 1"],
     ],
     soccer_fav: [
       [PICKS_START, 'On at 65%+'],
@@ -14558,6 +14694,13 @@ async function nhlPpBoard(env, url) {
       if (nhlMoreFavorable(by, l.market, p, pre)) continue;
       const c = nhlMoreCell(by, l.market, p, pre);
       l.offPicks = c ? { band: c.band, hit: c.hit, n: c.n } : { band: null, hit: 0, n: 0 };
+    }
+    // A skater ESPN's list names (2026-11-29), and only him, as the NBA's card has it.
+    const rep = out.legs.length ? await leagueInjuryLoad(env.DB, 'nhl').catch(() => null) : null;
+    for (const l of out.legs) {
+      const [away, home] = String(l.game).split(' @ ');
+      const i = leagueLegInjury({ spec: { sport: 'nhl', player: l.player, market: l.market }, teams: { home, away } }, rep);
+      if (i && i.status) l.inj = i;
     }
   } catch (e) { out.error = String((e && e.message) || e); }
   return out;
@@ -20969,13 +21112,22 @@ async function ppPropsFeedSlate(db, sport, eventsKey, aheadMs, now, back = 0) {
   const hit = await loadFeedCache(db, PP_PROP_SLATE + sport);
   const ev = await loadFeedCache(db, eventsKey);
   const events = (ev.present && ev.data && ev.data.events) || [];
+  // ESPN's list on the two teams (2026-11-29), by ESPN's id: the NFL's by ESPN's own codes, which
+  // its slate keeps; the NHL's by name, since its slate keeps the NHL's codes (LAK, ESPN's LA).
+  const rep = LEAGUE_INJ[sport] ? await leagueInjuryLoad(db, sport).catch(() => null) : null;
+  const injOf = (code, ...names) => {
+    if (!rep) return {};
+    const t = (sport === 'nfl' && (rep.teams || []).find((x) => x.ab && x.ab === code)) || names.map((n) => leagueInjTeam(rep, sport, n)).find(Boolean);
+    return (t && t.inj) || {};
+  };
   return ((hit.present && hit.data && hit.data.games) || []).filter((g) => {
     const t = Date.parse(g.commence);
     return t > now - back && t - now <= aheadMs;
   }).map((g) => {
     const t = Date.parse(g.commence);
     const e = events.find((x) => x && nhlMatch(x.home_team, g.homeNick) && nhlMatch(x.away_team, g.awayNick) && Math.abs(Date.parse(x.commence_time) - t) < 6 * 3600e3);
-    return { id: e ? e.id : `${sport}:${g.id}`, date: ptDateOf(t), commence: e && e.commence_time ? e.commence_time : g.commence, home: e ? e.home_team : g.homeNick, away: e ? e.away_team : g.awayNick, homeAb: g.home, awayAb: g.away, inj: {}, injAt: 0 };
+    return { id: e ? e.id : `${sport}:${g.id}`, date: ptDateOf(t), commence: e && e.commence_time ? e.commence_time : g.commence, home: e ? e.home_team : g.homeNick, away: e ? e.away_team : g.awayNick, homeAb: g.home, awayAb: g.away,
+      inj: { ...injOf(g.away, e && e.away_team, g.awayNick), ...injOf(g.home, e && e.home_team, g.homeNick) }, injAt: rep ? rep.at : 0 };
   }).sort((a, b) => Date.parse(a.commence) - Date.parse(b.commence));
 }
 
@@ -21053,9 +21205,12 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
       for (const st of stats) { const x = lines.get(`${date}|${k}|${st}`); if (x) mine[st] = x; }
       return mine;
     };
-    const injOf = (g, id) => {
-      const i = (g.inj || {})[String(id)];
-      return i ? { status: i.f || i.s, out: nbaInjOut(i), what: i.what, ret: i.ret, upd: i.upd, at: new Date(g.injAt).toISOString() } : null;
+    // The NFL's and the NHL's from their leagues' lists (2026-11-29): by ESPN's id, which the NFL's
+    // box scores keep, else by name, as the NHL's must (its box scores keep the NHL's own ids).
+    const lg = !!LEAGUE_INJ[sport];
+    const injOf = (g, id, k) => {
+      const i = (g.inj || {})[String(id)] || (lg && k ? Object.values(g.inj || {}).find((x) => c.name(x.name || '') === k) : null);
+      return i ? { status: lg ? i.s : i.f || i.s, out: (lg ? leagueInjOut : nbaInjOut)(i), what: i.what, ret: i.ret, upd: i.upd, at: new Date(g.injAt).toISOString() } : null;
     };
     // ESPN's starter in goal, expected and then confirmed (nhlGoalieTick), by the game's day.
     const inGoal = new Map();
@@ -21066,7 +21221,7 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
         const goalie = named ? (team === g.homeAb ? { k: named.homeG && c.name(named.homeG), s: named.homeS } : { k: named.awayG && c.name(named.awayG), s: named.awayS }) : null;
         const late = ppPropLateOuts(g.inj, byTeam.get(team) || []);
         for (const p of (byTeam.get(team) || [])) {
-          const mine = ppPropMarkLate(linesOf(g.date, p.k), late.filter((o) => o.id !== p.id)), up = Object.values(mine).some((x) => x.l != null), inj = injOf(g, p.id);
+          const mine = ppPropMarkLate(linesOf(g.date, p.k), late.filter((o) => o.id !== p.id)), up = Object.values(mine).some((x) => x.l != null), inj = injOf(g, p.id, p.k);
           const gl = p.goalie && goalie && goalie.k === p.k ? goalie.s || 'Expected' : null;
           // Ruled out and no number up: nothing to compare. Still up: the flag is the news. A
           // goalie with a quote on him, or ESPN's name for the net: that's how to tell who starts.
@@ -21082,7 +21237,7 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
       if (placed.has(key)) continue;
       const gi = games.findIndex((g) => g.date === m.date && c.teamMatch(g.home, m.home) && c.teamMatch(g.away, m.away));
       if (gi < 0) continue;
-      const inj = m.id ? injOf(games[gi], m.id) : null, gm = games[gi];
+      const inj = m.id || lg ? injOf(games[gi], m.id, key.split('|')[1]) : null, gm = games[gi];
       const late = m.team && (m.team === gm.homeAb || m.team === gm.awayAb) ? ppPropLateOuts(gm.inj, byTeam.get(m.team) || []) : [];
       out.players.push({ id: m.id || null, k: key.split('|')[1], name: m.name, team: m.team || null, g: gi, min: null, log: [], proj: {}, lines: ppPropMarkLate(linesOf(m.date, key.split('|')[1]), late), ...(inj ? { inj } : {}) });
     }
