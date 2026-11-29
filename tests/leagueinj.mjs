@@ -189,6 +189,14 @@ for (const [pl, mk, team, id] of [['David Pastrnak', 'pts', 'BOS', '8477956'], [
   nh.run('2026-11-29', BOS_EV, pl, mk, BOS_AT, 'Boston Bruins', 'Vancouver Canucks', team, id, 0.5, 0.9, 40.1, '2026-11-29T08:00:00Z');
 }
 nh.run('2026-11-29', MTL_EV, 'Kaiden Guhle', 'pts', '2026-11-30T00:00:00Z', 'Montréal Canadiens', 'Ottawa Senators', 'MTL', '8482087', 0.5, 0.4, 66.2, '2026-11-29T08:00:00Z');
+// A name on both sides of a game (2026-11-29, found on the live check): Carolina's and the Islanders'
+// Sebastian Aho are two players. Stand-ins here, since these lists have neither club: a Bruin named
+// as the Canucks' Elias Pettersson (on injured reserve), and at Devils @ Kings a King named as the
+// Devils' Brenden Dillon (suspended), the log's NHL codes (NJD, LAK) where ESPN's list has NJ and LA.
+const NJ_EV = 'deadbeef0deadbeef0deadbeef0dead0', NJ_AT = '2026-11-30T03:00:00Z';
+nh.run('2026-11-29', BOS_EV, 'Elias Pettersson', 'ast', BOS_AT, 'Boston Bruins', 'Vancouver Canucks', 'BOS', '9999001', 0.5, 0.5, 45.0, '2026-11-29T08:00:00Z');
+nh.run('2026-11-29', NJ_EV, 'Brenden Dillon', 'pts', NJ_AT, 'Los Angeles Kings', 'New Jersey Devils', 'NJD', '9999003', 0.5, 0.3, 70.0, '2026-11-29T08:00:00Z');
+nh.run('2026-11-29', NJ_EV, 'Brenden Dillon', 'ast', NJ_AT, 'Los Angeles Kings', 'New Jersey Devils', 'LAK', '9999002', 0.5, 0.3, 70.0, '2026-11-29T08:00:00Z');
 const NP = await get('/api/nhl-pp');
 const nl = new Map((NP.legs || []).map((x) => [x.player, x]));
 const pst = nl.get('David Pastrnak'), chy = nl.get('Filip Chytil'), gu = nl.get('Kaiden Guhle');
@@ -197,6 +205,11 @@ ok(chy && chy.inj && chy.inj.status === 'Day-To-Day' && chy.inj.out === false, '
 ok(gu && gu.inj && gu.inj.status === 'Out', "Guhle: out, his game the odds feed's \"Montréal Canadiens\", ESPN's \"Montreal Canadiens\"");
 ok(nl.get('Charlie McAvoy') && !('inj' in nl.get('Charlie McAvoy')) && nl.get('James Hagens').inj.status === 'Injured Reserve',
   'McAvoy, not listed: nothing on his row; Hagens on injured reserve');
+const legBy = (pl, team) => (NP.legs || []).find((x) => x.player === pl && x.team === team);
+const bep = legBy('Elias Pettersson', 'BOS'), djd = legBy('Brenden Dillon', 'NJD'), dlk = legBy('Brenden Dillon', 'LAK');
+ok(bep && !('inj' in bep), "a Bruin named as the Canucks' Elias Pettersson: his own side's list, so nothing on his row");
+ok(djd && djd.inj && djd.inj.status === 'Suspension' && djd.inj.out === true && dlk && !('inj' in dlk),
+  "Dillon of the Devils (the log's NJD, ESPN's NJ) suspended; a King of that name (LAK, ESPN's LA) not");
 
 // ---- the props cards ---------------------------------------------------------------------------
 console.log('\n-- the props cards --');
@@ -217,6 +230,11 @@ save('pp_props_form:nhl', { v: 3, builtAt: NOW, done: 1, players: [
   form({ id: '8477956', k: nameKey('David Pastrnak'), name: 'David Pastrnak', team: 'BOS', min: 19.4 }),
   form({ id: '8479325', k: nameKey('Charlie McAvoy'), name: 'Charlie McAvoy', team: 'BOS', min: 23.1 }),
   form({ id: '8480078', k: nameKey('Filip Chytil'), name: 'Filip Chytil', team: 'VAN', min: 15.6 }),
+  // As the live card had them on Nov 29: the box score's names, the season's lists lacking theirs.
+  form({ id: '8478465', k: 'g brisebois', name: 'G. Brisebois', team: 'VAN', min: 16, st: [0, 5] }),
+  form({ id: '8483017', k: 'f brunet', name: 'F. Brunet', team: 'BOS', min: 15, st: [0, 5] }),
+  // A stand-in Bruin named as the Canucks' Elias Pettersson, on injured reserve.
+  form({ id: '9999001', k: nameKey('Elias Pettersson'), name: 'Elias Pettersson', team: 'BOS', min: 18 }),
 ] });
 const HP = await get('/api/nhl-props');
 if (HP.error) console.log(`        error: ${HP.error}`);
@@ -227,6 +245,10 @@ ok(hp.get('Filip Chytil') && hp.get('Filip Chytil').inj && hp.get('Filip Chytil'
   'Chytil flagged day-to-day by name (the box scores keep the NHL\'s ids); McAvoy, not listed, plain');
 ok(hp.get('James Hagens') && hp.get('James Hagens').inj && hp.get('James Hagens').inj.status === 'Injured Reserve',
   "Hagens, in the log and not the box scores: flagged too, by name");
+ok(!hp.has('G. Brisebois') && hp.get('F. Brunet') && !('inj' in hp.get('F. Brunet')),
+  'the box score\'s "G. Brisebois", Guillaume Brisebois on injured reserve with no number up: off the card, as an out player is; "F. Brunet", not listed, plain');
+ok(hp.get('Elias Pettersson') && !('inj' in hp.get('Elias Pettersson')) && hp.get('Elias Pettersson').team === 'BOS',
+  "the Bruin named as the Canucks' Pettersson: read against the Bruins' list, so kept and plain");
 save('pp_props_slate:nfl', { at: NOW, games: [{ id: '401873093', commence: LAC_AT, home: 'LAC', away: 'NE', homeNick: 'Chargers', awayNick: 'Patriots' }] });
 save('pp_props_form:nfl', { v: 3, builtAt: NOW, done: 1, players: [
   form({ id: '4038941', k: nameKey('Justin Herbert'), name: 'Justin Herbert', team: 'LAC', min: 3.2, qb1: true }),
