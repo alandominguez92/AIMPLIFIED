@@ -5045,6 +5045,17 @@
         if (state.sport === 'soccer') renderSoccer();
         break;
       }
+      // Today's legs shown for one sport (a button each since 2026-11-30, step 5; a list before).
+      // The slip keeps its legs.
+      case 'leg-sport': state.legSport = target.dataset.sport || 'all'; renderPicks(); break;
+      // The "?" beside Today's legs: on a phone the lines that explain the list show, or fold again.
+      // A class rather than a redraw, so the button keeps its focus; the next redraw reads the state.
+      case 'leg-help': {
+        state.legHelp = !state.legHelp;
+        document.querySelectorAll('.pk-today').forEach((s) => s.classList.toggle('help-open', state.legHelp));
+        document.querySelectorAll('.pk-help').forEach((b) => { b.classList.toggle('on', state.legHelp); b.setAttribute('aria-expanded', String(state.legHelp)); });
+        break;
+      }
       // In Simple, a tap on a leg opens that one card in full; a second tap folds it again.
       case 'leg-open': {
         const id = target.dataset.leg;
@@ -5251,8 +5262,7 @@
       try { localStorage.setItem('aimplified_bankroll', JSON.stringify(state.bank)); } catch (err) {}
       renderPicks();
     }
-    // Today's legs filtered to a sport, or sorted (the page brief's step 4). The slip keeps its legs.
-    if (t.dataset.action === 'leg-sport') { state.legSport = t.value || 'all'; renderPicks(); }
+    // Today's legs sorted (the page brief's step 4). The slip keeps its legs.
     if (t.dataset.action === 'leg-sort') { state.legSort = t.value || 'chance'; renderPicks(); }
     if (t.dataset.action === 'log-price') { state.logPrices = { ...state.logPrices, [t.dataset.leg]: t.value }; }
     if (t.dataset.action === 'log-line') { state.logLines = { ...state.logLines, [t.dataset.leg]: t.value.trim() }; renderSlip(); }
@@ -6617,7 +6627,7 @@
     }
     // One sport or all of them, and an order (step 4). The large card is the best prop by chance
     // of the sport shown; the order is the rest's. The slip keeps whatever is starred.
-    const sports = ['nba', 'nhl', 'nfl', 'soccer', 'mlb'].filter((s) => [...allProps, ...allMls].some((x) => x.sport === s));
+    const sports = ['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'].filter((s) => [...allProps, ...allMls].some((x) => x.sport === s));
     const sport = sports.includes(state.legSport) ? state.legSport : 'all';
     const shown = (x) => sport === 'all' || x.sport === sport;
     const byChance = (a, b) => (b.p || 0) - (a.p || 0);
@@ -6644,20 +6654,21 @@
     const viewBtns = `<div class="pk-view" role="group" aria-label="How much each leg shows">${[['simple', 'Simple'], ['detailed', 'Detailed']]
       .map(([v, l]) => `<button type="button" class="pk-vw${v === view ? ' on' : ''}" data-action="leg-view" data-view="${v}" aria-pressed="${v === view}">${l}</button>`).join('')}</div>`;
     const opt = (v, l, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
-    const size = PP_BREAK_EVEN[state.entrySize] ? state.entrySize : 2;
-    const sizeBe = PP_BREAK_EVEN[size];
-    const sizeName = sizeBe[0].replace(/(power|flex)$/, (w) => w[0].toUpperCase() + w.slice(1));
+    // The controls in fewer rows on a phone (2026-11-30, the design review's step 5): a button for
+    // each sport with its count of legs, the sort beside them, then the entry size with its
+    // break-even. The lines that explain the list (.pk-hlp) fold behind the "?" there.
+    const nOf = (s) => [...allProps, ...allMls].filter((x) => s === 'all' || x.sport === s).length;
+    const chip = (s, l) => `<button type="button" class="pk-chip${s === sport ? ' on' : ''}" data-action="leg-sport" data-sport="${s}" aria-pressed="${s === sport}">${esc(l)} <span class="pk-chn">${nOf(s)}</span></button>`;
     const tools = '<div class="pk-tools">'
-      + `<div class="pk-tool"><label class="pk-tl" for="pkSport">Filter these legs</label><select id="pkSport" class="pk-sel" data-action="leg-sport">${opt('all', 'All sports', sport)}${sports.map((s) => opt(s, PICK_SPORT[s] || s, sport)).join('')}</select></div>`
-      + `<div class="pk-tool"><label class="pk-tl" for="pkSort">Sort by</label><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></div>`
-      + `<div class="pk-tool pk-size"><span class="pk-tl" id="pkSizeLbl">Entry size · ${esc(sizeName)} needs ${sizeBe[1]}% a leg</span>`
-      + `<div class="pk-seg" role="group" aria-labelledby="pkSizeLbl">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div></div>`
-      + '<p class="pk-tnote">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
+      + (nAll ? `<div class="pk-chips" role="group" aria-label="Show one sport">${chip('all', 'All')}${sports.map((s) => chip(s, PICK_SPORT[s] || s)).join('')}</div>`
+        + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
+      + legSizeToolHtml('pkSizeLbl') + '</div>'
+      + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
     const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool">${xs.map(itemHtml).join('')}</ol>` : '');
-    const todayCard = '<section class="nba-pp pk-card pk-today" aria-labelledby="pkTodayH">'
-      + '<div class="pk-th"><div class="pk-tt"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
-      + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div>'
-      + `${viewBtns}</div>`
+    const todayCard = `<section class="nba-pp pk-card pk-today${state.legHelp ? ' help-open' : ''}" aria-labelledby="pkTodayH">`
+      + `<div class="pk-th"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><div class="pk-hctl">${viewBtns}${legHelpBtnHtml()}</div>`
+      + '<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
+      + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div></div>'
       + tools
       + (best ? legRow(best, false, '', true)
         : sport === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before.</div>' : '')
@@ -8447,14 +8458,24 @@
     return `<div class="pk-view" role="group" aria-label="How much each leg shows">${[['simple', 'Simple'], ['detailed', 'Detailed']]
       .map(([v, l]) => `<button type="button" class="pk-vw${v === view ? ' on' : ''}" data-action="leg-view" data-view="${v}" aria-pressed="${v === view}">${l}</button>`).join('')}</div>`;
   }
-  function tabLegSizeHtml(sport) {
+  // The entry size, on Picks and the tabs alike. The label reads "Entry size · 2-pick Power needs
+  // 57.7% a leg" in full; on a phone (2026-11-30, the design review's step 5) it sits beside the
+  // buttons as two short lines, "Entry size" kept for screen readers only (style.css).
+  function legSizeToolHtml(lbl) {
     const size = PP_BREAK_EVEN[state.entrySize] ? state.entrySize : 2;
     const be = PP_BREAK_EVEN[size];
     const name = be[0].replace(/(power|flex)$/, (w) => w[0].toUpperCase() + w.slice(1));
-    const lbl = `${sport}SizeLbl`;
-    return `<div class="pk-tools"><div class="pk-tool pk-size"><span class="pk-tl" id="${lbl}">Entry size · ${esc(name)} needs ${be[1]}% a leg</span>`
-      + `<div class="pk-seg" role="group" aria-labelledby="${lbl}">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div></div>`
-      + '<p class="pk-tnote">Entry size sets each leg\'s break-even and the color of its chance.</p>';
+    return `<div class="pk-tool pk-size"><span class="pk-tl" id="${lbl}"><span class="pk-szk">Entry size · </span><span class="pk-szn">${esc(name)}</span> <span class="pk-szb">needs ${be[1]}% a leg</span></span>`
+      + `<div class="pk-seg" role="group" aria-labelledby="${lbl}">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div>`;
+  }
+  function tabLegSizeHtml(sport) {
+    return `<div class="pk-tools">${legSizeToolHtml(`${sport}SizeLbl`)}</div>`
+      + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance.</p>';
+  }
+  // The "?" beside Today's legs (2026-11-30, step 5): on a phone the lines that explain the list
+  // (.pk-hlp) fold behind it; wider, they always show and it hides (style.css).
+  function legHelpBtnHtml() {
+    return `<button type="button" class="pk-help${state.legHelp ? ' on' : ''}" data-action="leg-help" aria-expanded="${!!state.legHelp}" aria-label="How this list works">?</button>`;
   }
   // The PrizePicks: More group under the best leg. `list` is what is left once the best leg has been
   // drawn large; with none given, all five (the card as the tests read it).
@@ -8494,11 +8515,13 @@
     };
   }
   // A tab's "Today's legs" section: the heading, Simple / Detailed, the entry size, then its legs.
+  // The tab's own line under the heading stays on a phone too; the "?" folds the slip hint and the
+  // size note only.
   function tabTodayHtml(sport, sub, body) {
-    return `<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="${sport}TodayH">`
-      + `<div class="pk-th"><div class="pk-tt"><h2 class="pk-h2" id="${sport}TodayH">Today’s legs</h2><p class="pk-tsub">${esc(sub)}</p>`
-      + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div>'
-      + `${tabLegViewHtml()}</div>`
+    return `<section class="nba-pp pk-card pk-today tab-legs${state.legHelp ? ' help-open' : ''}" aria-labelledby="${sport}TodayH">`
+      + `<div class="pk-th"><h2 class="pk-h2" id="${sport}TodayH">Today’s legs</h2><div class="pk-hctl">${tabLegViewHtml()}${legHelpBtnHtml()}</div>`
+      + `<div class="pk-tt"><p class="pk-tsub">${esc(sub)}</p>`
+      + (Object.keys(state.slip).length ? '' : '<p class="pks-hint pk-hlp">Tap the star on any leg to start your slip.</p>') + '</div></div>'
       + tabLegSizeHtml(sport)
       + body
       + '</section>';

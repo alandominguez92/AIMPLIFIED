@@ -49,7 +49,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendBarsHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
-  'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'tabLegSizeHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'socTodayParts', 'socRecordHtml'];
+  'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'socTodayParts', 'socRecordHtml'];
 const state = { slip: {}, picks: PK, legView: 'detailed', entrySize: 6, ppLines: {}, trackRecord: TR };
 let F;
 try {
@@ -67,7 +67,7 @@ let parts = F.socTodayParts();
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(parts.top) || [''])[0];
 ok(parts.top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="soccerTodayH">') && /<h2 class="pk-h2" id="soccerTodayH">Today’s legs<\/h2>/.test(parts.top),
   'a "Today\'s legs" section, as on Picks and the other tabs');
-ok(/data-action="leg-view" data-view="simple"/.test(parts.top) && /<span class="pk-tl" id="soccerSizeLbl">Entry size · 6-pick Flex needs 54\.2% a leg<\/span>/.test(parts.top), 'Simple / Detailed and the entry size');
+ok(/data-action="leg-view" data-view="simple"/.test(parts.top) && /<span class="pk-tl" id="soccerSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">6-pick Flex<\/span> <span class="pk-szb">needs 54\.2% a leg<\/span><\/span>/.test(parts.top), 'Simple / Detailed and the entry size');
 ok(/Soccer props stay off Picks: the props card is under this\./.test(parts.top), 'it says why there is no prop in it');
 ok(/<h3 class="lc-kick" id="lcBestH-soccer">Best Soccer leg still open<\/h3>/.test(best) && /<b class="lc-bn">Norway<\/b><span class="lc-bp">to win<\/span>/.test(best),
   'the large card: "Best Soccer leg still open", Norway to win');

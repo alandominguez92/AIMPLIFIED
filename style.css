@@ -3401,9 +3401,13 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pk-fold[open] > summary .tc-title::before { content:'▾'; }
 .pk-fold-k { flex-basis:100%; padding-left:18px; font-size:12.5px; line-height:18px; color:var(--textDim); }
 .pk-fold[open] .pk-fold-k { display:none; }
-/* Simple / Detailed, the sport filter and the sort (2026-11-16, the page brief's step 4). */
-.pk-th { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 16px; }
-.pk-tt { flex:1 1 280px; min-width:0; }
+/* Simple / Detailed, the sport filter and the sort (2026-11-16, the page brief's step 4). The
+   heading with its lines under it, and the buttons beside both: a grid since 2026-11-30 (the design
+   review's step 5), so that on a phone the buttons can sit on the heading's own line instead. */
+.pk-th { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"h ctl" "tt ctl"; gap:0 16px; align-items:end; }
+.pk-th .pk-h2 { grid-area:h; }
+.pk-th .pk-tt { grid-area:tt; min-width:0; }
+.pk-hctl { grid-area:ctl; display:flex; gap:6px; align-items:center; }
 .pk-view { display:flex; gap:6px; }
 .pk-vw { min-height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--border); background:transparent;
   color:var(--textDim); font-family:var(--sans); font-size:13px; font-weight:700; cursor:pointer; }
@@ -3417,6 +3421,65 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pk-sel { width:100%; height:44px; padding:0 10px; border-radius:8px; border:1px solid var(--borderFaint); background:var(--card);
   color:var(--text); font-family:var(--sans); font-size:14px; cursor:pointer; }
 .pk-sel:focus-visible { outline:2px solid var(--accentFill); outline-offset:2px; }
+/* A button for each sport with its count of legs, and the sort beside them (2026-11-30, step 5). */
+.pk-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.pk-chip { min-height:44px; padding:0 12px; border-radius:999px; border:1px solid var(--border); background:transparent;
+  color:var(--textDim); font-family:var(--sans); font-size:14px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.pk-chip:hover { color:var(--text); border-color:var(--borderFaint); }
+.pk-chip.on { border-color:var(--accentFill); background:var(--tintAccent); color:var(--accent); }
+.pk-chip:focus-visible { outline:2px solid var(--accentFill); outline-offset:2px; }
+.pk-chn { font-weight:500; font-variant-numeric:tabular-nums; }
+.pk-srt { display:flex; align-items:center; gap:6px; flex:none; }
+.pk-srt .pk-tl { display:inline; margin:0; font-size:13px; }
+.pk-srt .pk-sel { width:auto; }
+/* The "?" shows on a phone only: wider, the lines it folds are always out. */
+.pk-help { display:none; }
+/* On a phone (2026-11-30, the design review's step 5): the heading, Simple / Detailed and the "?"
+   on one line; the sport buttons and the sort on the next; the entry size with its break-even
+   beside it on the third. The lines that explain the list (.pk-hlp) wait behind the "?". Under
+   360 the buttons drop under the heading. Every button stays 44px. */
+@media (max-width:640px) {
+  .pk-th { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+  .pk-th .pk-h2 { flex:1 1 auto; font-size:18px; }
+  .pk-hctl { margin-left:auto; }
+  .pk-th .pk-tt { flex:1 1 100%; }
+  .pk-th .pk-tsub { margin-top:0; }
+  .pk-today:not(.help-open) .pk-hlp { display:none; }
+  .pk-help { display:inline-flex; align-items:center; justify-content:center; flex:none; width:46px; height:46px; border-radius:999px;
+    border:1px solid var(--border); background:transparent; color:var(--textDim); font-family:var(--sans); font-size:18px; font-weight:800; cursor:pointer; }
+  .pk-help:hover { color:var(--text); border-color:var(--borderFaint); }
+  .pk-help.on { border-color:var(--accentFill); background:var(--tintAccent); color:var(--accent); }
+  .pk-help:focus-visible { outline:2px solid var(--accentFill); outline-offset:2px; }
+  /* Simple / Detailed, and the sizes, each one joined control. */
+  .pk-th .pk-view, .pk-today .pk-seg { gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .pk-th .pk-vw { border:0; border-radius:0; padding:0 9px; }
+  .pk-th .pk-vw + .pk-vw, .pk-today .pk-seg .pk-sz + .pk-sz { border-left:1px solid var(--border); }
+  .pk-th .pk-vw:focus-visible, .pk-today .pk-seg .pk-sz:focus-visible { outline-offset:-2px; }
+  /* All and two sports fit one line with Sort from 375 up (measured 2026-11-30; at 12px a side and
+     a 10px gap Sort dropped a line even at 390). Four or more sports put Sort on the next line. */
+  .pk-tools { gap:8px; align-items:center; margin-bottom:12px; }
+  .pk-chip { padding:0 10px; }
+  .pk-srt { gap:4px; }
+  .pk-srt .pk-sel { padding:0 6px 0 8px; }
+  .pk-today .pk-tool.pk-size { flex:1 1 100%; display:flex; align-items:center; gap:10px; }
+  .pk-today .pk-seg { order:1; flex:none; }
+  .pk-today .pk-seg .pk-sz { flex:none; width:44px; border:0; border-radius:0; }
+  .pk-size .pk-tl { order:2; margin:0; font-size:13px; line-height:1.35; }
+  .pk-szk { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .pk-szn, .pk-szb { display:block; }
+  .pk-szn { color:var(--text); font-weight:700; }
+  .pk-tnote { margin:0 0 12px; }
+}
+/* Under 370 the break-even's two lines don't fit beside the five buttons (at 320 it ran to five
+   lines): it goes back above them, whole, as on a wider screen. */
+@media (max-width:369px) {
+  .pk-today .pk-tool.pk-size { display:block; }
+  .pk-today .pk-seg .pk-sz { flex:1 1 0; width:auto; }
+  .pk-size .pk-tl { margin:0 0 4px; font-size:12px; }
+  .pk-szk { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; }
+  .pk-szn, .pk-szb { display:inline; }
+  .pk-szn { color:inherit; font-weight:inherit; }
+}
 
 /* The slip beside today's legs (2026-11-16, the page brief's step 5): on a PC a panel pinned beside
    the legs, on a phone a bar at the bottom that opens it as a sheet. */

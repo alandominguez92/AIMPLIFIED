@@ -56,7 +56,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
-  'tabLegViewHtml', 'tabLegSizeHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs',
+  'tabLegViewHtml', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs',
   'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'sharpTag', 'ppBookLine', 'ppLineTags',
   'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs',
@@ -96,7 +96,7 @@ console.log('\n-- 2. today\'s legs: the best one large, then the unders and bloc
 const parts = F.nbaTodayParts();
 const top = parts.top;
 ok(top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="nbaTodayH">') && /<h2 class="pk-h2" id="nbaTodayH">Today’s legs<\/h2>/.test(top), 'a "Today\'s legs" section, as on Picks and the NHL tab');
-ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nbaSizeLbl">Entry size · 2-pick Power needs 57\.7% a leg<\/span>/.test(top), 'Simple / Detailed and the entry size');
+ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nbaSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">2-pick Power<\/span> <span class="pk-szb">needs 57\.7% a leg<\/span><\/span>/.test(top), 'Simple / Detailed and the entry size');
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || [''])[0];
 ok(/<h3 class="lc-kick" id="lcBestH-nba">Best NBA leg still open<\/h3>/.test(best) && /<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(best),
   'the large card: "Best NBA leg still open", Jabari Smith Jr\'s blocks More');

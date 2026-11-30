@@ -163,8 +163,11 @@ const rpSrc = rp;
 ok(/for \(const x of \[\.\.\.ppLegs, \.\.\.mlLegs, \.\.\.legs\]\) \{\n\s+const id = x\.legId \|\| x\.title;\n\s+if \(seenLeg\.has\(id\)\) continue;/.test(rpSrc) && /\(pickIsTeam\(x\) \? allMls : allProps\)\.push\(x\);/.test(rpSrc),
   'the PrizePicks pool, the moneyline pool and the likeliest legs, each once, a team pick among the moneylines');
 ok(/const byChance = \(a, b\) => \(b\.p \|\| 0\) - \(a\.p \|\| 0\);/.test(rpSrc) && /const sortKey = \['record', 'time'\]\.includes\(state\.legSort\) \? state\.legSort : 'chance';/.test(rpSrc), 'best chance first in each group, until another order is picked');
-ok(/\[2, 3, 4, 5, 6\]\.map\(\(n\) => `<button type="button" class="pk-sz\$\{n === size \? ' on' : ''\}" data-action="entry-size" data-n="\$\{n\}" aria-pressed="\$\{n === size\}">\$\{n\}<\/button>`\)/.test(rpSrc)
-  && /Entry size · \$\{esc\(sizeName\)\} needs \$\{sizeBe\[1\]\}% a leg/.test(rpSrc), 'five buttons, 2 to 6, the chosen one pressed, its break-even named above them');
+// One helper draws the size for Picks and the tabs since 2026-11-30 (the design review's step 5).
+const sizeSrc = lift('legSizeToolHtml');
+ok(/\[2, 3, 4, 5, 6\]\.map\(\(n\) => `<button type="button" class="pk-sz\$\{n === size \? ' on' : ''\}" data-action="entry-size" data-n="\$\{n\}" aria-pressed="\$\{n === size\}">\$\{n\}<\/button>`\)/.test(sizeSrc)
+  && /<span class="pk-szk">Entry size · <\/span><span class="pk-szn">\$\{esc\(name\)\}<\/span> <span class="pk-szb">needs \$\{be\[1\]\}% a leg<\/span>/.test(sizeSrc)
+  && /legSizeToolHtml\('pkSizeLbl'\)/.test(rpSrc), 'five buttons, 2 to 6, the chosen one pressed, its break-even named with them');
 ok(/Entry size sets each leg\\'s break-even and the color of its chance\. Every prop and moneyline stays listed\./.test(rpSrc), 'and it says no leg leaves the list, and that the size sets the color (since 2026-11-30)');
 ok(/case 'entry-size': \{\n\s+const n = Number\(target\.dataset\.n\);\n\s+if \(PP_BREAK_EVEN\[n\]\) \{ state\.entrySize = n; try \{ localStorage\.setItem\('aimplified_entry_size', String\(n\)\);/.test(src)
   && /const n = Number\(localStorage\.getItem\('aimplified_entry_size'\)\);\n\s+if \(n >= 2 && n <= 6\) state\.entrySize = n;/.test(src), 'a tap sets it and keeps it for the next visit');
@@ -178,8 +181,8 @@ ok(/const pickLegView = \(\) => state\.legView \|\| \(window\.matchMedia && wind
 ok(/const simple = pickLegView\(\) === 'simple';\n\s+const itemHtml = \(x\) => legRow\(x, simple\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
   'every list card follows it; the best leg stays in full');
 ok(/data-action="leg-view" data-view="\$\{v\}" aria-pressed="\$\{v === view\}"/.test(rpSrc), 'two buttons, the one in force pressed');
-ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb'\]\.filter\(\(s\) => \[\.\.\.allProps, \.\.\.allMls\]\.some\(\(x\) => x\.sport === s\)\);/.test(rpSrc)
-  && /const sport = sports\.includes\(state\.legSport\) \? state\.legSport : 'all';/.test(rpSrc), 'the filter offers the sports on the list, and falls back to all of them');
+ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'\]\.filter\(\(s\) => \[\.\.\.allProps, \.\.\.allMls\]\.some\(\(x\) => x\.sport === s\)\);/.test(rpSrc)
+  && /const sport = sports\.includes\(state\.legSport\) \? state\.legSport : 'all';/.test(rpSrc), 'a sport button for each sport on the list (UFC and LoL too since 2026-11-30), all of them if the one picked has none');
 ok(/const props = allProps\.filter\(shown\)\.sort\(byChance\);\n\s+const best = props\[0\] \|\| null;\n\s+const rest = props\.slice\(1\)\.sort\(bySort\);\n\s+const mls = allMls\.filter\(shown\)\.sort\(bySort\);/.test(rpSrc),
   'the large card is the best prop by chance; the order is the rest\'s, props and moneylines each');
 const sortSrc = (/const bySort = [\s\S]*?: byChance;/.exec(rpSrc) || [''])[0];
@@ -191,8 +194,8 @@ const byTime = pool.slice().sort(sortWith('time')).map((x) => x.commence);
 ok(byTime.every((t, i) => i === 0 || Date.parse(byTime[i - 1]) <= Date.parse(t)), `Start time: earliest first (${byTime.map((t) => t.slice(11, 16)).join(', ')})`);
 const recPool = [jabari, queen, nuggets, jag];
 ok(recPool.slice().sort(sortWith('record')).map((x) => x.record.hitRate).join(',') === '81,80.9,60.3,52.6', 'Legs like this: the best record first (81, 80.9, 60.3, 52.6)');
-ok(/if \(t\.dataset\.action === 'leg-sport'\) \{ state\.legSport = t\.value \|\| 'all'; renderPicks\(\); \}/.test(src) && /if \(t\.dataset\.action === 'leg-sort'\) \{ state\.legSort = t\.value \|\| 'chance'; renderPicks\(\); \}/.test(src),
-  'either one redraws the list, and the slip keeps what is starred');
+ok(/case 'leg-sport': state\.legSport = target\.dataset\.sport \|\| 'all'; renderPicks\(\); break;/.test(src) && /if \(t\.dataset\.action === 'leg-sort'\) \{ state\.legSort = t\.value \|\| 'chance'; renderPicks\(\); \}/.test(src),
+  'a sport button or the sort redraws the list, and the slip keeps what is starred');
 ok(/\.pk-vw \{[^}]*min-height:44px;/.test(css) && /\.pk-sel \{[^}]*height:44px;/.test(css), 'the buttons and the dropdowns are 44px');
 
 console.log('\n-- 8. the styles --');

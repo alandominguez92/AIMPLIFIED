@@ -48,7 +48,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
-  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'tabLegSizeHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
+  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
 const state = { slip: {}, picks: PK, legView: 'detailed', entrySize: 2, ppLines: {} };
 let F;
 try {
@@ -73,7 +73,7 @@ console.log('\n-- 2. today\'s legs: the best one large, then the others --');
 const parts = F.nflTodayParts();
 const top = parts.top;
 ok(top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="nflTodayH">') && /<h2 class="pk-h2" id="nflTodayH">Today’s legs<\/h2>/.test(top), 'a "Today\'s legs" section, as on Picks, the NHL and NBA tabs');
-ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nflSizeLbl">Entry size · 2-pick Power needs 57\.7% a leg<\/span>/.test(top), 'Simple / Detailed and the entry size');
+ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nflSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">2-pick Power<\/span> <span class="pk-szb">needs 57\.7% a leg<\/span><\/span>/.test(top), 'Simple / Detailed and the entry size');
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || [''])[0];
 ok(/<h3 class="lc-kick" id="lcBestH-nfl">Best NFL leg still open<\/h3>/.test(best) && /<b class="lc-bn">Deshaun Watson<\/b><span class="lc-bp">Under 1\.5 Pass TDs<\/span>/.test(best),
   'the large card: "Best NFL leg still open", Watson\'s passing TDs Under');

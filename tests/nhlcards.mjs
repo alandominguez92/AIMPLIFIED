@@ -56,7 +56,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'ppMoreLineHtml', 'nhlNick',
   'NHL_PROVEN_N', 'nhlMoreRecord', 'propData', 'propVals', 'propTrend', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg', 'nhlPicksMoreIds', 'nhlMoreLegs', 'tabMlCardLegs', 'nhlMlCardLegs', 'sameGameMap', 'pickLegView',
-  'tabLegViewHtml', 'tabLegSizeHtml', 'tabTodayHtml', 'tabMlHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
+  'tabLegViewHtml', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
 const state = { slip: {}, nhlPp: PP, picks: PK, props: null, legView: 'detailed', entrySize: 2 };
 let F;
 try {
@@ -87,7 +87,7 @@ const parts = F.nhlTodayParts();
 const top = parts.top;
 console.log('        ' + text(top).slice(0, 260));
 ok(top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="nhlTodayH">') && /<h2 class="pk-h2" id="nhlTodayH">Today’s legs<\/h2>/.test(top), 'a "Today\'s legs" section, as on Picks');
-ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nhlSizeLbl">Entry size · 2-pick Power needs 57\.7% a leg<\/span>/.test(top)
+ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nhlSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">2-pick Power<\/span> <span class="pk-szb">needs 57\.7% a leg<\/span><\/span>/.test(top)
   && (top.match(/data-action="entry-size"/g) || []).length === 5, 'Simple / Detailed and the entry size, the same choices as Picks\'');
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || [''])[0];
 ok(/aria-labelledby="lcBestH-nhl"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH-nhl">Best NHL leg still open<\/h3>/.test(best) && /<b class="lc-bn">Matthew Tkachuk<\/b><span class="lc-bp">Over 0\.5 assists<\/span>/.test(best),
