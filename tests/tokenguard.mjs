@@ -26,7 +26,8 @@ const grab = (s) => {
 const D = grab(dark), L = grab(light);
 
 // Typography is intentionally declared once and inherited by both themes: the
-// three faces and, since 2026-10-12, the type sizes (--fsXs is the 11px floor).
+// three faces and, since 2026-10-12, the type sizes (--fsXs is the floor: 11px,
+// and 12px on a phone since 2026-11-30, from a media query in the base block).
 const THEME_INDEPENDENT = new Set(['--display', '--sans', '--mono', '--fsXs', '--fsSm']);
 
 let fail = 0;

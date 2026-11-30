@@ -793,7 +793,7 @@
       @keyframes ab2pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 70%,transparent);}70%{box-shadow:0 0 0 7px transparent;}100%{box-shadow:0 0 0 0 transparent;}}
       .ab2-kicker{font-family:var(--sans);font-size:var(--fsSm);letter-spacing:0;text-transform:none;color:var(--danger);font-weight:700;}
       .ab2-badge{font-family:var(--sans);font-size:var(--fsSm);letter-spacing:0;text-transform:none;font-weight:600;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);border:1px solid color-mix(in srgb,var(--danger) 40%,var(--border));border-radius:99px;padding:2px 9px;}
-      .ab2-meta{font-family:var(--mono);font-size:11.5px;color:var(--textDim);}
+      .ab2-meta{font-family:var(--mono);font-size:var(--fsSm);color:var(--textDim);}
       .ab2-collapse{margin-left:auto;font-family:var(--mono);font-size:var(--fsXs);color:var(--textDim);background:none;border:1px solid var(--border);border-radius:6px;padding:6px 11px;cursor:pointer;}
       .ab2-collapse:hover{color:var(--text);border-color:var(--accent);}
       .ab2-row{display:flex;align-items:flex-start;gap:11px;padding:11px 16px;border-top:1px solid var(--border);min-width:0;}
@@ -802,11 +802,11 @@
       .ab2-tag.hit{color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 50%,var(--border));background:color-mix(in srgb,var(--danger) 10%,transparent);}
       .ab2-tag.soft{color:var(--warm);border:1px solid color-mix(in srgb,var(--warm) 50%,var(--border));background:color-mix(in srgb,var(--warm) 10%,transparent);}
       .ab2-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.5;color:var(--text);overflow-wrap:anywhere;}
-      .ab2-hit{flex:none;display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;color:var(--warm);white-space:nowrap;margin-top:1px;}
+      .ab2-hit{flex:none;display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:var(--fsSm);color:var(--warm);white-space:nowrap;margin-top:1px;}
       .ab2-hit b{color:var(--text);font-weight:600;}
-      .ab2-jump{flex:none;color:var(--accent);cursor:pointer;text-decoration:none;white-space:nowrap;background:none;border:none;font:inherit;font-size:11.5px;padding:0;}
+      .ab2-jump{flex:none;color:var(--accent);cursor:pointer;text-decoration:none;white-space:nowrap;background:none;border:none;font:inherit;font-size:var(--fsSm);padding:0;}
       .ab2-jump:hover{text-decoration:underline;}
-      .ab2-more{display:block;width:100%;text-align:left;padding:11px 16px;font-family:var(--mono);font-size:11.5px;color:var(--accent);background:none;border:none;border-top:1px solid var(--border);cursor:pointer;}
+      .ab2-more{display:block;width:100%;text-align:left;padding:11px 16px;font-family:var(--mono);font-size:var(--fsSm);color:var(--accent);background:none;border:none;border-top:1px solid var(--border);cursor:pointer;}
       .ab2-more:hover{color:var(--text);}
       @media(max-width:620px){.ab2-row{flex-wrap:wrap;gap:6px 9px;}.ab2-hit{flex-basis:100%;order:3;}.ab2-head{gap:8px 10px;}.ab2-collapse{margin-left:0;}}`;
     document.head.appendChild(s);
@@ -892,9 +892,9 @@
       .yc-res.l{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 50%,var(--border));}
       .yc-pick{flex:none;display:flex;align-items:baseline;gap:7px;min-width:0;}
       .yc-nm{font-weight:700;font-size:13px;white-space:nowrap;}
-      .yc-bet{font-family:var(--mono);font-size:11.5px;color:var(--textDim);white-space:nowrap;}
+      .yc-bet{font-family:var(--mono);font-size:var(--fsSm);color:var(--textDim);white-space:nowrap;}
       .yc-bet b{color:var(--text);font-weight:600;}
-      .yc-actual{flex:1;min-width:0;text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--textDim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .yc-actual{flex:1;min-width:0;text-align:right;font-family:var(--mono);font-size:var(--fsSm);color:var(--textDim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .yc-actual b{font-weight:700;font-size:13px;}
       .yc-actual .aw{color:var(--positive);}
       .yc-actual .al{color:var(--danger);}
