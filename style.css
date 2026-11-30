@@ -135,8 +135,10 @@
      than being re-eyeballed. Measured pairs (dark on #0a0d12 -> light on #fff):
        borderSubtle 1.27 -> 1.28   trackDeep    1.56 -> 1.52
        trackTick    1.92 -> 2.04   textDisabled 3.25 -> 3.35
-       textGhost    2.62 -> 2.57   caution      6.89 -> 6.86
-       cautionTint  1.26 -> 1.20
+       textGhost    2.62 -> 2.57   caution      6.89 -> 5.38
+       cautionTint  1.26 -> 1.18
+     (caution moved off the gold text on 2026-11-30: #7d5119 sat 12.8 from #8a610a, a near
+     twin; #ad4f0b is 25.7 from it and still 4.6:1 on its own tint.)
      textDisabled and textGhost sit below 4.5:1 on purpose — they mark a value as
      absent or inert, and are never the only carrier of information. */
   --borderSubtle:#DFE4EC;
@@ -147,8 +149,8 @@
   /* Hover DARKENS gold on white, where the dark theme brightens it — the same
      gesture in opposite directions, because the ground inverted. */
   --accentHover:var(--accentDim);
-  --caution:#7d5119;      /* amber as text: darkened for AA on white (6.86:1) */
-  --cautionTint:#F4E9DA;
+  --caution:#ad4f0b;      /* amber as text: 5.4:1 on white, 4.8 on a tag's tint, 4.6 on --cautionTint */
+  --cautionTint:#F5EAE2;
 }
 
 /* ============================ ROLE MAP ============================
@@ -2647,9 +2649,9 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .tc-dfs, .tc-sharp-chip { font-family:var(--sans); font-size:var(--fsSm); letter-spacing:0; text-transform:none;
   color:var(--textDim); border:1px solid var(--border); border-radius:4px; padding:1px 5px; white-space:nowrap; }
 .tc-sharp-chip.up { color:var(--positive); border-color:color-mix(in srgb, var(--positive) 45%, var(--border)); }
-.tc-sharp-chip.down { color:var(--caution); border-color:color-mix(in srgb, var(--caution) 45%, var(--border)); }
+.tc-sharp-chip.down { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 45%, var(--border)); }
 .tc-sharp.up { color:var(--positive); }
-.tc-sharp.down { color:var(--caution); }
+.tc-sharp.down { color:var(--danger); }
 .tc-rec-line b { color:var(--text); font-weight:600; }
 
 /* Picks of the day: the today-card layout, plus a record line under each leg.
@@ -2663,10 +2665,10 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pk-rec.thin { color:var(--textFaint); }
 /* Today's card: a leg's level, by how legs there have landed at PrizePicks. */
 .pk-rec.tc-band-good { color:var(--positive); }
-.pk-rec.tc-band-weak { color:var(--caution); }
+.pk-rec.tc-band-weak { color:var(--danger); }
 /* Today's card: the leg's own number takes its level's colour, neutral without one. */
 .tc-p.tc-band-good { color:var(--positive); }
-.tc-p.tc-band-weak { color:var(--caution); }
+.tc-p.tc-band-weak { color:var(--danger); }
 .tc-p.tc-band-none { color:var(--text); }
 .pk-new { font-family:var(--sans); font-size:var(--fsSm); text-transform:none; letter-spacing:0; color:var(--caution); }
 .pk-intro { margin-top:0; }
@@ -2833,12 +2835,12 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
   border:1px solid var(--border); border-radius:8px; }
 .pk-bank p { margin:6px 0 0; line-height:1.45; font-size:12.5px; }
 /* How the list did (2026-10-22): each entry type's units over every graded
-   day, then a line a day that opens to its legs. Teal is up, amber is down. */
+   day, then a line a day that opens to its legs. Teal is up, coral is down (amber until 2026-11-30). */
 .pk-hist { margin-top:16px; }
 .pk-hist-sum li { grid-template-columns:minmax(0, 1fr) auto auto auto; }
 .pk-hist-sum .pk-u, .pk-hist-sum .pk-roi { font-family:var(--mono); color:var(--text); font-weight:600; }
 .pk-hist .pk-up { color:var(--positive); }
-.pk-hist .pk-down { color:var(--caution); }
+.pk-hist .pk-down { color:var(--danger); }
 .pk-days { margin-top:10px; display:grid; gap:6px; }
 .pk-day { border:1px solid var(--border); border-radius:10px; background:var(--card); }
 .pk-day summary { list-style:none; cursor:pointer; padding:10px 12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px;
@@ -2856,7 +2858,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pk-legs li { display:grid; grid-template-columns:34px minmax(0, 1fr) auto; gap:8px; align-items:baseline; font-size:13px; color:var(--text); }
 .pk-lr { font-family:var(--mono); font-size:12px; font-weight:700; }
 .pk-lr.pk-hit { color:var(--positive); }
-.pk-lr.pk-miss { color:var(--caution); }
+.pk-lr.pk-miss { color:var(--danger); }
 .pk-lr.pk-void, .pk-lr.pk-open { color:var(--textFaint); font-weight:400; }
 .pk-lp { font-family:var(--mono); font-size:12px; color:var(--textDim); }
 /* The MLB board's projection bar under each player leg (2026-10-28). */
@@ -3297,21 +3299,27 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .lc-game { font-family:var(--mono); font-size:11.5px; line-height:1.45; color:var(--textDim); }
 .lc-tags { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:3px; font-size:12px; line-height:1.4; color:var(--textDim); }
 .lc-p { text-align:right; padding-top:1px; }
-.lc-pct { display:block; font-family:var(--display); font-size:32px; line-height:.95; font-weight:700; color:var(--model); font-variant-numeric:tabular-nums; }
-/* The NBA tab's unders, by the 6-Flex break-even (step 7): green at 54%+, cautionary under 50. */
-.lc-pct.tc-band-good { color:var(--positive); }
-.lc-pct.tc-band-weak { color:var(--caution); }
-.lc-pk { display:block; margin-top:3px; font-family:var(--mono); font-size:11px; color:var(--textFaint); }
+.lc-pct { display:block; font-family:var(--display); font-size:32px; line-height:.95; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+/* The big number by its verdict at the entry size picked (2026-11-30, the design review's step 1):
+   teal more than a point over the entry's break-even a leg, plain within a point, coral more than
+   a point short. Blue stays the model's colour for its own small labels. A leg held off Picks
+   (.v-held) stays plain whatever its number, as one within a point (.v-even) does. */
+.lc-pct.v-up { color:var(--positive); }
+.lc-pct.v-down { color:var(--danger); }
+/* Whose chance it is, on two short lines so the column stays as narrow as the number. */
+.lc-pk { display:block; margin-top:3px; font-family:var(--mono); font-size:11px; line-height:1.3; color:var(--textFaint); }
 .lc-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:12px; }
 .lc-tile { min-width:0; padding:8px 10px; background:var(--board3); border:1px solid var(--borderSubtle); border-radius:8px; }
 .lc-tk { display:block; font-size:11.5px; line-height:1.3; color:var(--textDim); }
 .lc-tv { display:block; margin-top:3px; font-family:var(--mono); font-size:14px; font-weight:600; line-height:1.3; color:var(--text); font-variant-numeric:tabular-nums; }
 .lc-tv.u { color:var(--positive); }
-.lc-tv.o { color:var(--caution); }
+/* Short of a bar is coral, as a miss and a down day are (2026-11-30); amber is kept for a risk to
+   the leg: an old line, a goalie not confirmed, an injury. */
+.lc-tv.o { color:var(--danger); }
 .lc-tv.thin { color:var(--textDim); }
 .lc-ts { display:block; margin-top:2px; font-family:var(--mono); font-size:11px; line-height:1.35; color:var(--textFaint); }
 .lc-ts .u { color:var(--positive); }
-.lc-ts .o { color:var(--caution); }
+.lc-ts .o { color:var(--danger); }
 .lc-more { display:grid; gap:6px; margin-top:10px; }
 .lc-more:empty { display:none; }
 .lc-line { font-family:var(--mono); font-size:12px; line-height:1.5; color:var(--textFaint); }
@@ -3505,7 +3513,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pod-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin-top:6px; font-family:var(--mono); font-size:13px; color:var(--textDim); }
 .pod-sum .rc-dots { margin-left:0; }
 .pod-sum .u { color:var(--positive); }
-.pod-sum .o { color:var(--caution); }
+.pod-sum .o { color:var(--danger); }
 .pk-pod:not(.min) .pod-sum { display:none; }
 .pk-pod.min .pod-body, .pk-pod.min .pod-more { display:none; }
 .pk-pod.min .pod-cols { gap:12px 28px; }
@@ -3600,7 +3608,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .lol-side.is-over, .lol-side.is-under { border-color:var(--model); color:var(--text); }
 .lol-did { font-size:13px; }
 .lol-hit { color:var(--positive); }
-.lol-miss { color:var(--caution); }
+.lol-miss { color:var(--danger); }
 @media (max-width: 640px) {
   .ufc-bout { padding:12px; }
   .ufc-pair { grid-template-columns:1fr; gap:8px; }

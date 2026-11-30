@@ -73,7 +73,8 @@ ok(/<h3 class="lc-kick" id="lcBestH-soccer">Best Soccer leg still open<\/h3>/.te
   'the large card: "Best Soccer leg still open", Norway to win');
 console.log('        ' + tilesOf(best).join(' | '));
 const norway = pkAll.find((x) => x.title === 'Norway ML');
-ok(/<b class="lc-pct">78%<\/b>/.test(best) && norway.p === 77.9 && /Nations League/.test(best), "Picks' own chance, 77.9, and the league on its game line");
+ok(/<b class="lc-pct v-up"[^>]*>78%<\/b><span class="lc-pk">win <br>chance<\/span>/.test(best) && norway.p === 77.9 && /Nations League/.test(best),
+  "Picks' own chance, 77.9 (teal, a win chance, since 2026-11-30), and the league on its game line");
 ok(tilesOf(best).some((t) => /^Legs like this: \d+% · \d+ of \d+/.test(t)) && tilesOf(best).some((t) => /^Book at -\d+ needs/.test(t)), "its tiles: the price's break-even and how legs like it landed, Picks' record");
 
 console.log('\n-- 2. the moneylines: the other favourites, over the table --');

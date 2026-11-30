@@ -35,12 +35,12 @@ ok(plays && !plays.includes('--positive') && /plays\.length \? '--accent' : '--t
 console.log('\n-- a Today\'s-card leg\'s number --');
 const at = app.indexOf('function todayBandClass(');
 const fn = at >= 0 ? new Function(app.slice(at, app.indexOf('\n  }\n', at) + 4) + '\nreturn todayBandClass;')() : () => null;
-ok(fn({ n: 365, hit: 175, hitRate: 47.9 }) === ' tc-band-weak', 'a level landing 48% marks its legs amber');
+ok(fn({ n: 365, hit: 175, hitRate: 47.9 }) === ' tc-band-weak', 'a level landing 48% marks its legs coral (amber until 2026-11-30)');
 ok(fn({ n: 8, hit: 7, hitRate: 87.5 }) === ' tc-band-good', 'one landing 88% marks them green');
 ok(fn({ n: 3, hit: 3, hitRate: 100 }) === '' && fn(null) === '', 'and under five legs, or with no level, no colour');
 ok(/<span class="tc-p\$\{bandCls \|\| ' tc-band-none'\}">/.test(app), 'the leg\'s number carries that class');
-ok(colorOf('.tc-p.tc-band-none').includes('var(--text)') && colorOf('.tc-p.tc-band-good').includes('var(--positive)'),
-  'neutral without a level, green only from break-even');
+ok(colorOf('.tc-p.tc-band-none').includes('var(--text)') && colorOf('.tc-p.tc-band-good').includes('var(--positive)') && colorOf('.tc-p.tc-band-weak').includes('var(--danger)'),
+  'neutral without a level, green only from break-even, coral where the level lands short');
 
 console.log('\n-- a pass\'s edge --');
 // 2026-10-13: a pass can sit above the sharp fair line and still not clear the

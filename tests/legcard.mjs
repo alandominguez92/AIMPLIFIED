@@ -80,8 +80,10 @@ console.log('        ' + text(J).slice(0, 160));
 ok(J.startsWith('<li class="lc"><div class="lc-top"><button type="button" class="lc-star" data-action="leg-add"') && J.endsWith('</li>'), 'one card a leg, the star first');
 ok(J.includes(`data-leg="${esc(F.pickLeg(jabari).id)}" aria-pressed="false" aria-label="Add ${esc(jabari.title)} to your slip">☆</button>`), 'the star adds that leg to the slip, and says so to a screen reader');
 ok(/<span class="lc-name"><b>Jabari Smith Jr<\/b> <span class="lc-pick">Over 0\.5 BLK<\/span><\/span>/.test(J), 'the name, and the pick beside it: "Jabari Smith Jr" and "Over 0.5 BLK"');
-ok(new RegExp(`<div class="lc-p"><b class="lc-pct">${F.pct0(jabari.p)}</b><span class="lc-pk">chance</span></div>`).test(J) && F.pct0(jabari.p) === '62%',
-  `the chance Picks has always shown, big on the right: ${F.pct0(jabari.p)} (x.p, ${jabari.p})`);
+// Coloured by what it says at the entry size picked since 2026-11-30, with whose chance it is
+// under it (tests/verdictcolor.mjs has the rule): his 62.1 is 4.4 over a 2-pick Power's 57.7.
+ok(new RegExp(`<div class="lc-p"><b class="lc-pct v-up" title="4\\.4 over the 57\\.7% a 2-pick power needs a leg">${F.pct0(jabari.p)}</b><span class="lc-pk">model <br>chance</span></div>`).test(J) && F.pct0(jabari.p) === '62%',
+  `the chance Picks has always shown, big on the right: ${F.pct0(jabari.p)} (x.p, ${jabari.p}), teal, "model chance" under it`);
 ok(/<span class="lc-game">[\s\S]*<span class="pk-sport">NBA<\/span> · [^<]+ · <span class="pk-when">/.test(J), 'the game line under the name: team, sport, game, time');
 const N = F.legRow(nuggets, false);
 ok(/<span class="lc-name"><b>Nuggets<\/b> <span class="lc-pick">to win<\/span><\/span>/.test(N), 'a moneyline reads "Nuggets" and "to win"');
@@ -141,7 +143,7 @@ ok(/class="sp-line pp-line"/.test(Q) && /data-action="pp-line"/.test(Q) && !/sp-
 const NC = F.legRow(nuggets, true), JC = F.legRow(jabari, true);
 // compact is the Simple view since step 4: the top row alone.
 ok(!/lc-more|lc-tiles/.test(NC) && !/lc-more|lc-tiles|sp-line/.test(JC) && tilesOf(NC).length === 0, 'Simple (compact): the top row alone, no tiles, nothing under them');
-ok(NC.includes('<b class="lc-pct">80%</b>') && /<span class="lc-name"><button type="button" class="lc-nb" data-action="leg-open"[^>]*><b>Nuggets<\/b>/.test(NC) && /data-action="leg-add"/.test(NC), 'and that row keeps the star, the name and pick, and the chance');
+ok(/<b class="lc-pct v-up"[^>]*>80%<\/b><span class="lc-pk">win <br>chance<\/span>/.test(NC) &&/<span class="lc-name"><button type="button" class="lc-nb" data-action="leg-open"[^>]*><b>Nuggets<\/b>/.test(NC) && /data-action="leg-add"/.test(NC), 'and that row keeps the star, the name and pick, and the chance');
 ok(/<span class="tc-gap"[^>]*>over in 7 of last 10<\/span>/.test(tagsOf(JC)) && !/over in 7 of last 10/.test(tagsOf(J)), "his run against the line is a tag in Simple, where his last games aren't drawn");
 ok(/pk-books/.test(N) && !/pk-books/.test(NC), 'every book folds under a full moneyline card');
 
@@ -163,7 +165,7 @@ ok(/for \(const x of \[\.\.\.ppLegs, \.\.\.mlLegs, \.\.\.legs\]\) \{\n\s+const i
 ok(/const byChance = \(a, b\) => \(b\.p \|\| 0\) - \(a\.p \|\| 0\);/.test(rpSrc) && /const sortKey = \['record', 'time'\]\.includes\(state\.legSort\) \? state\.legSort : 'chance';/.test(rpSrc), 'best chance first in each group, until another order is picked');
 ok(/\[2, 3, 4, 5, 6\]\.map\(\(n\) => `<button type="button" class="pk-sz\$\{n === size \? ' on' : ''\}" data-action="entry-size" data-n="\$\{n\}" aria-pressed="\$\{n === size\}">\$\{n\}<\/button>`\)/.test(rpSrc)
   && /Entry size · \$\{esc\(sizeName\)\} needs \$\{sizeBe\[1\]\}% a leg/.test(rpSrc), 'five buttons, 2 to 6, the chosen one pressed, its break-even named above them');
-ok(/Entry size only changes the break-even on each leg\. Every prop and moneyline stays listed\./.test(rpSrc), 'and it says no leg leaves the list');
+ok(/Entry size sets each leg\\'s break-even and the color of its chance\. Every prop and moneyline stays listed\./.test(rpSrc), 'and it says no leg leaves the list, and that the size sets the color (since 2026-11-30)');
 ok(/case 'entry-size': \{\n\s+const n = Number\(target\.dataset\.n\);\n\s+if \(PP_BREAK_EVEN\[n\]\) \{ state\.entrySize = n; try \{ localStorage\.setItem\('aimplified_entry_size', String\(n\)\);/.test(src)
   && /const n = Number\(localStorage\.getItem\('aimplified_entry_size'\)\);\n\s+if \(n >= 2 && n <= 6\) state\.entrySize = n;/.test(src), 'a tap sets it and keeps it for the next visit');
 ok(/\.pk-sz \{[^}]*min-height:44px;/.test(css) && /\.pk-sz\.on \{[^}]*border-color:var\(--accentFill\);[^}]*background:var\(--tintAccent\);/.test(css), 'the buttons are 44px, the chosen one gold');
@@ -210,7 +212,7 @@ ok(/^<article class="lc lc-best" aria-labelledby="lcBestH"><div class="lc-bh"><h
 ok(/<span class="lc-meta"><b class="tc-team">HOU<\/b> · <span class="pk-sport">NBA<\/span> · Rockets @ Heat · <span class="pk-when">/.test(B), 'the game across the top');
 ok(!/class="lc-star/.test(B) && /<button type="button" class="lc-add" data-action="leg-add" data-leg="[^"]+" aria-pressed="false">Add to slip<\/button><\/article>$/.test(B),
   'no star: a full-width "Add to slip"');
-ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(B) && /<b class="lc-pct">62%<\/b><span class="lc-pk">chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
+ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(B) && /<b class="lc-pct v-up"[^>]*>62%<\/b><span class="lc-pk">model <br>chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
 ok(/class="lc-tiles"/.test(B) && /class="lc-more"/.test(B), 'always open: Simple does not fold it');
 const bt = tilesOf(B);
 ok(bt.map((t) => t.key).join(' | ') === 'Projection | Legs like this | 2-pick Power needs 57.7% | Market', `four tiles in the mock's order: ${bt.map((t) => t.key).join(' | ')}`);

@@ -85,7 +85,8 @@ ok(/Texans @ Browns · check PrizePicks has 1\.5/.test(text(best)) && /under 1\.
 const list = top.slice(top.indexOf('<div class="pk-grp nfl-ptd">'));
 ok(/<h3 class="pk-gh">PrizePicks: passing TDs Under 1\.5<\/h3>/.test(list) && cards(list).length === 2 && cardOf(list, 'Daniel Jones') && cardOf(list, 'Geno Smith') && !cardOf(list, 'Deshaun Watson'),
   'the other two as leg cards under it, the best not twice');
-ok(/<b class="lc-pct">67%<\/b>/.test(cardOf(list, 'Daniel Jones')) && /Legs like this/.test(cardOf(list, 'Daniel Jones')), 'each with its chance and its record');
+ok(/<b class="lc-pct v-up"[^>]*>67%<\/b><span class="lc-pk">sharp <br>chance<\/span>/.test(cardOf(list, 'Daniel Jones')) && /Legs like this/.test(cardOf(list, 'Daniel Jones')),
+  "each with its chance, the sharp books' (teal: over a 2-pick Power's 57.7 since 2026-11-30), and its record");
 
 console.log('\n-- 3. the moneylines, with every game\'s prices under them --');
 const ml = parts.ml('<div class="board view-moneyline">TABLE</div>');

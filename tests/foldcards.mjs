@@ -126,7 +126,7 @@ console.log('        ' + sums.join(' | '));
 ok(sums.length === 2 && /^PrizePicks entry 4 of 6 [✓✗]{6} Top 6 Flex −0\.60u$/.test(sums[0]) && /^Moneyline entry 5 of 6 [✓✗]{6} Top 6 Flex /.test(sums[1]),
   'each entry one line: its name, its count, its dots, its 6-Flex units');
 ok((sums[0].match(/✓/g) || []).length === 4 && (sums[1].match(/✓/g) || []).length === 5, 'the dots are its legs: 4 and 5 landed');
-ok(/<div class="pod-sum"><span class="rc-dots">[✓✗]+<\/span><span>Top 6 Flex <b class="o">−0\.60u<\/b><\/span><\/div>/.test(min), 'a losing night in the caution colour');
+ok(/<div class="pod-sum"><span class="rc-dots">[✓✗]+<\/span><span>Top 6 Flex <b class="o">−0\.60u<\/b><\/span><\/div>/.test(min), 'a losing night in coral (the caution colour until 2026-11-30)');
 ok((min.match(/<div class="pod-body"><div class="rc-chips">/g) || []).length === 2, 'the chips and units rows sit in the part that folds');
 ok(/<ul class="rc-lines pod-lines pod-more">/.test(min) && /<div class="rc-off rc-ebets pod-more">Edge bets: /.test(min), 'the edge bets’ night folds with them');
 ok(/<p class="pod-edge">Since Oct 28 the edge bets have beaten the close 59 of 85 · <a href="\/track-record">Full track record<\/a><\/p>/.test(min), 'the edge line and the track record link stay');

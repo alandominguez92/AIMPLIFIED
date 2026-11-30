@@ -99,7 +99,9 @@ ok(/Panthers @ Blues/.test(best) && /, expected<\/span>/.test(best), 'its game, 
 const list = top.slice(top.indexOf('<h3 class="pk-gh">PrizePicks: More</h3>'));
 ok(cards(list).length === 6 && !cardOf(list, 'Matthew Tkachuk') && ['Evgeni Malkin', 'Jackson LaCombe', 'Leo Carlsson', 'Jack Roslovic', 'Seth Jarvis', 'Artturi Lehkonen'].every((n) => cardOf(list, n)),
   'the other six Mores as leg cards under it, the best not twice');
-ok(/<b class="lc-pct">64%<\/b>/.test(cardOf(list, 'Evgeni Malkin')) && /More: where the model leaned More/.test(list), 'each with its chance; the Mores\' record line kept');
+const malkin = /<b class="lc-pct( v-[a-z]+)"[^>]*>64%<\/b>/.exec(cardOf(list, 'Evgeni Malkin'));
+ok(malkin && malkin[1] === ' v-up' && /More: where the model leaned More/.test(list),
+  "each with its chance (Malkin's 64, teal over a 2-pick Power's 57.7 since 2026-11-30); the Mores' record line kept");
 ok(/Same game as Jackson LaCombe/.test(cardOf(list, 'Leo Carlsson')) && !/Same game/.test(cardOf(list, 'Evgeni Malkin')), 'Carlsson, in LaCombe\'s game, says so');
 
 console.log('\n-- 3. the moneylines, with every game\'s prices under them --');

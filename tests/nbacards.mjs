@@ -124,18 +124,21 @@ state.prHow = {};
 ok(cards(ul).length === 6 && cards(bl).length === 1 && cardOf(bl, 'Andrew Wiggins') && !cardOf(bl, 'Jabari Smith Jr'), 'six unders and one blocks More under it, the best not twice');
 const pgc = cardOf(ul, 'Paul George');
 console.log('        ' + tilesOf(pgc).join(' | ') + ' || ' + tagsOf(pgc));
-ok(bigOf(pgc).join(',') === ' tc-band-good,57' && /title="FanDuel[^"]*: their price at PrizePicks' line, de-vigged, the middle of them"/.test(pgc), "George: the sharp 57% large, green at a 6-Flex's 54%+, whose number on hover");
+// Coloured by the entry size picked since 2026-11-30 (green at a 6-Flex's 54% before): with none
+// picked, a 2-pick Power's 57.7, and his 57.0 is within a point of it.
+ok(bigOf(pgc).join(',') === ' v-even,57' && /title="FanDuel[^"]*: their price at PrizePicks' line, de-vigged, the middle of them\. 0\.7 short of the 57\.7% a 2-pick power needs a leg"/.test(pgc),
+  "George: the sharp 57% large, plain 0.7 short of a 2-pick Power's 57.7, whose number and the margin on hover");
 ok(tilesOf(pgc)[0] === 'Sharp books: 57% (model 49% (its under 55% landed 51%))' && tilesOf(pgc)[1] === 'Legs like this: 58% · 64 of 111', "the model's beside it with its range, then the sharp range's record");
 // His minutes first since 2026-11-17 (tests/minutes.mjs), off the props card the tab has loaded.
 ok(tagsOf(pgc) === '30.6 min last 5, usually 30.5 book u1.5 -118 · season: under 3 of 10' && /under 1\.5 in 2 of last 8/.test(text(pgc)), 'his minutes, the book\'s line and his season, as the old row had them; his last games drawn');
-ok(bigOf(cardOf(ul, 'Aaron Gordon')).join(',') === ',54' && bigOf(cardOf(ul, 'Jabari Smith Jr')).join(',') === ',53', 'under 54%: plain');
+ok(bigOf(cardOf(ul, 'Aaron Gordon')).join(',') === ' v-down,54' && bigOf(cardOf(ul, 'Jabari Smith Jr')).join(',') === ' v-down,53', "Gordon's 53.5 and Jabari's 53.4, over 4 short of 57.7: coral");
 const gc = cardOf(ul, 'Aaron Gordon');
 ok(/PP line read 4h ago: check the app/.test(tagsOf(gc)) && /<span class="sp-lbl">PP shows<\/span>/.test(gc) && !/PP shows/.test(pgc), 'assists: how old the read is, and the line to set; steals neither');
 ok(/Same game as Paul George/.test(tagsOf(cardOf(ul, 'Payton Pritchard'))) && /Same player as another leg/.test(tagsOf(cardOf(ul, 'Jabari Smith Jr'))) && !/Same/.test(tagsOf(pgc)),
   'the second leg from a game says so; Jabari\'s rebounds, under his own blocks More, say "Same player"');
 const qc = cardOf(ul, 'Derik Queen');
 ok(bigOf(qc)[1] === '56' && /PP \+0\.5 vs book/.test(tagsOf(qc)) && tilesOf(qc)[0] === 'Sharp books: 45% (model 51%)' && /<span class="sp-lbl">PP shows<\/span>/.test(qc), "Queen, Picks' rebounds Less: its 56%, PrizePicks above the book, the sharp and model numbers, the line to set");
-ok(/<b class="lc-pct">56%<\/b>/.test(cardOf(bl, 'Andrew Wiggins')) && /Blocks: where the model leaned More/.test(bl), "Wiggins' More at 56%; the Mores' record line kept");
+ok(/<b class="lc-pct v-down"[^>]*>56%<\/b>/.test(cardOf(bl, 'Andrew Wiggins')) && /Blocks: where the model leaned More/.test(bl), "Wiggins' More at 56% (55.5, 2.2 short: coral; not yet held off Picks on Nov 16); the Mores' record line kept");
 
 console.log('\n-- 3. the moneylines, with every game\'s prices under them --');
 const ml = parts.ml('<div class="board view-moneyline">TABLE</div>');

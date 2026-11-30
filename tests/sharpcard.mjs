@@ -104,7 +104,13 @@ const wantLegs = [['Paul George', 'stl'], ['Payton Pritchard', 'threes'], ['Jays
 ok(wantLegs.map((l) => l.sharp_under).join(',') === '57,54.7,54.2,53.5,53.4' && rows.every((li, i) => text(li).includes(`Under ${wantLegs[i].point} `)),
   `the legs: ${wantLegs.map((l) => `${l.player} ${l.market} ${l.sharp_under}`).join(', ')}`);
 ok(shown.every(([, , , p], i) => p != null && Number(p) === Math.round(wantLegs[i].sharp_under)), `the big number is the sharp chance: ${shown.map(([n, , , p]) => `${n} ${p}%`).join(', ')}`);
-ok(shown[0][1] === ' tc-band-good' && shown[1][1] === ' tc-band-good' && shown[3][1] === undefined, 'green at 54% and up, the 6-Flex break-even; plain below it');
+// By the entry size picked since 2026-11-30 (green at a 6-Flex's 54% whatever the size before).
+ok(shown.map(([, c]) => c).join(',') === ' v-even, v-down, v-down, v-down, v-down',
+  `at a 2-pick Power's 57.7, none picked: George's 57.0 plain, within a point; the rest more than a point short, coral (${shown.map(([n, c]) => `${n}${c}`).join(', ')})`);
+ui.entrySize = 6;
+const shown6 = rowsOf(draw(PP)).map((li) => bigOf(li)[0]);
+delete ui.entrySize;
+ok(shown6.join(',') === ' v-up, v-even, v-even, v-even, v-even', `with a 6-Flex picked, 54.2: George teal, 2.8 over; the other four within a point, plain (${shown6.join(',')})`);
 ok(/FanDuel, Novig, ProphetX: their price at PrizePicks' line, de-vigged/.test(shown[0][2] || ''), `and on hover, whose: "${shown[0][2]}"`);
 ok(landedOf(rows[0]) === 'Legs like this 58% · 64 of 111' && landedOf(rows[3]) === 'Legs like this 54% · 375 of 695',
   `beside it, what its sharp range has landed: "${landedOf(rows[0])}", "${landedOf(rows[3])}"`);
@@ -154,7 +160,7 @@ ok(moved.point === 3.5 && expect && moved.sharp_under === expect.under && moved.
   `Gordon's assists set at 3.5 (read at 2.5, 53.5%): the sharp chance is carried there, ${moved.sharp_under}%, not dropped`);
 const movedRows = rowsOf(C.nbaPpCardHtml());
 const [mTone, mTitle, mBig] = bigOf(movedRows[0]);
-ok(nameOf(movedRows[0]) === 'Aaron Gordon' && Number(mBig) === Math.round(moved.sharp_under) && mTone === ' tc-band-good',
+ok(nameOf(movedRows[0]) === 'Aaron Gordon' && Number(mBig) === Math.round(moved.sharp_under) && mTone === ' v-up',
   `and leads the card at ${mBig}%`);
 ok(/carried from their own lines to the one you set/.test(mTitle || ''), `saying so on hover: "${mTitle}"`);
 ui.ppLines = { [key]: { line: 1.5, at: NOW + 1000, commence: gordon.commence } };

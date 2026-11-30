@@ -160,7 +160,8 @@ const nMore = F.nhlLegs.filter((l) => 100 - l.model_under >= 55).sort((a, x) => 
 console.log('  ' + text(nc).slice(0, 420));
 const cardOf = (name) => nc.split('<li class="lc').find((r) => r.includes(`<b>${name}</b>`)) || '';
 ok(/<h3 class="pk-gh">PrizePicks: More<\/h3>/.test(nc) && (nc.match(/<li class="lc/g) || []).length === nMore.length
-  && nMore.every((l) => cardOf(l.player).includes(`<b class="lc-pct">${Math.round(100 - l.model_under)}%</b>`)),
+  // The colour is the entry's bar's since 2026-11-30 (tests/verdictcolor.mjs); here, the number.
+  && nMore.every((l) => new RegExp(`<b class="lc-pct v-(up|even|down|held)"[^>]*>${Math.round(100 - l.model_under)}%</b>`).test(cardOf(l.player))),
   `the NHL card lists Mores at 55%+: ${nMore.map((l) => `${l.player} ${Math.round(100 - l.model_under)}%`).join(', ')}`);
 ok(!/Easton Cowan/.test(nc) && !/Under 0\.5/.test(nc), 'Cowan at 54.6% and every under are left off');
 ok(/Over 1\.5 points/.test(nc) && C.LEG_OFFERS.get(`nhlpp:${nMore[1].game_id}:Leon Draisaitl:pts:over`).spec.side === 'Over', "Draisaitl's Over 1.5 points, a star that takes the Over");

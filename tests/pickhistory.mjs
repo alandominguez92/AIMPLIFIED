@@ -113,7 +113,7 @@ ok(/How the list did/.test(text) && /standard payouts/.test(text) && /Your own e
   'titled, with what it assumes and where the user\'s own entries are');
 ok(/Top 2 Power won 2 of 3 \+3\.00u \+100%/.test(text) && /Top 6 Flex won 0 of 1 −0\.60u −60%/.test(text),
   `each entry with its days, units and return (${(text.match(/Top 2 Power[^T]*/) || [''])[0].trim()})`);
-ok(/class="pk-u pk-up">\+3\.00u/.test(html) && /class="pk-u pk-down">−0\.60u/.test(html), 'teal up, amber down');
+ok(/class="pk-u pk-up">\+3\.00u/.test(html) && /class="pk-u pk-down">−0\.60u/.test(html), 'teal up, coral down (amber until 2026-11-30)');
 ok((html.match(/<details class="pk-day">/g) || []).length === 5, 'a line a day, each opening to its legs');
 ok(/Top 2 Power refund/.test(text) && /Top 2 Power −1\.00u/.test(text) && /Top 3 Flex \+2\.00u/.test(text) && /Top 3 Flex 0\.00u/.test(text),
   'each day says what its Power and Flex paid (a 3 of 3 Flex +2.00u, a 2 of 3 the stake back, 0.00u)');

@@ -6446,10 +6446,25 @@
     // The NBA tab's rebounds and assists unders take a line set on them too (lineStep).
     const stepper = !compact && (x.kind === 'nba_reb_gap' || x.lineStep) && x.spec && x.spec.pp ? ppLineStepHtml(x.legId, x.spec.pp.line, x.lineSet ? x.lineSet.read : x.spec.pp.line, x.lineSet, x.commence) : '';
     const sportName = esc(x.league || PICK_SPORT[x.sport] || x.sport);
-    // The big number, coloured where a tab colours it (the NBA unders: green at the 6-Flex
-    // break-even), with whose number it is on hover.
+    // The big number by what it says at the entry size picked (2026-11-30, the design review's
+    // step 1): teal more than a point over that entry's break-even a leg, plain within a point,
+    // coral more than a point short. It was blue (the model's colour) on Picks and green at the
+    // 6-Flex break-even on the NBA tab. Under it, whose chance it is; the margin is on hover.
+    // A leg held off Picks (its card says so: the NBA blocks Mores, the NHL Mores held) stays plain
+    // whatever its number, the owner's pick of the preview's option B: its kind has landed under
+    // the bar, so the number runs high there, and teal is kept for legs Picks would take.
+    const beP = PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2];
+    const vd = typeof x.p === 'number' ? Math.round((x.p - beP[1]) * 10) / 10 : null;
+    const vTone = vd == null ? '' : x.offPicks ? ' v-held' : vd > 1 ? ' v-up' : vd < -1 ? ' v-down' : ' v-even';
+    const vText = vd == null ? '' : vd >= 0 ? `${vd} over the ${beP[1]}% a ${beP[0]} needs a leg` : `${Math.abs(vd)} short of the ${beP[1]}% a ${beP[0]} needs a leg`;
+    const pSrc = team ? 'win' : x.pIsSharp || x.kind === 'nfl_ptd' ? 'sharp'
+      : x.kind === 'nba_reb_gap' ? 'past'
+      : typeof x.sharp === 'number' && typeof x.modelP === 'number' && x.modelP !== x.p ? 'blended' : 'model';
+    // The space keeps the two words apart wherever the line break isn't drawn (a copy, a reader).
+    const pkWord = out ? 'ruled out' : `${pSrc} <br>${x.kind === 'nba_reb_gap' ? 'rate' : 'chance'}`;
+    const pTitle = [x.pTitle, vText, vd != null && x.offPicks ? 'Held off Picks, so left plain' : ''].filter(Boolean).join('. ');
     const pctB = out ? '<b class="lc-pct lc-out" title="ESPN lists him out, so no chance is shown">—</b>'
-      : `<b class="lc-pct${x.pTone ? ` ${x.pTone}` : ''}"${x.pTitle ? ` title="${esc(x.pTitle)}"` : ''}>${pct0(x.p)}</b>`;
+      : `<b class="lc-pct${vTone}"${pTitle ? ` title="${esc(pTitle)}"` : ''}>${pct0(x.p)}</b>`;
     if (best) {
       // On a sport tab, the mock's "Best NHL leg still open": the best whose game has not started.
       const kicker = cx.sport ? `Best ${PICK_SPORT[cx.sport] || cx.sport} leg still open`
@@ -6461,7 +6476,7 @@
         + `<div class="lc-top">${pickFace(x, 52)}`
         + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${esc(pick)}</span>` : ''}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
-        + `</div><div class="lc-p">${pctB}<span class="lc-pk">chance</span></div></div>`
+        + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
         + (tiles.length ? `<div class="lc-tiles">${tiles.join('')}</div>` : '')
         + (more ? `<div class="lc-more">${more}</div>` : '')
         + stepper
@@ -6479,7 +6494,7 @@
       + `<span class="lc-game">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span>`
       // Out, only what ESPN lists: his run, the model's bit and the line tags are numbers too.
       + ((out ? injTags : tags).length ? `<span class="lc-tags">${(out ? injTags : tags).join(' ')}</span>` : '')
-      + `</div><div class="lc-p">${pctB}<span class="lc-pk">${out ? 'ruled out' : 'chance'}</span>${tap ? `<span class="lc-chev" aria-hidden="true">${opened ? 'less ▴' : 'more ▾'}</span>` : ''}</div></div>`
+      + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span>${tap ? `<span class="lc-chev" aria-hidden="true">${opened ? 'less ▴' : 'more ▾'}</span>` : ''}</div></div>`
       + (!compact && tiles.length ? `<div class="lc-tiles">${tiles.join('')}</div>` : '')
       + (more ? `<div class="lc-more">${more}</div>` : '')
       + stepper
@@ -6637,7 +6652,7 @@
       + `<div class="pk-tool"><label class="pk-tl" for="pkSort">Sort by</label><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></div>`
       + `<div class="pk-tool pk-size"><span class="pk-tl" id="pkSizeLbl">Entry size · ${esc(sizeName)} needs ${sizeBe[1]}% a leg</span>`
       + `<div class="pk-seg" role="group" aria-labelledby="pkSizeLbl">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div></div>`
-      + '<p class="pk-tnote">Entry size only changes the break-even on each leg. Every prop and moneyline stays listed.</p>';
+      + '<p class="pk-tnote">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
     const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool">${xs.map(itemHtml).join('')}</ol>` : '');
     const todayCard = '<section class="nba-pp pk-card pk-today" aria-labelledby="pkTodayH">'
       + '<div class="pk-th"><div class="pk-tt"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
@@ -7816,7 +7831,6 @@
     const trend = propTrend('nba', x, 'under');
     return { kind: 'nba_pp', sport: 'nba', legId: leg.id, title: leg.title, sub: nbaGameSub(x), commence: x.commence,
       p: sh, pIsSharp: true, sharp: sh, modelP: x.model_under, modelBit: nbaModelBit(r, x),
-      pTone: sh == null || injOut(x) ? '' : sh >= 54 ? 'tc-band-good' : sh < 50 ? 'tc-band-weak' : '',
       pTitle: sh == null ? '' : `${sharpBooksText(x.sharp_src)}: ${x.sharpMoved ? 'carried from their own lines to the one you set' : "their price at PrizePicks' line"}, de-vigged, the middle of them`,
       // The slip takes it with the model's chance in its spec, as the entry log reads it.
       proj: x.proj, spec: { ...leg.spec, playerId: x.player_id || null }, record: nbaUnderRecord(r, x),
@@ -8440,7 +8454,7 @@
     const lbl = `${sport}SizeLbl`;
     return `<div class="pk-tools"><div class="pk-tool pk-size"><span class="pk-tl" id="${lbl}">Entry size · ${esc(name)} needs ${be[1]}% a leg</span>`
       + `<div class="pk-seg" role="group" aria-labelledby="${lbl}">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div></div>`
-      + '<p class="pk-tnote">Entry size only changes the break-even on each leg.</p>';
+      + '<p class="pk-tnote">Entry size sets each leg\'s break-even and the color of its chance.</p>';
   }
   // The PrizePicks: More group under the best leg. `list` is what is left once the best leg has been
   // drawn large; with none given, all five (the card as the tests read it).
