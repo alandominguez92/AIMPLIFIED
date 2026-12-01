@@ -28,6 +28,10 @@ const EVENT = fx('hist-props-nhl-20260115.json').odds.data;
 const REAL_BOX = fx('nhl-box-2025020740.json'), SCORE = fx('nhl-score-20260115.json'), LEAGUE = fx('nhl-box-league-to-20261101.json');
 const SKATERS = { 20252026: fx('nhl-skaters-20252026.json'), 20262027: fx('nhl-skaters-20262027.json') };
 const GOALIES = { 20252026: fx('nhl-goalies-20252026.json'), 20262027: fx('nhl-goalies-20262027.json') };
+// The stats API sends 100 rows a request, in playerId order with the count (2026-12-01); these
+// tables were recorded whole (the goalies trimmed to the two clubs'), from before it paged them.
+const statsPage = (all, url) => { if (!all) return null; const start = Number(new URL(url).searchParams.get('start')) || 0, rows = [...all.data].sort((a, b) => a.playerId - b.playerId);
+  return { total: rows.length, data: rows.slice(start, start + 100) }; };
 
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const TIP = Date.parse('2026-11-06T02:10:00Z');       // 6:10 PM Pacific, Nov 5
@@ -87,8 +91,8 @@ globalThis.fetch = async (u) => {
     return boxDown.has(bx[1]) ? new Response('{}', { status: 500 }) : J(REAL_BOX);
   }
   const season = (url.match(/seasonId=(\d+)/) || [])[1];
-  if (/stats\/rest\/en\/skater\/summary/.test(url)) return J(SKATERS[season]);
-  if (/stats\/rest\/en\/goalie\/summary/.test(url)) return J(GOALIES[season]);
+  if (/stats\/rest\/en\/skater\/summary/.test(url)) return J(statsPage(SKATERS[season], url));
+  if (/stats\/rest\/en\/goalie\/summary/.test(url)) return J(statsPage(GOALIES[season], url));
   return new Response('{}', { status: 404 });
 };
 

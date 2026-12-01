@@ -95,8 +95,11 @@ ok(dates('nhl_ml')[0] === '2026-10-22' && dates('nfl_ptd')[0] === '2026-10-27' &
   'the rest from the day each came on: NHL Oct 22, passing TDs Oct 27, the Mores Oct 28, rebounds Oct 30, UFC Nov 20, LoL Nov 28');
 ok(j.kinds.filter((k) => k.since).every((k) => k.changes[k.changes.length - 1].date === k.since), "a kind held or off: its last change is the day it left");
 ok(dates('nfl_ml').join() === '2026-10-09,2026-10-26' && /75%\+/.test(by.nfl_ml.changes[1].what), 'NFL favourites: on at 65%+, then the bar raised to 75%+ on Oct 26');
-ok(dates('nba_reb_gap').join() === '2026-10-30,2026-11-18,2026-11-24' && dates('nhl_more').join() === '2026-10-28,2026-11-14,2026-11-19,2026-11-29',
+ok(dates('nba_reb_gap').join() === '2026-10-30,2026-11-18,2026-11-24' && dates('nhl_more').join() === '2026-10-28,2026-11-14,2026-11-19,2026-11-29,2026-12-01',
   'rebounds: on, the automatic hold on Nov 18, by hand on Nov 24; the NHL Mores: on, points by band on Nov 14, assists on Nov 19, a skater listed out off on Nov 29');
+// This season's NHL stats read whole again (2026-12-01, tests/nhlteam.mjs): the Mores' chances moved.
+ok(/read whole again/.test(by.nhl_more.changes[4].what) && /last season alone/.test(by.nhl_more.changes[4].what),
+  "the NHL Mores: this season's stats read whole again on Dec 1, after about two weeks priced on last season alone");
 // ESPN's injury list on the NFL's and the NHL's player legs (2026-11-29, tests/leagueinj.mjs).
 ok(dates('nfl_ptd').join() === '2026-10-27,2026-11-29' && /ESPN's injury list has out/.test(by.nfl_ptd.changes[1].what) && /ESPN's injury list has out/.test(by.nhl_more.changes[3].what),
   'passing TDs and the NHL Mores: a player ESPN lists out leaves, from Nov 29');

@@ -39,6 +39,10 @@ let NOW = START;
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 const J = (x) => new Response(JSON.stringify(x), { status: 200, headers: { 'content-type': 'application/json' } });
 const feedOf = (teams) => ({ gamepackageJSON: { injuries: Object.entries(teams).map(([displayName, injuries]) => ({ team: { displayName }, injuries })) } });
+// The stats API sends 100 rows a request, in playerId order with the count (2026-12-01); these
+// tables were recorded whole, from before it paged them.
+const statsPage = (all, url) => { const start = Number(new URL(url).searchParams.get('start')) || 0, rows = [...all.data].sort((a, b) => a.playerId - b.playerId);
+  return { total: rows.length, data: rows.slice(start, start + 100) }; };
 
 let S = null;
 function scene() {
@@ -67,8 +71,8 @@ globalThis.fetch = async (u) => {
   const sc = url.match(/api-web\.nhle\.com\/v1\/score\/(\d{4}-\d{2}-\d{2})/);
   if (sc) return J(NHL.slate[sc[1]] || { games: [] });
   if (/gamecenter\/\d+\/boxscore|cdn\.espn\.com\/core\/nba\/(boxscore|game\?xhr=1&gameId)/.test(url)) { S.boxCalls++; return new Response('{}', { status: 404 }); }
-  if (/api\.nhle\.com\/stats\/rest\/en\/skater\/summary/.test(url)) return J(/seasonId=20252026/.test(url) ? SK_PRIOR : SK_CUR);
-  if (/api\.nhle\.com\/stats\/rest\/en\/goalie\/summary/.test(url)) return J(/seasonId=20252026/.test(url) ? G_PRIOR : G_CUR);
+  if (/api\.nhle\.com\/stats\/rest\/en\/skater\/summary/.test(url)) return J(statsPage(/seasonId=20252026/.test(url) ? SK_PRIOR : SK_CUR, url));
+  if (/api\.nhle\.com\/stats\/rest\/en\/goalie\/summary/.test(url)) return J(statsPage(/seasonId=20252026/.test(url) ? G_PRIOR : G_CUR, url));
   return new Response('{}', { status: 404 });
 };
 const src = fs.readFileSync(BOARD + '/worker.js', 'utf8').replace(/\r\n/g, '\n');

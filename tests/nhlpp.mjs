@@ -36,6 +36,11 @@ const REC = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'nh
 // And the first real capture (tests/fixtures/odds-nhl-pp-ec5f71ec-20261022.json):
 // Mammoth @ Kraken as the odds feed sent it, with its players' NHL stats.
 const REAL = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'odds-nhl-pp-ec5f71ec-20261022.json'), 'utf8'));
+// The stats API is read a page at a time since 2026-12-01 (sort=playerId, limit=100): each
+// recorded answer, the game's players for a season, is that season's first and only page.
+const paged = (rec) => Object.fromEntries(Object.entries(rec).filter(([u]) => u.startsWith('https://api.nhle.com/'))
+  .map(([u, v]) => [u.replace('&start=0&limit=-1&', '&sort=playerId&start=0&limit=100&'), { total: v.data.length, data: [...v.data].sort((a, b) => a.playerId - b.playerId) }]));
+const REC_STATS = paged(REC);
 let STATS = {};
 const RealDate = Date;
 let NOW = RealDate.parse('2026-10-21T22:30:00Z');        // an hour before Flyers @ Sabres
@@ -81,6 +86,7 @@ globalThis.fetch = async (u) => {
     return J([], { 'x-requests-last': '0' });
   }
   if (STATS[url]) return J(STATS[url]);
+  if (REC_STATS[url]) return J(REC_STATS[url]);
   if (REC[url]) return J(REC[url]);
   if (url.startsWith('https://api-web.nhle.com/') || url.startsWith('https://api.nhle.com/')) return J({ games: [], data: [] });
   return new Response('{}', { status: 404 });
@@ -169,7 +175,7 @@ ok(b.record.overs && b.record.overs.graded >= 1, 'and the over side kept as the 
 
 console.log('\n-- the first real capture, replayed --');
 // Mammoth @ Kraken, Oct 22: production logged these six from this payload.
-STATS = Object.fromEntries(Object.entries(REAL).filter(([u]) => u.startsWith('https://api.nhle.com/')));
+STATS = paged(REAL);
 sq.prepare("DELETE FROM feed_cache WHERE key LIKE 'nhl_sk:%' OR key LIKE 'nhl_pp_done:%'").run();
 NOW = RealDate.parse('2026-10-23T01:10:00Z');                 // an hour before its 7:10 PM puck drop
 sq.prepare('INSERT OR REPLACE INTO feed_cache (key, data, updated_at, claimed_until) VALUES (?,?,?,0)')

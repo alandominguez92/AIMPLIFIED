@@ -11165,6 +11165,7 @@ function pickRuleLog() {
       [NHL_PTS_HOLD_SINCE, `Points Mores only in a chance band that has landed ${NHL_PTS_FAVOR_PCT}%+ over ${NHL_PTS_FAVOR_N} legs or more: at 55%+ they had landed 48% to 52%`],
       [NHL_AST_HOLD_SINCE, 'Assists Mores the same way: 56% at 60-65%, while their 55-60 band, at 59%, stayed on'],
       [LEAGUE_INJ_FROM, "A skater ESPN's injury list has out leaves the list and the PrizePicks entry, as NBA players have since Nov 1"],
+      ['2026-12-01', "This season's stats read whole again: from about Nov 16 the NHL's stats API sent only the first 100 of some 800 skaters, so most Mores were priced on last season alone"],
     ],
     soccer_fav: [
       [PICKS_START, 'On at 65%+'],
@@ -14419,7 +14420,6 @@ const NHL_PP_RAW_KEY = 'nhl_pp_raw';
 const NHL_PRIOR_K = 5;
 const NHL_TOI_MIN = 15;
 const NHL_SEASONS = { prior: '20252026', current: '20262027' };
-const NHL_STATS = 'https://api.nhle.com/stats/rest/en/skater/summary';
 const nhlName = (s) => nbaBaseName(s);
 async function ensureNhlPpSchema(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS nhlpp (
@@ -14436,25 +14436,50 @@ async function ensureNhlPpSchema(db) {
   // legs. Only the open rows, as nbapp_ungraded does for the NBA.
   await db.prepare('CREATE INDEX IF NOT EXISTS nhlpp_ungraded ON nhlpp (date) WHERE result IS NULL').run();
 }
-// A season's skaters by name, from the NHL's stats API (one request, free):
-// games, goals, assists, points and time on ice a game. Last season's is
-// kept for good; this season's for three hours. A name two skaters share
-// matches neither.
+// The NHL's stats API sends 100 rows a request whatever `limit` asks (found 2026-12-01; through
+// Nov 15 `limit=-1` had sent a season whole). Read on Dec 1, this season's 796 skaters came back
+// as the first 100, and 35 of that night's 40 legs had no games this season: last season's rate
+// alone, and last season's club; on Nov 30 Darren Raddysh, a Maple Leaf all season, was logged
+// with Tampa Bay's. So a season is read a page at a time, in playerId order so the pages neither
+// overlap nor skip, one after another (a burst is answered 429). Every row the API counts, or
+// null: part of a season is never kept. Skaters ('skater') or goalies ('goalie').
+const NHL_STATS_PAGE = 100;
+const NHL_STATS_MAX_PAGES = 15;
+const nhlStatsUrl = (kind, season, start) => `https://api.nhle.com/stats/rest/en/${kind}/summary?isAggregate=false&isGame=false&sort=playerId`
+  + `&start=${start}&limit=${NHL_STATS_PAGE}&cayenneExp=gameTypeId=2%20and%20seasonId=${season}`;
+async function nhlStatsRows(kind, season) {
+  const rows = [], seen = new Set();
+  for (let start = 0, page = 0; page < NHL_STATS_MAX_PAGES; page++) {
+    const r = await fetch(nhlStatsUrl(kind, season, start), { headers: { accept: 'application/json' } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || !Array.isArray(j.data) || typeof j.total !== 'number') return null;
+    for (const x of j.data) if (x && x.playerId != null && !seen.has(x.playerId)) { seen.add(x.playerId); rows.push(x); }
+    start += j.data.length;
+    if (start >= j.total) return seen.size >= j.total ? rows : null;
+    if (!j.data.length) return null;
+  }
+  return null;
+}
+// A season's skaters by name, from the NHL's stats API (free, a request a
+// hundred skaters): games, goals, assists, points and time on ice a game.
+// Last season's is kept for good; this season's for three hours. A name two
+// skaters share matches neither. Kept as { n, rows }: a copy kept as a bare
+// list is from before the pages, the first 100 of a season, and is read again.
 async function nhlSkaters(env, season, ttlMs) {
   const key = `nhl_sk:${season}`;
   const hit = await loadFeedCache(env.DB, key);
-  if (hit.present && hit.data && (ttlMs == null || hit.ageMs < ttlMs)) return nhlSkaterMap(hit.data);
+  const kept = hit.present && hit.data ? (Array.isArray(hit.data) ? { rows: hit.data, whole: false } : { rows: hit.data.rows || [], whole: true }) : null;
+  if (kept && kept.whole && (ttlMs == null || hit.ageMs < ttlMs)) return nhlSkaterMap(kept.rows);
   try {
-    const r = await fetch(`${NHL_STATS}?isAggregate=false&isGame=false&start=0&limit=-1&cayenneExp=gameTypeId=2%20and%20seasonId=${season}`,
-      { headers: { accept: 'application/json' } });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json();
-    const rows = ((j && j.data) || []).map((x) => ({ id: String(x.playerId), name: x.skaterFullName, team: String(x.teamAbbrevs || '').split(',').pop() || null,
+    const all = await nhlStatsRows('skater', season);
+    if (!all) throw new Error('a page of the season did not come');
+    const rows = all.map((x) => ({ id: String(x.playerId), name: x.skaterFullName, team: String(x.teamAbbrevs || '').split(',').pop() || null,
       pos: x.positionCode, gp: x.gamesPlayed, g: x.goals, a: x.assists, p: x.points, toi: x.timeOnIcePerGame != null ? x.timeOnIcePerGame / 60 : null }));
-    await saveFeedCache(env.DB, key, rows);
+    await saveFeedCache(env.DB, key, { n: rows.length, rows });
     return nhlSkaterMap(rows);
   } catch (e) {
-    return hit.present && hit.data ? nhlSkaterMap(hit.data) : new Map();
+    return kept ? nhlSkaterMap(kept.rows) : new Map();
   }
 }
 function nhlSkaterMap(rows) {
@@ -16399,15 +16424,16 @@ async function nhlBoxReread(env) {
   await saveFeedCache(db, 'nhl_box_reread', todo.length ? { after: todo[todo.length - 1].game_id } : { done: true });
   return todo.length;
 }
-// Last season by NHL id, with the shots the Picks reads' copy leaves out. Kept for good: one request.
+// Last season by NHL id, with the shots the Picks reads' copy leaves out. Kept for good: read a
+// page at a time (nhlStatsRows), and kept only whole.
 async function nhlHotPrior(env) {
   const key = `nhl_hot_prior:${NHL_SEASONS.prior}`;
   const hit = await loadFeedCache(env.DB, key);
   if (hit.present && hit.data) return hit.data;
-  const r = await fetch(`${NHL_STATS}?isAggregate=false&isGame=false&start=0&limit=-1&cayenneExp=gameTypeId=2%20and%20seasonId=${NHL_SEASONS.prior}`, { headers: { accept: 'application/json' } });
-  if (!r.ok) return null;
+  const all = await nhlStatsRows('skater', NHL_SEASONS.prior);
+  if (!all) return null;
   const map = {};
-  for (const x of (await r.json()).data || []) map[String(x.playerId)] = { n: x.skaterFullName, gp: x.gamesPlayed, pts: x.points, ast: x.assists, goals: x.goals, sog: x.shots, toi: x.timeOnIcePerGame != null ? x.timeOnIcePerGame / 60 : null };
+  for (const x of all) map[String(x.playerId)] = { n: x.skaterFullName, gp: x.gamesPlayed, pts: x.points, ast: x.assists, goals: x.goals, sog: x.shots, toi: x.timeOnIcePerGame != null ? x.timeOnIcePerGame / 60 : null };
   await saveFeedCache(env.DB, key, map);
   return map;
 }
@@ -21154,16 +21180,17 @@ async function nflPropsLogTick(env, now = Date.now()) {
   await db.prepare('DELETE FROM feed_cache WHERE key = ?').bind(row.key).run();
   return true;
 }
-// Goalies by NHL id: his name in full and his saves. Kept in feed_cache, one request a season's.
+// Goalies by NHL id: his name in full and his saves. Kept in feed_cache, a season's read a page at
+// a time (nhlStatsRows: 98 last season, so one request until a season passes 100).
 async function nhlGoalies(env, season, ttlMs) {
   const key = `nhl_goalies:${season}`;
   const hit = await loadFeedCache(env.DB, key);
   if (hit.present && hit.data && (ttlMs == null || hit.ageMs < ttlMs)) return hit.data;
   try {
-    const r = await fetch(`https://api.nhle.com/stats/rest/en/goalie/summary?isAggregate=false&isGame=false&start=0&limit=-1&cayenneExp=gameTypeId=2%20and%20seasonId=${season}`, { headers: { accept: 'application/json' } });
-    if (!r.ok) return (hit.present && hit.data) || {};
+    const all = await nhlStatsRows('goalie', season);
+    if (!all) return (hit.present && hit.data) || {};
     const map = {};
-    for (const x of (await r.json()).data || []) map[String(x.playerId)] = { n: x.goalieFullName, gp: x.gamesPlayed, saves: x.saves };
+    for (const x of all) map[String(x.playerId)] = { n: x.goalieFullName, gp: x.gamesPlayed, saves: x.saves };
     await saveFeedCache(env.DB, key, map);
     return map;
   } catch (e) { return (hit.present && hit.data) || {}; }

@@ -1,0 +1,417 @@
+{
+ "_recorded": "Recorded 2026-12-01 01:04 PT from production: /api/nhl-pp?raw=1, the last NHL PrizePicks read to keep its payload, Vegas Golden Knights at Los Angeles Kings (50ca2b6f2d713f0d49bced9241511f5c, read 2026-12-01T06:15:48.279Z, 2 credits), as the odds feed sent it; \"production\", the legs /api/nhl-pp listed from it at the same minute (12, 9 with no games this season); and \"phiTor\", the Flyers at Maple Leafs game of Nov 30 from api-web.nhle.com/v1/score/2026-11-30, where /api/nhl-pp had listed Darren Raddysh as TBL (its odds payload was not kept).",
+ "at": "2026-12-01T06:15:48.279Z",
+ "game": "50ca2b6f2d713f0d49bced9241511f5c",
+ "credits": 2,
+ "payload": {
+  "id": "50ca2b6f2d713f0d49bced9241511f5c",
+  "sport_key": "icehockey_nhl",
+  "sport_title": "NHL",
+  "commence_time": "2026-12-02T03:10:00Z",
+  "home_team": "Los Angeles Kings",
+  "away_team": "Vegas Golden Knights",
+  "bookmakers": [
+   {
+    "key": "prizepicks",
+    "title": "PrizePicks",
+    "markets": [
+     {
+      "key": "player_assists",
+      "last_update": "2026-12-01T06:14:40Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "description": "Artemi Panarin",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Artemi Panarin",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Jack Eichel",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Jack Eichel",
+        "price": -137,
+        "point": 0.5
+       }
+      ]
+     },
+     {
+      "key": "player_points",
+      "last_update": "2026-12-01T06:14:40Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "description": "Victor Olofsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Victor Olofsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Trevor Connelly",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Trevor Connelly",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Ivan Barbashev",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Ivan Barbashev",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Quinton Byfield",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Quinton Byfield",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Kevin Fiala",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Kevin Fiala",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Shea Theodore",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Shea Theodore",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Mats Zuccarello",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Mats Zuccarello",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Tomas Hertl",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Tomas Hertl",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Alex Laferriere",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Alex Laferriere",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Adrian Kempe",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Adrian Kempe",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Brandt Clarke",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Brandt Clarke",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "William Karlsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "William Karlsson",
+        "price": -137,
+        "point": 0.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "underdog",
+    "title": "Underdog",
+    "markets": [
+     {
+      "key": "player_points",
+      "last_update": "2026-12-01T06:14:55Z",
+      "outcomes": [
+       {
+        "name": "Over",
+        "description": "William Karlsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "William Karlsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Shea Theodore",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Shea Theodore",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Brandt Clarke",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Brandt Clarke",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Victor Olofsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Victor Olofsson",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Over",
+        "description": "Mats Zuccarello",
+        "price": -137,
+        "point": 0.5
+       },
+       {
+        "name": "Under",
+        "description": "Mats Zuccarello",
+        "price": -137,
+        "point": 0.5
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "production": [
+  {
+   "player": "Shea Theodore",
+   "team": "VGK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 70,
+   "proj": 0.36,
+   "gp_cur": 28,
+   "toi_proj": 22.4,
+   "player_id": "8477447"
+  },
+  {
+   "player": "Quinton Byfield",
+   "team": "LAK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 63.9,
+   "proj": 0.45,
+   "gp_cur": 22,
+   "toi_proj": 19.6,
+   "player_id": "8482124"
+  },
+  {
+   "player": "Brandt Clarke",
+   "team": "LAK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 61.4,
+   "proj": 0.49,
+   "gp_cur": 0,
+   "toi_proj": 19.8,
+   "player_id": "8482730"
+  },
+  {
+   "player": "William Karlsson",
+   "team": "VGK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 58.8,
+   "proj": 0.53,
+   "gp_cur": 28,
+   "toi_proj": 17.4,
+   "player_id": "8476448"
+  },
+  {
+   "player": "Alex Laferriere",
+   "team": "LAK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 58.5,
+   "proj": 0.54,
+   "gp_cur": 0,
+   "toi_proj": 18.3,
+   "player_id": "8482155"
+  },
+  {
+   "player": "Tomas Hertl",
+   "team": "VGK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 49.3,
+   "proj": 0.71,
+   "gp_cur": 0,
+   "toi_proj": 17,
+   "player_id": "8476881"
+  },
+  {
+   "player": "Kevin Fiala",
+   "team": "LAK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 49,
+   "proj": 0.71,
+   "gp_cur": 0,
+   "toi_proj": 19.1,
+   "player_id": "8477942"
+  },
+  {
+   "player": "Artemi Panarin",
+   "team": "LAK",
+   "market": "ast",
+   "point": 0.5,
+   "model_under": 48.8,
+   "proj": 0.72,
+   "gp_cur": 0,
+   "toi_proj": 20.8,
+   "player_id": "8478550"
+  },
+  {
+   "player": "Ivan Barbashev",
+   "team": "VGK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 47.5,
+   "proj": 0.74,
+   "gp_cur": 0,
+   "toi_proj": 16.2,
+   "player_id": "8477964"
+  },
+  {
+   "player": "Jack Eichel",
+   "team": "VGK",
+   "market": "ast",
+   "point": 0.5,
+   "model_under": 42.7,
+   "proj": 0.85,
+   "gp_cur": 0,
+   "toi_proj": 21.2,
+   "player_id": "8478403"
+  },
+  {
+   "player": "Adrian Kempe",
+   "team": "LAK",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 40.6,
+   "proj": 0.9,
+   "gp_cur": 0,
+   "toi_proj": 19.3,
+   "player_id": "8477960"
+  },
+  {
+   "player": "Mats Zuccarello",
+   "team": "MIN",
+   "market": "pts",
+   "point": 0.5,
+   "model_under": 40,
+   "proj": 0.92,
+   "gp_cur": 0,
+   "toi_proj": 18.6,
+   "player_id": "8475692"
+  }
+ ],
+ "phiTor": {
+  "id": 2026020433,
+  "startTimeUTC": "2026-12-01T00:30:00Z",
+  "gameState": "OFF",
+  "away": "PHI",
+  "home": "TOR",
+  "awayName": "Flyers",
+  "homeName": "Maple Leafs"
+ }
+}

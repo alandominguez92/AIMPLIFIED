@@ -53,7 +53,10 @@ const H = 3600e3;
 const NBA = JSON.parse(fs.readFileSync(path.join(FIX, 'odds-nba-pp-26b036ff-20261020.json'), 'utf8'));
 const NHL_REC = JSON.parse(fs.readFileSync(path.join(FIX, 'odds-nhl-pp-ec5f71ec-20261022.json'), 'utf8'));
 const NHL = NHL_REC.payload;
-const STATS = Object.fromEntries(Object.entries(NHL_REC).filter(([u]) => u.startsWith('https://api.nhle.com/')));
+// The stats API is read a page at a time since 2026-12-01 (sort=playerId, limit=100): each
+// recorded answer, the game's players for a season, is that season's first and only page.
+const STATS = Object.fromEntries(Object.entries(NHL_REC).filter(([u]) => u.startsWith('https://api.nhle.com/'))
+  .map(([u, v]) => [u.replace('&start=0&limit=-1&', '&sort=playerId&start=0&limit=100&'), { total: v.data.length, data: [...v.data].sort((a, b) => a.playerId - b.playerId) }]));
 const SCORE = fs.readFileSync(path.join(FIX, 'espn-nba-20260115.json'), 'utf8');
 const BOX = fs.readFileSync(path.join(FIX, 'espn-nba-box-401810437.json'), 'utf8');
 const PRIORS = fs.readFileSync(path.join(BOARD, 'nba-priors.json'), 'utf8');

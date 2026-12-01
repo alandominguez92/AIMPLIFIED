@@ -27,6 +27,11 @@ const RealDate = Date;
 let NOW = Date.parse('2026-11-02T17:00:00Z');
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 const J = (x) => new Response(JSON.stringify(x), { status: 200, headers: { 'content-type': 'application/json' } });
+// The stats API sends 100 rows a request, in playerId order with the count (2026-12-01); these
+// tables were recorded whole, from before it paged them. A season's read starts at its first page.
+const statsStart = (url) => Number(new URL(url).searchParams.get('start')) || 0;
+const statsPage = (all, url) => { const rows = [...all.data].sort((a, b) => a.playerId - b.playerId);
+  return { total: rows.length, data: rows.slice(statsStart(url), statsStart(url) + 100) }; };
 
 let S = null;
 function scene({ rows = ROWS, score = {}, statsDown = false } = {}) {
@@ -53,9 +58,9 @@ globalThis.fetch = async (u) => {
   const bx = url.match(/gamecenter\/(\d+)\/boxscore/);
   if (bx) { S.boxCalls.push(bx[1]); return J(REAL_BOX); }
   if (/api\.nhle\.com\/stats\/rest\/en\/skater\/summary/.test(url)) {
-    S.statsCalls++;
+    if (statsStart(url) === 0) S.statsCalls++;
     if (S.statsDown) return new Response('nope', { status: 500 });
-    return J(/seasonId=20252026/.test(url) ? PRIOR : CUR);
+    return J(statsPage(/seasonId=20252026/.test(url) ? PRIOR : CUR, url));
   }
   return new Response('{}', { status: 404 });
 };

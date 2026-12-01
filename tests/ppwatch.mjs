@@ -37,7 +37,10 @@ const BOS = read('odds-nba-pp-26b036ff-20261020.json');      // tips 19:00Z Oct 
 const OKC = read('odds-nba-pp-bccd283d-20261020.json');      // tips 01:30Z Oct 21
 const NHL_REC = read('odds-nhl-pp-ec5f71ec-20261022.json');
 const UTA = NHL_REC.payload;                                  // drops 02:10Z Oct 23
-const STATS = Object.fromEntries(Object.entries(NHL_REC).filter(([u]) => u.startsWith('https://api.nhle.com/')));
+// The stats API is read a page at a time since 2026-12-01 (sort=playerId, limit=100): each
+// recorded answer, the game's players for a season, is that season's first and only page.
+const STATS = Object.fromEntries(Object.entries(NHL_REC).filter(([u]) => u.startsWith('https://api.nhle.com/'))
+  .map(([u, v]) => [u.replace('&start=0&limit=-1&', '&sort=playerId&start=0&limit=100&'), { total: v.data.length, data: [...v.data].sort((a, b) => a.playerId - b.playerId) }]));
 const PRIORS = fs.readFileSync(path.join(BOARD, 'nba-priors.json'), 'utf8');
 const asEvent = (b) => ({ id: b.id, sport_key: b.sport_key, sport_title: b.sport_title, commence_time: b.commence_time, home_team: b.home_team, away_team: b.away_team });
 
