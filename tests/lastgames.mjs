@@ -14,6 +14,9 @@
 //     his team now; his team not known, none
 //   - the NBA's come from nba_box, the club the other team in the same box score
 //   - the NBA tab feed's legs carry g too (legSeasonGames); a read that fails leaves them as they were
+//   - the NHL's logs are asked NHL_LOG_LANES at a time, and once the NHL refuses one (429) the build
+//     asks no more; the next build asks only what it still lacks (2026-12-01: the NHL tab's first
+//     build after this shipped asked 40 at once and 21 came back empty)
 //   the page
 //   - the windows: L5, L10, L20 where he has more games than that, the season, v OPP where he has
 //     met tonight's opponent; with his last values only (the props cards), L5 and the lot
@@ -80,11 +83,11 @@ const wlift = (name) => { let at = src.indexOf(`function ${name}(`); if (at < 0)
 const cst = (name) => { const at = src.indexOf(`const ${name} =`); if (at < 0) throw new Error(`worker.js has no ${name}`); return src.slice(at, src.indexOf(';\n', at) + 1); };
 let W;
 try {
-  W = new Function(['TREND_N', 'TREND_SEASON_MAX', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE', 'NFL_ABBR', 'nflAbbr',
+  W = new Function(['TREND_N', 'TREND_SEASON_MAX', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NHL_LOG_LANES', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE', 'NFL_ABBR', 'nflAbbr',
     'NBA_BOX_STATS', 'NBA_COMBOS', 'NBA_SEASON_FROM', 'nbaPropMarket', 'trendGames', 'nhlGamesOf', 'nbaGamesOf'].map(cst)
-    .concat(['trendOf', 'ensureFeedCacheSchema', 'loadFeedCache', 'saveFeedCache', 'nhlGameLog', 'nhlTrends', 'normName', 'ptdTrends', 'nbaStat',
+    .concat(['trendOf', 'ensureFeedCacheSchema', 'loadFeedCache', 'saveFeedCache', 'nhlGameLog', 'nhlGameLogs', 'nhlTrends', 'normName', 'ptdTrends', 'nbaStat',
       'nbaSeasonGames', 'nbaTrends', 'legSeasonGames'].map(wlift)).join('\n')
-    + '\nreturn { nhlGameLog, nhlTrends, ptdTrends, nbaSeasonGames, nbaTrends, legSeasonGames, nbaGamesOf, nbaPropMarket, trendOf, nhlGamesOf, loadFeedCache, saveFeedCache };')();
+    + '\nreturn { nhlGameLog, nhlGameLogs, nhlTrends, ptdTrends, nbaSeasonGames, nbaTrends, legSeasonGames, nbaGamesOf, nbaPropMarket, trendOf, nhlGamesOf, loadFeedCache, saveFeedCache, NHL_LOG_LANES };')();
 } catch (e) { console.log(`  FAIL  the trends lift out of worker.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
 console.log('-- 1. the NHL: the season from its own log, each game with the club he played --');
@@ -338,6 +341,58 @@ ok(/@media \(max-width:350px\) \{\s*\.lgm-plot, \.lgm-vals, \.lgm-opps \{ gap:2p
 ok(/\.lgm-bar\.h \{ background:var\(--positive\); \}/.test(css) && /\.lgm-bar\.m \{ background:var\(--danger\); \}/.test(css)
   && /\.lgm-plot::after \{[^}]*border-top:2px dashed var\(--accent\);/.test(css), 'teal the pick\'s way, coral the other, the line dashed gold');
 ok(!/class="tr[ -"]/.test(app.slice(app.indexOf('  function trendGamesOf('), app.indexOf('  const legTrendHtml = '))), "its classes are lgm-: tr- is the track record's");
+
+console.log('\n-- 11. the NHL asked a few at a time, and not again once it refuses --');
+// Dec 1: the NHL tab's first build after this shipped asked its 40 legs' logs at once (none kept
+// with the club yet) and 21 came back empty; the same 40 at once from a PC had one answered 429,
+// Retry-After 60. Every skater here is answered with Tkachuk's recorded log.
+{
+  const realFetch = globalThis.fetch;
+  let inFlight = 0, most = 0, n = 0, refuseFrom = null;
+  const ids = (base) => Array.from({ length: 40 }, (_, i) => String(base + i));
+  globalThis.fetch = async (u) => {
+    const m = String(u).match(/^https:\/\/api-web\.nhle\.com\/v1\/player\/(\d+)\/game-log\/now$/);
+    const k = ++n; inFlight++; most = Math.max(most, inFlight);
+    await new Promise((r) => setTimeout(r, 4));
+    inFlight--;
+    if (!m) return new Response('{}', { status: 404 });
+    if (refuseFrom != null && k >= refuseFrom) return new Response('{}', { status: 429, headers: { 'retry-after': '60' } });
+    return new Response(JSON.stringify(TK), { status: 200 });
+  };
+  // A build with nothing kept: all forty read, never more than NHL_LOG_LANES asked at once.
+  const cold = ids(8490000);
+  const logs = await W.nhlGameLogs(DB, cold);
+  ok(W.NHL_LOG_LANES === 3 && most > 1 && most <= W.NHL_LOG_LANES && n === 40 && cold.every((id) => logs.get(id) && logs.get(id).length === 27),
+    `forty skaters with nothing kept: all forty read, ${most} asked at once at most`);
+  // Picks' NHL legs through the same door, the NHL refusing from the fifth ask on.
+  const hot = ids(8491000), legs = hot.map((id) => nhlLeg(id, 'pts', 0.5));
+  n = 0; most = 0; refuseFrom = 5;
+  const t1 = await W.nhlTrends(DB, legs);
+  const got1 = hot.filter((id) => t1.has(`nhl:${id}:pts`));
+  ok(n >= 5 && n <= 4 + W.NHL_LOG_LANES && most <= W.NHL_LOG_LANES,
+    `refused on the fifth: ${n} asked in all, none after the refusal but those already out`);
+  ok(got1.length === 4 && got1.every((id, i) => id === hot[i]) && got1.every((id) => t1.get(`nhl:${id}:pts`).g.length === 27),
+    'the four read before it have their season; the other 36 none, never a guess');
+  // The next build, the NHL answering again: only what it still lacks.
+  n = 0; refuseFrom = null;
+  const t2 = await W.nhlTrends(DB, legs);
+  ok(n === 36 && hot.every((id) => t2.has(`nhl:${id}:pts`) && t2.get(`nhl:${id}:pts`).g.length === 27),
+    `the next build asks only the 36 it lacks (${n}), and all forty have their season`);
+  // Refused, a skater whose log was kept earlier keeps it.
+  const keptId = '8492000';
+  await W.saveFeedCache(DB, `nhl_log:${keptId}`, TK.gameLog.map((g) => ({ d: g.gameDate, goals: g.goals, assists: g.assists, points: g.points, shots: g.shots, o: g.opponentAbbrev || null })));
+  const then = NOW;
+  NOW += 7 * 3600e3;   // past its six hours: due a read
+  n = 0; refuseFrom = 1;
+  const t3 = await W.nhlTrends(DB, [nhlLeg(keptId, 'ast', 0.5)]);
+  ok(n === 1 && t3.get(`nhl:${keptId}:ast`) && t3.get(`nhl:${keptId}:ast`).g.length === 27, 'refused, a skater with a log kept earlier keeps it');
+  NOW = then;
+  globalThis.fetch = realFetch;
+  // The NHL tab's board asks through nhlGameLogs too, and nothing else asks the logs one by one.
+  ok(/await legSeasonGames\(out\.legs, async \(ids\) => \{\s*const logs = await nhlGameLogs\(env\.DB,/.test(src)
+    && (src.match(/\bnhlGameLog\(/g) || []).length === 2 && /await nhlTrends\(|nhlTrends\(/.test(src),
+    "the NHL tab's board and Picks' legs both ask through nhlGameLogs; nhlGameLog is called from it alone");
+}
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

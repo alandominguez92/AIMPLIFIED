@@ -14781,9 +14781,10 @@ async function nhlPpBoard(env, url) {
       if (i && i.status) l.inj = i;
     }
     // Each leg's season in its stat (2026-11-30), from the NHL's own game log as Picks' legs read
-    // it: kept six hours a skater, so the card's next reads ask the NHL nothing.
+    // it: kept six hours a skater, so the card's next reads ask the NHL nothing; a few at a time
+    // (nhlGameLogs), as the NHL refuses a burst.
     await legSeasonGames(out.legs, async (ids) => {
-      const logs = new Map(await Promise.all(ids.filter((id) => /^\d+$/.test(id)).map(async (id) => [id, await nhlGameLog(env.DB, id)])));
+      const logs = await nhlGameLogs(env.DB, ids.filter((id) => /^\d+$/.test(id)));
       return (id, market) => (NHL_LOG_STAT[market] ? nhlGamesOf(logs.get(id), market) : null);
     });
   } catch (e) { out.error = String((e && e.message) || e); }
@@ -15190,14 +15191,17 @@ const trendGames = (gs) => gs.map((x) => [x.v, x.o || null, x.d ? String(x.d).sl
 // game, kept six hours a player in feed_cache.
 const NHL_LOG_TTL_MS = 6 * 3600e3;
 const NHL_LOG_STAT = { pts: 'points', ast: 'assists', goals: 'goals', sog: 'shots' };
-async function nhlGameLog(db, id) {
+// gate (nhlGameLogs'): once the NHL has refused one read (429), the rest of the build asks it nothing.
+async function nhlGameLog(db, id, gate) {
   const key = `nhl_log:${id}`;
   const hit = await loadFeedCache(db, key);
   // A log kept before the opponent was (2026-11-30) is read again, not used for six hours more.
   const fresh = hit.present && Array.isArray(hit.data) && (!hit.data.length || 'o' in hit.data[0]);
   if (fresh && hit.ageMs < NHL_LOG_TTL_MS) return hit.data;
+  if (gate && gate.refused) return hit.data;
   try {
     const r = await fetch(`https://api-web.nhle.com/v1/player/${id}/game-log/now`, { headers: { accept: 'application/json' } });
+    if (r.status === 429 && gate) gate.refused = true;
     if (!r.ok) return hit.data;
     const j = await r.json();
     // Newest first, as the NHL sends it; o is the club he played (the NHL's code: LAK, NJD).
@@ -15206,13 +15210,26 @@ async function nhlGameLog(db, id) {
     return games;
   } catch (e) { return hit.data; }
 }
+// Many skaters' logs, by id (2026-12-01). The NHL answers a burst with 429 (Retry-After 60): the
+// first NHL tab build after step 3 shipped asked all 40 legs' logs at once (none kept with the
+// club yet) and 21 came back empty; the same 40 at once from a PC had one refused, each alone
+// reads fine. So NHL_LOG_LANES at a time, and after a refusal none: those skaters keep the log
+// they had, or none, until the next build asks again.
+const NHL_LOG_LANES = 3;
+async function nhlGameLogs(db, ids) {
+  const out = new Map(), todo = ids.slice(), gate = { refused: false };
+  await Promise.all(Array.from({ length: Math.min(NHL_LOG_LANES, todo.length) }, async () => {
+    while (todo.length) { const id = todo.shift(); out.set(id, await nhlGameLog(db, id, gate)); }
+  }));
+  return out;
+}
 // One stat's games from a log, oldest first, as trendOf takes them.
 const nhlGamesOf = (log, market) => (log || []).slice().reverse().map((x) => ({ v: x[NHL_LOG_STAT[market]], o: x.o, d: x.d }));
 async function nhlTrends(db, legs) {
   const want = legs.filter((l) => l.spec && l.spec.sport === 'nhl' && /^\d+$/.test(String(l.spec.playerId || '')) && NHL_LOG_STAT[l.spec.market] && l.spec.pp && l.spec.pp.line != null);
   const out = new Map();
   const ids = [...new Set(want.map((l) => String(l.spec.playerId)))];
-  const logs = new Map(await Promise.all(ids.map(async (id) => [id, await nhlGameLog(db, id)])));
+  const logs = await nhlGameLogs(db, ids);
   for (const l of want) {
     const t = trendOf(nhlGamesOf(logs.get(String(l.spec.playerId)), l.spec.market), l.spec.pp.line, l.spec.side);
     if (t) out.set(l.legId, t);

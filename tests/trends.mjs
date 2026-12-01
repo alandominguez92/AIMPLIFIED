@@ -49,8 +49,8 @@ const wlift = (name) => { let at = src.indexOf(`function ${name}(`); if (at < 0)
 const cst = (name) => { const at = src.indexOf(`const ${name} =`); if (at < 0) throw new Error(`worker.js has no ${name}`); return src.slice(at, src.indexOf(';\n', at) + 1); };
 let W;
 try {
-  W = new Function(['TREND_N', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE', 'trendGames', 'nhlGamesOf', 'NFL_ABBR', 'nflAbbr'].map(cst)
-    .concat(['trendOf', 'ensureFeedCacheSchema', 'loadFeedCache', 'saveFeedCache', 'nhlGameLog', 'nhlTrends', 'normName', 'ptdTrends'].map(wlift)).join('\n')
+  W = new Function(['TREND_N', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NHL_LOG_LANES', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE', 'trendGames', 'nhlGamesOf', 'NFL_ABBR', 'nflAbbr'].map(cst)
+    .concat(['trendOf', 'ensureFeedCacheSchema', 'loadFeedCache', 'saveFeedCache', 'nhlGameLog', 'nhlGameLogs', 'nhlTrends', 'normName', 'ptdTrends'].map(wlift)).join('\n')
     + '\nreturn { nhlTrends, ptdTrends };')();
 } catch (e) { console.log(`  FAIL  the trends lift out of worker.js (${e.message})`); process.exit(1); }
 
