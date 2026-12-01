@@ -14557,6 +14557,14 @@ async function logNhlPp(db, legs, close) {
   if (close) for (const l of legs) stmts.push(db.prepare(
     'UPDATE nhlpp SET close_point=?, close_under=?, close_book_line=?, close_book_under=?, close_at=?, book_unders=COALESCE(?, book_unders) WHERE date=? AND game_id=? AND player=? AND market=?'
   ).bind(l.point, l.model_under, l.book_line, l.book_under, stamp, l.book_unders || null, ptDateOf(Date.parse(l.commence)), l.game_id, l.player, l.market));
+  // A leg first read without this season's row (the 100-row copy, about Nov 16 to Dec 1: see
+  // nhlStatsRows) takes this season's club, games, rate and minutes from the next read that has
+  // it (2026-12-01, the user's call): Picks and the card name his club, and ESPN's injury list is
+  // read on his side (leagueLegInjury). Its first line and chance stay as read, so the record
+  // grades what was listed. A leg read with this season's row is left as it was first read.
+  for (const l of legs) if (l.gp_cur > 0) stmts.push(db.prepare(
+    'UPDATE nhlpp SET team=?, gp_cur=?, proj=?, toi_proj=? WHERE date=? AND game_id=? AND player=? AND market=? AND COALESCE(gp_cur, 0) = 0 AND result IS NULL'
+  ).bind(l.team, l.gp_cur, l.proj, l.toi_proj, ptDateOf(Date.parse(l.commence)), l.game_id, l.player, l.market));
   for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
   return legs.length;
 }

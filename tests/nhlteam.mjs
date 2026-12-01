@@ -15,14 +15,20 @@
 //     the copy kept after says how many skaters it holds
 //   - a page refused (429, the API's answer to a burst) keeps nothing: the copy kept stands, and
 //     the read stops at that page
+//   - a leg logged from the 100-row copy (last season's club, no games this season) takes this
+//     season's club, games, rate and minutes at its next read (the user's yes, Dec 1), its first
+//     line and chance kept as read; a leg read with this season's row is left as it was. So ESPN's
+//     injury list is read on the side he plays for
 //
 // Real data: tests/fixtures/nhl-skaters-pages-20261201.json, the stats API's answers on Dec 1:
 // the old request's 100 for each season, and every page as the worker now asks for them. And
 // tests/fixtures/odds-nhl-pp-50ca2b6f-20261130.json: Vegas at Los Angeles as the odds feed sent
 // it (production's /api/nhl-pp?raw=1), the legs /api/nhl-pp listed from it, and the Flyers at
 // Leafs start from the NHL's score feed. That game's odds payload was not kept, so its event is
-// the recorded one's v4 shape carrying Raddysh's 0.5 points line. Real SQLite, the real worker,
-// its own cron. Run against the worker before this fix, it fails.
+// the recorded one's v4 shape carrying Raddysh's 0.5 points line. ESPN's NHL injury list of Nov 29
+// (tests/fixtures/espn-injuries-nhl-20261129.json) as it came, the Kings on it and Vegas not, with
+// one entry added in the shape of the Kings' own. Real SQLite, the real worker, its own cron. Run
+// against the worker before these fixes, it fails.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -61,10 +67,12 @@ if (VL.phiTor.away !== 'PHI' || VL.phiTor.home !== 'TOR') throw new Error('fixtu
 let REFUSE = null;
 const BURST = '{"type":"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1015/","title":"Error 1015: You are being rate limited","status":429}';
 let LISTED = new Set([PHI_TOR.id]);
+let INJ_LIST = null;                                            // ESPN's NHL list, once a scene sets one
 const statsAsked = [], oddsAsked = [];
 globalThis.fetch = async (u) => {
   const url = String(u);
   const J = (x, h) => new Response(JSON.stringify(x), { status: 200, headers: { 'content-type': 'application/json', ...(h || {}) } });
+  if (url === 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries') return INJ_LIST ? J(INJ_LIST) : new Response('{}', { status: 404 });
   if (url.startsWith('https://api.nhle.com/')) {
     statsAsked.push(url);
     if (url === REFUSE) return new Response(BURST, { status: 429, headers: { 'content-type': 'application/problem+json' } });
@@ -201,6 +209,67 @@ ok(none.length === 9 && placed.length === none.length,
   `the ${none.length} legs production gave no games this season: each has its games now, or is off for under 15 minutes with them (${placed.length})`);
 const added = legs.filter((l) => !VL.production.some((pr) => pr.player === l.player && pr.market === l.market));
 console.log(`  logged now and not then: ${added.map((l) => `${l.player} ${l.market} (${l.team}, ${l.gp_cur} games, ${l.toi_proj} min)`).join('; ') || 'none'}`);
+
+console.log('\n-- Dec 1, Vegas at Los Angeles as production logged it, then the noon re-read --');
+// The legs as the 100-row copy gave them at production's read (10:15 PM Pacific on Nov 30), the
+// day's pages refused as a burst would be; then the re-read inside eight hours of the puck drop,
+// every page answered. The legs above, read whole, are what each should come to.
+const whole = new Map(legs.map((l) => [`${l.player}|${l.market}`, l]));
+sq.prepare('DELETE FROM nhlpp WHERE game_id = ?').run(VL.payload.id);
+sq.prepare("DELETE FROM feed_cache WHERE key = 'nhl_pp_games'").run();
+NOW = RealDate.parse(VL.at);
+put('nhl_sk:20262027', OLD_CUR.data.map(asKept), NOW - 3600e3);
+REFUSE = page('20262027', 0);
+// Zuccarello added to the Kings' list as out: a skater of a club the list names, logged under
+// another club's code, at a game whose other side the list doesn't name.
+const INJ = read('espn-injuries-nhl-20261129.json');
+const kings = INJ.injuries.find((t) => t.displayName === 'Los Angeles Kings');
+const k0 = kings.injuries[0];
+kings.injuries.push({ ...k0, id: '999901', shortComment: 'out', status: 'Out', date: '2026-12-01T05:00Z',
+  athlete: { ...k0.athlete, firstName: 'Mats', lastName: 'Zuccarello', displayName: 'Mats Zuccarello', shortName: 'M. Zuccarello' },
+  details: { ...k0.details, fantasyStatus: { description: 'OUT', abbreviation: 'OUT' } } });
+ok(kings.injuries.length === 3 && !INJ.injuries.some((t) => /Golden Knights/.test(t.displayName)), "ESPN's list names the Kings (Zuccarello added) and not Vegas");
+INJ_LIST = INJ;
+await tick();
+const asLogged = sq.prepare('SELECT * FROM nhlpp WHERE game_id = ?').all(VL.payload.id);
+const keyOf = (l) => `${l.player}|${l.market}`;
+const was = new Map(asLogged.map((l) => [keyOf(l), l]));
+const asProd = VL.production.filter((pr) => { const l = was.get(keyOf(pr));
+  return l && l.team === pr.team && l.gp_cur === pr.gp_cur && l.model_under === pr.model_under && l.proj === pr.proj && l.toi_proj === pr.toi_proj; });
+ok(asLogged.length === 12 && asProd.length === 12, `logged as production had them, club, games, rate, minutes and chance: ${asProd.length} of ${VL.production.length}`);
+let card = await hit('/api/nhl-pp');
+let zc = (card.legs || []).find((l) => l.player === 'Mats Zuccarello');
+ok(zc && zc.team === 'MIN' && !zc.inj, `the card: Zuccarello ${zc && zc.team}, and the Kings' list not read for him (${zc && zc.inj ? zc.inj.status : 'nothing said'})`);
+
+NOW = RealDate.parse('2026-12-01T20:00:00Z');                   // noon Pacific, 7 h 10 before the puck drop
+REFUSE = null;
+await tick();
+c = kept('nhl_sk:20262027');
+const after = sq.prepare('SELECT * FROM nhlpp WHERE game_id = ?').all(VL.payload.id);
+ok(c && c.data && c.data.n === 796 && after.length === 12 && after.every((l) => l.close_at && Date.parse(l.close_at) === NOW),
+  `the re-read: this season read whole (${c && c.data && c.data.n}) and all ${after.filter((l) => l.close_at && Date.parse(l.close_at) === NOW).length} legs read again`);
+for (const l of after) {
+  const b = was.get(keyOf(l));
+  console.log(`  ${l.player.padEnd(18)} ${l.market}  ${b.team} ${String(b.gp_cur).padStart(2)} games, rate ${b.proj}, ${b.toi_proj} min  ->  ${l.team} ${String(l.gp_cur).padStart(2)} games, rate ${l.proj}, ${l.toi_proj} min;`
+    + ` first ${l.point} at ${l.model_under}%, now ${l.close_point} at ${l.close_under}%`);
+}
+const stale = after.filter((l) => !was.get(keyOf(l)).gp_cur);
+const mended = stale.filter((l) => { const x = curById.get(String(l.player_id)), w = whole.get(keyOf(l));
+  return x && w && l.team === club(x) && l.gp_cur === x.gamesPlayed && l.proj === w.proj && l.toi_proj === w.toi_proj; });
+ok(stale.length === 9 && mended.length === 9,
+  `the ${stale.length} legs logged with no games this season: this season's club, games, rate and minutes now (${mended.length}), as a whole read logs them`);
+const kept1st = after.filter((l) => { const b = was.get(keyOf(l)), w = whole.get(keyOf(l));
+  return l.point === b.point && l.model_under === b.model_under && l.captured_at === b.captured_at && l.close_point === w.point && l.close_under === w.model_under; });
+ok(kept1st.length === 12, `every leg's first line and chance kept as read, the re-read's beside them as a whole read has it (${kept1st.length})`);
+const right = after.filter((l) => was.get(keyOf(l)).gp_cur);
+ok(right.length === 3 && right.every((l) => { const b = was.get(keyOf(l)); return l.team === b.team && l.gp_cur === b.gp_cur && l.proj === b.proj && l.toi_proj === b.toi_proj; }),
+  `the ${right.length} read with this season's row first left as first read`);
+card = await hit('/api/nhl-pp');
+zc = (card.legs || []).find((l) => l.player === 'Mats Zuccarello');
+const off = (card.legs || []).filter((l) => l.game_id === VL.payload.id && (() => { const x = curById.get(String(l.player_id)); return !x || l.team !== club(x) || l.gp_cur !== x.gamesPlayed; })());
+ok(zc && zc.team === 'LAK' && zc.gp_cur === 15 && zc.inj && zc.inj.out === true && zc.inj.status === 'Out',
+  `the card: Zuccarello LAK with his 15 games, and the Kings' list read for him: ${zc && zc.inj ? zc.inj.status : 'nothing said'}`);
+ok(!off.length, `every Vegas at Los Angeles leg on the card with this season's club and games (${off.map((l) => `${l.player} ${l.team}`).join(', ') || 'none off'})`);
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);
