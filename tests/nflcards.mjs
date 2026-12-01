@@ -45,10 +45,10 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
-  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
-  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
+  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
 const state = { slip: {}, picks: PK, legView: 'detailed', entrySize: 2, ppLines: {} };
 let F;
 try {
@@ -81,7 +81,9 @@ console.log('        ' + tilesOf(best).join(' | '));
 ok(tilesOf(best).join(' | ') === 'Legs like this: 72% · 39 of 54 | 2-pick Power needs 57.7%: clears by 14.5 (on its record) | Market: PrizePicks 1.5 (sharp books 68%)',
   'its tiles: the record, the break-even, and the market saying the chance is the sharp books\'');
 ok(!/no sharp price/.test(best), 'not "no sharp price at this line": the chance is theirs');
-ok(/Texans @ Browns · check PrizePicks has 1\.5/.test(text(best)) && /under 1\.5 in 3 of last 4/.test(text(best)), "its game with Picks' reminder to check the line, and his last games");
+// His last games as bars with the rate over them since 2026-11-30 (step 3, tests/lastgames.mjs);
+// the Nov 14 recording has his last values only, so the one box is his four games.
+ok(/Texans @ Browns · check PrizePicks has 1\.5/.test(text(best)) && /class="lgm"/.test(best) && /\bL4 75% 3\/4\b/.test(text(best)), "its game with Picks' reminder to check the line, and his last games");
 const list = top.slice(top.indexOf('<div class="pk-grp nfl-ptd">'));
 ok(/<h3 class="pk-gh">PrizePicks: passing TDs Under 1\.5<\/h3>/.test(list) && cards(list).length === 2 && cardOf(list, 'Daniel Jones') && cardOf(list, 'Geno Smith') && !cardOf(list, 'Deshaun Watson'),
   'the other two as leg cards under it, the best not twice');

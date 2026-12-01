@@ -14779,6 +14779,12 @@ async function nhlPpBoard(env, url) {
       const i = leagueLegInjury({ spec: { sport: 'nhl', player: l.player, market: l.market, team: l.team || null }, teams: { home, away } }, rep);
       if (i && i.status) l.inj = i;
     }
+    // Each leg's season in its stat (2026-11-30), from the NHL's own game log as Picks' legs read
+    // it: kept six hours a skater, so the card's next reads ask the NHL nothing.
+    await legSeasonGames(out.legs, async (ids) => {
+      const logs = new Map(await Promise.all(ids.filter((id) => /^\d+$/.test(id)).map(async (id) => [id, await nhlGameLog(env.DB, id)])));
+      return (id, market) => (NHL_LOG_STAT[market] ? nhlGamesOf(logs.get(id), market) : null);
+    });
   } catch (e) { out.error = String((e && e.message) || e); }
   return out;
 }
@@ -15131,30 +15137,53 @@ async function nbaPriors(env) {
 // The last games of each NBA player leg's stat, oldest first, against its line
 // (2026-10-29): the bars under the leg on Picks, "under in 7 of 10". This
 // season's games only, as the projection reads them; a player with none shows
-// none. One round trip, ten rows a player through nba_box_player.
+// none. One round trip, his season's rows through nba_box_player (ten rows a
+// player until 2026-11-30, when the season came for the hit rates).
 const TREND_N = 10;
 async function nbaTrends(db, legs) {
   const want = legs.filter((l) => l.spec && l.spec.sport === 'nba' && l.spec.playerId && nbaPropMarket(l.spec.market) && l.spec.pp && l.spec.pp.line != null);
   const out = new Map();
   if (!want.length) return out;
-  const ids = [...new Set(want.map((l) => String(l.spec.playerId)))];
-  const res = await db.batch(ids.map((id) => db.prepare(`SELECT date, ${NBA_BOX_STATS.join(', ')} FROM nba_box
-    WHERE player_id = ? AND season_type IN (2,3) AND dnp = 0 AND date >= ? ORDER BY date DESC LIMIT ?`).bind(id, NBA_SEASON_FROM, TREND_N)));
-  const byId = new Map(ids.map((id, i) => [id, ((res[i] && res[i].results) || []).slice().reverse()]));
+  const byId = await nbaSeasonGames(db, [...new Set(want.map((l) => String(l.spec.playerId)))]);
   for (const l of want) {
-    const t = trendOf((byId.get(String(l.spec.playerId)) || []).map((b) => nbaStat(b, l.spec.market)), l.spec.pp.line, l.spec.side);
+    const t = trendOf(nbaGamesOf(byId.get(String(l.spec.playerId)), l.spec.market), l.spec.pp.line, l.spec.side);
     if (t) out.set(l.legId, t);
   }
   return out;
 }
-// A leg's games against its line: values oldest first, and how many went the
-// leg's way.
-function trendOf(vals, line, side) {
-  const v = (vals || []).filter((x) => typeof x === 'number');
-  if (!v.length || typeof line !== 'number') return null;
-  const under = side !== 'Over' && side !== 'over';
-  return { vals: v, line, side: under ? 'under' : 'over', hit: v.filter((x) => (under ? x < line : x > line)).length };
+// Each player's games this season, oldest first, with the club he played (2026-11-30, the design
+// review's step 3: the hit rates over his season and against tonight's opponent, and the
+// opponent under each of the last ten bars). nba_box keeps no opponent, so it is the other club
+// in the same box score: its first row through the primary key. A statement a player, fifty to a
+// round trip.
+const TREND_SEASON_MAX = 110;
+async function nbaSeasonGames(db, ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const part = ids.slice(i, i + 50);
+    const res = await db.batch(part.map((id) => db.prepare(`SELECT b.date, ${NBA_BOX_STATS.map((k) => 'b.' + k).join(', ')},
+      (SELECT o.team FROM nba_box o WHERE o.game_id = b.game_id AND o.team <> b.team LIMIT 1) AS opp
+      FROM nba_box b WHERE b.player_id = ? AND b.season_type IN (2,3) AND b.dnp = 0 AND b.date >= ? ORDER BY b.date DESC LIMIT ?`).bind(id, NBA_SEASON_FROM, TREND_SEASON_MAX)));
+    part.forEach((id, j) => out.set(id, ((res[j] && res[j].results) || []).slice().reverse()));
+  }
+  return out;
 }
+// One stat's games from those rows, as trendOf takes them.
+const nbaGamesOf = (rows, market) => (rows || []).map((b) => ({ v: nbaStat(b, market), o: b.opp, d: b.date }));
+// A leg's games against its line: values oldest first, and how many went the
+// leg's way. games are { v, o, d }: the stat, the club he played, the date.
+// vals and hit are the last ten's, as they were; g (2026-11-30) is the season's
+// every game, [stat, club, "MM-DD"], oldest first, for the page's hit rates
+// over 5, 10 and 20 games, the season and tonight's opponent, at whatever line
+// the leg stands on there.
+function trendOf(games, line, side) {
+  const gs = (games || []).filter((x) => x && typeof x.v === 'number');
+  if (!gs.length || typeof line !== 'number') return null;
+  const under = side !== 'Over' && side !== 'over';
+  const v = gs.slice(-TREND_N).map((x) => x.v);
+  return { vals: v, line, side: under ? 'under' : 'over', hit: v.filter((x) => (under ? x < line : x > line)).length, g: trendGames(gs) };
+}
+const trendGames = (gs) => gs.map((x) => [x.v, x.o || null, x.d ? String(x.d).slice(5, 10) : null]);
 // The same for an NHL player leg (2026-10-29), from the NHL's own game log for
 // the season (api-web.nhle.com, free): goals, assists, points and shots each
 // game, kept six hours a player in feed_cache.
@@ -15163,25 +15192,28 @@ const NHL_LOG_STAT = { pts: 'points', ast: 'assists', goals: 'goals', sog: 'shot
 async function nhlGameLog(db, id) {
   const key = `nhl_log:${id}`;
   const hit = await loadFeedCache(db, key);
-  if (hit.present && hit.ageMs < NHL_LOG_TTL_MS) return hit.data;
+  // A log kept before the opponent was (2026-11-30) is read again, not used for six hours more.
+  const fresh = hit.present && Array.isArray(hit.data) && (!hit.data.length || 'o' in hit.data[0]);
+  if (fresh && hit.ageMs < NHL_LOG_TTL_MS) return hit.data;
   try {
     const r = await fetch(`https://api-web.nhle.com/v1/player/${id}/game-log/now`, { headers: { accept: 'application/json' } });
     if (!r.ok) return hit.data;
     const j = await r.json();
-    // Newest first, as the NHL sends it.
-    const games = (j.gameLog || []).map((g) => ({ d: g.gameDate, goals: g.goals, assists: g.assists, points: g.points, shots: g.shots }));
+    // Newest first, as the NHL sends it; o is the club he played (the NHL's code: LAK, NJD).
+    const games = (j.gameLog || []).map((g) => ({ d: g.gameDate, goals: g.goals, assists: g.assists, points: g.points, shots: g.shots, o: g.opponentAbbrev || null }));
     await saveFeedCache(db, key, games);
     return games;
   } catch (e) { return hit.data; }
 }
+// One stat's games from a log, oldest first, as trendOf takes them.
+const nhlGamesOf = (log, market) => (log || []).slice().reverse().map((x) => ({ v: x[NHL_LOG_STAT[market]], o: x.o, d: x.d }));
 async function nhlTrends(db, legs) {
   const want = legs.filter((l) => l.spec && l.spec.sport === 'nhl' && /^\d+$/.test(String(l.spec.playerId || '')) && NHL_LOG_STAT[l.spec.market] && l.spec.pp && l.spec.pp.line != null);
   const out = new Map();
   const ids = [...new Set(want.map((l) => String(l.spec.playerId)))];
   const logs = new Map(await Promise.all(ids.map(async (id) => [id, await nhlGameLog(db, id)])));
   for (const l of want) {
-    const g = logs.get(String(l.spec.playerId)) || [];
-    const t = trendOf(g.slice(0, TREND_N).reverse().map((x) => x[NHL_LOG_STAT[l.spec.market]]), l.spec.pp.line, l.spec.side);
+    const t = trendOf(nhlGamesOf(logs.get(String(l.spec.playerId)), l.spec.market), l.spec.pp.line, l.spec.side);
     if (t) out.set(l.legId, t);
   }
   return out;
@@ -15193,7 +15225,7 @@ async function ptdTrends(db, legs) {
   const want = legs.filter((l) => l.kind === 'nfl_ptd' && l.spec && l.spec.player);
   const out = new Map();
   if (!want.length) return out;
-  const rows = (await db.prepare("SELECT date, game_id, home_score FROM gmpicks WHERE sport = 'nflptd' AND result IN ('win', 'loss', 'push') AND home_score IS NOT NULL").all()).results || [];
+  const rows = (await db.prepare("SELECT date, game_id, home, away, home_score FROM gmpicks WHERE sport = 'nflptd' AND result IN ('win', 'loss', 'push') AND home_score IS NOT NULL").all()).results || [];
   // One a game: before Sep 24 a game was sometimes logged under two dates.
   const games = new Map();
   for (const r of rows) if (!games.has(r.game_id) || r.date > games.get(r.game_id).date) games.set(r.game_id, r);
@@ -15201,10 +15233,14 @@ async function ptdTrends(db, legs) {
   for (const r of [...games.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
     const k = nflBaseName(String(r.game_id).split('|')[1] || '');
     if (!byQb.has(k)) byQb.set(k, []);
-    byQb.get(k).push(r.home_score);
+    byQb.get(k).push(r);
   }
+  // The club he played each game (2026-11-30): the other one of the two, by his team now. A
+  // game for another club, or with his team not known, has none.
   for (const l of want) {
-    const t = trendOf((byQb.get(nflBaseName(l.spec.player)) || []).slice(-TREND_N), (l.spec.pp && l.spec.pp.line) || NFL_PASS_TD_LINE, 'under');
+    const team = l.spec.team || null;
+    const opp = (r) => { const h = nflAbbr(r.home), a = nflAbbr(r.away); return !team ? null : h === team ? a : a === team ? h : null; };
+    const t = trendOf((byQb.get(nflBaseName(l.spec.player)) || []).map((r) => ({ v: r.home_score, o: opp(r), d: r.date })), (l.spec.pp && l.spec.pp.line) || NFL_PASS_TD_LINE, 'under');
     if (t) out.set(l.legId, t);
   }
   return out;
@@ -17065,8 +17101,25 @@ async function nbaPpBoard(env) {
     out.ingest = { games: Number((ig && ig.n) || 0), read: Number((ig && ig.d) || 0), lastDay: (ig && ig.last) || null };
     // A list it cannot read costs the section, never the board.
     out.hot = await nbaHotBoard(env.DB, out.legs, injDays, now).catch(() => null);
+    // Each leg's season in its stat, with the club he played (2026-11-30, the design review's
+    // step 3), as Picks' legs carry it in their trend: the tab's cards draw their hit rates and
+    // bars from it. Games it cannot read cost the rates, never the board.
+    await legSeasonGames(out.legs, async (ids) => { const m = await nbaSeasonGames(env.DB, ids); return (id, market) => (nbaPropMarket(market) ? nbaGamesOf(m.get(id), market) : null); });
   } catch (e) { out.error = String((e && e.message) || e); }
   return out;
+}
+// A tab feed's legs, each given g (2026-11-30): its stat's games this season, oldest first, as
+// trendOf writes them. read(ids) reads every player's games and answers (id, market) with that
+// stat's. A read that fails leaves the legs as they were.
+async function legSeasonGames(legs, read) {
+  const ids = [...new Set((legs || []).map((l) => String(l.player_id || '')).filter(Boolean))];
+  if (!ids.length) return;
+  let of;
+  try { of = await read(ids); } catch (e) { return; }
+  for (const l of legs) {
+    const gs = (of(String(l.player_id || ''), l.market) || []).filter((x) => x && typeof x.v === 'number');
+    if (gs.length) l.g = trendGames(gs);
+  }
 }
 // How the unders landed by the sharp books' chance at the first line
 // (2026-10-25), against the break-evens: 54.2% (5-6 flex) and 57.7% (2-pick

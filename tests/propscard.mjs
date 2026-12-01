@@ -53,7 +53,7 @@ const state = { slip: {}, props: { nba: D } };
 const persisted = [];
 const persistSlip = () => persisted.push(1);
 const renderSlip = () => {};
-const CARD = ['LEG_OFFERS', 'offerLeg', 'pct0', 'r1', 'miniBar', 'projLineHtml', 'trendBarsHtml', 'soccerKick', 'shortDay', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'nbaCardInjTag', 'injOut', 'outLast',
+const CARD = ['LEG_OFFERS', 'offerLeg', 'pct0', 'r1', 'miniBar', 'projLineHtml', 'trendBarsHtml', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'soccerKick', 'shortDay', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'nbaCardInjTag', 'injOut', 'outLast',
   'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'legOppText', 'propStartTag', 'PROP_STATS', 'PROP_NOTE', 'propNick', 'propCodes', 'PROP_STRONG', 'PROP_TOP_N', 'propKey', 'propData', 'propVals', 'propView', 'propLeg', 'propFind', 'propSlipSync',
   'propSaveHtml', 'PROP_AGAINST', 'propAgainstTag', 'PROP_MIN_MOVE', 'propMinTag', 'legMinutes', 'toiText', 'minutesTagHtml', 'propLateTag', 'PROP_PARTS', 'propFairAt', 'propDisagreeTag', 'propRow', 'spBarHtml', 'ptDayOf', 'PROP_GAME_HOURS', 'propDay', 'propDayName', 'propDayTitle', 'propDayWait', 'propKick', 'propsCardHtml'];
 let C;
@@ -168,7 +168,9 @@ h = rowFor(card(), 'Anthony Black');
 ok(/data-prl="[^"]+"/.test(h) && /data-action="pr-line"[^>]*data-d="-0\.5"/.test(h) && /data-d="0\.5"/.test(h), 'the stepper and the box, in half points');
 ok(/data-action="pr-side"[^>]*data-side="Under"/.test(h) && /pr-side on"[^>]*data-side="Over"/.test(h), 'both sides, the one taken lit');
 ok(/Read Thu /.test(text(h)) && !/data-action="pr-save"/.test(h), 'PrizePicks\' number as read needs no saving: it says when it was read');
-ok(/pk-trend/.test(h) && /over 15\.5 in 3 of last 4/.test(text(h)), 'his last games, against the line');
+// As bars with the rate over them since 2026-11-30 (step 3, tests/lastgames.mjs): four games, one box, plain.
+ok(/class="lgm"/.test(h) && /<span class="lgm-w thin"[^>]*><span class="lgm-wk">L4<\/span><b class="lgm-wr">75%<\/b><span class="lgm-wn">3\/4<\/span>/.test(h)
+  && /PrizePicks 15\.5/.test(text(h)) && !/pk-trend/.test(h), 'his last games, against the line: over in 3 of 4');
 state.prOpen = {};
 
 console.log('\n-- the record --');
@@ -392,8 +394,11 @@ const css = fs.readFileSync(path.join(HERE, '..', 'style.css'), 'utf8');
 ok(/\.sp-chips \{ display:flex; flex-wrap:wrap;/.test(css) && !/\.sp-chips \{[^}]*overflow-x:auto/.test(css), 'they wrap into rows: no row scrolling sideways, every stat in sight on a phone');
 state.props = { nba: D };
 state.prOpen = { [k]: true };
+// The squares, set to them (step 3's setting): as they were.
+state.trendLook = 'squares';
 ok(/<span class="tb-head dots"><span class="dots-in"><span><b class="[uo]">over 15\.5 in 3 of last 4<\/b><\/span> <span><span class="dot">·<\/span> avg [\d.]+<\/span>/.test(rowFor(card(), 'Anthony Black')),
-  'his last games: the average its own bit, its dot never starting a line');
+  'his last games as squares: the average its own bit, its dot never starting a line');
+delete state.trendLook;
 state.prOpen = {}; state.prStat = {};
 
 console.log('\n-- the strongest above the games, each game a bar to tap (2026-11-06) --');

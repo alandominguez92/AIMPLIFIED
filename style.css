@@ -2914,6 +2914,57 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
   border:1px solid var(--border); font-style:normal; font-family:var(--mono); font-size:12px; color:var(--textDim); }
 .tb-boxes i.h { border-color:var(--positive); background:color-mix(in srgb, var(--positive) 14%, transparent); color:var(--positive); font-weight:600; }
 .tb-cap { display:block; margin-top:3px; font-family:var(--sans); font-size:var(--fsXs); color:var(--textFaint); }
+/* A leg's last games (2026-11-30, the design review's step 3): his hit rates over the last 5, 10
+   and 20, the season and tonight's opponent, each against the entry's break-even a leg (as the
+   big % is colored); then his last ten as bars with the line dashed across, each game's number
+   and team under its bar, tonight's slot at the end. lgm-: tr- is the track record's. The rows
+   share one column width (28px, less where the card is narrower), so the line spans the bars. */
+.lgm { display:block; max-width:340px; margin-top:10px; }
+.hero-leg .lgm { grid-column:1 / -1; }
+.lgm-win { display:flex; gap:5px; margin-bottom:8px; }
+/* A fifth of the row at most, so a card with two rates lines them up under another's five. */
+.lgm-w { flex:1 1 0; min-width:0; max-width:calc((100% - 20px) / 5); display:flex; flex-direction:column; align-items:center; padding:4px 2px; border-radius:8px; border:1px solid transparent;
+  font-family:var(--sans); font-variant-numeric:tabular-nums; line-height:1.25; text-align:center; }
+.lgm-wk { font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--textFaint); white-space:nowrap; }
+.lgm-wr { font-size:15px; font-weight:600; color:var(--text); }
+.lgm-wn { font-family:var(--mono); font-size:12px; color:var(--textDim); white-space:nowrap; }
+.lgm-w.up { background:color-mix(in srgb, var(--positive) 14%, transparent); }
+.lgm-w.up .lgm-wr { color:var(--positive); }
+.lgm-w.down { background:color-mix(in srgb, var(--danger) 14%, transparent); }
+.lgm-w.down .lgm-wr { color:var(--danger); }
+.lgm-w.even { border-color:var(--border); }
+.lgm-w.thin { border:1px dashed var(--border); }
+.lgm-w.thin .lgm-wr { color:var(--textDim); }
+.lgm-cap { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; margin-bottom:6px;
+  font-family:var(--sans); font-size:13px; color:var(--textDim); font-variant-numeric:tabular-nums; }
+.lgm-key { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.lgm-key i { display:inline-block; width:18px; border-top:2px dashed var(--accent); }
+/* Its width is the card's, capped at 28px a column: a set width would hold the card open at 320. */
+.lgm-bars { --lgm-n:10; display:block; width:100%; max-width:calc(var(--lgm-n, 10) * 32px - 4px); }
+.lgm-plot, .lgm-vals, .lgm-opps { display:flex; gap:4px; }
+.lgm-c { flex:1 1 0; min-width:0; text-align:center; }
+.lgm-plot { --lgm-line:0%; position:relative; height:48px; align-items:flex-end; border-bottom:1px solid var(--border); }
+.lgm-plot::after { content:''; position:absolute; left:0; right:0; bottom:var(--lgm-line); border-top:2px dashed var(--accent); pointer-events:none; }
+.lgm-plot .lgm-c { height:100%; display:flex; align-items:flex-end; }
+.lgm-bar { display:block; width:100%; min-height:2px; border-radius:3px 3px 0 0; }
+.lgm-bar.h { background:var(--positive); }
+.lgm-bar.m { background:var(--danger); }
+.lgm-slot { display:block; width:100%; height:100%; border:1.5px dashed var(--accent); border-bottom:0; border-radius:4px 4px 0 0; }
+.lgm-vals { margin-top:3px; font-family:var(--mono); font-size:12px; font-weight:600; line-height:1.3; }
+.lgm-vals .h { color:var(--positive); }
+.lgm-vals .m { color:var(--danger); }
+.lgm-opps { font-family:var(--mono); font-size:12px; line-height:1.3; color:var(--textFaint); }
+.lgm-opps .lgm-tn { color:var(--accent); font-weight:600; }
+/* At 320 eleven columns come to 20px: a three-letter code needs 22 at 12px. The .hot-boxes fit. */
+@media (max-width:350px) {
+  .lgm-plot, .lgm-vals, .lgm-opps { gap:2px; }
+  .lgm-vals, .lgm-opps { letter-spacing:-.04em; }
+}
+/* Bars or squares, with the entry size (Today's legs), behind the "?" on a phone. */
+.pk-tlook .pk-view { gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; width:max-content; }
+.pk-tlook .pk-vw { border:0; border-radius:0; padding:0 14px; }
+.pk-tlook .pk-vw + .pk-vw { border-left:1px solid var(--border); }
+.pk-tlook .pk-vw:focus-visible { outline-offset:-2px; }
 .pk-spark svg { display:block; width:100%; height:30px; margin-bottom:2px; }
 .pk-spark path { fill:none; stroke-width:1.75; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
 .pk-spark .sp-px { stroke:var(--accentFill); }
@@ -3374,6 +3425,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .pk-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
 .pk-tool { flex:1 1 160px; min-width:0; }
 .pk-tool.pk-size { flex:2 1 300px; }
+.pk-tool.pk-tlook { flex:0 0 auto; }
 .pk-tl { display:block; margin-bottom:4px; font-size:12px; line-height:1.4; color:var(--textDim); }
 .pk-seg { display:flex; gap:6px; }
 .pk-sz { flex:1; min-height:44px; padding:0 6px; border-radius:8px; border:1px solid var(--border); background:transparent;

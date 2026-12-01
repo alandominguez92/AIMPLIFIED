@@ -87,7 +87,8 @@ ok(/case 'leg-sport': state\.legSport = target\.dataset\.sport \|\| 'all'; rende
 console.log('\n-- 2. the sort beside them, then the entry size --');
 ok(/`<label class="pk-srt"><span class="pk-tl">Sort<\/span><select id="pkSort" class="pk-sel" data-action="leg-sort">\$\{opt\('chance', 'Chance', sortKey\)\}\$\{opt\('record', 'Legs like this', sortKey\)\}\$\{opt\('time', 'Start time', sortKey\)\}<\/select><\/label>`/.test(rp),
   '"Sort" beside its list, the three orders as before');
-ok(/\+ legSizeToolHtml\('pkSizeLbl'\) \+ '<\/div>'/.test(rp) && /return `<div class="pk-tools">\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}<\/div>`/.test(src),
+// Since 2026-11-30 (step 3) the "Last games as" setting sits beside it (tests/lastgames.mjs).
+ok(/\+ legSizeToolHtml\('pkSizeLbl'\) \+ trendLookHtml\('pkLookLbl'\) \+ '<\/div>'/.test(rp) && /return `<div class="pk-tools">\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}\$\{trendLookHtml\(`\$\{sport\}LookLbl`\)\}<\/div>`/.test(src),
   'Picks and the tabs draw the size from one helper');
 const size = make(['legSizeToolHtml'], ['state', 'PP_BREAK_EVEN', 'esc'], 'legSizeToolHtml');
 const s6 = size ? size({ entrySize: 6 }, PBE, esc)('pkSizeLbl') : '';
@@ -110,7 +111,7 @@ ok(/const todayCard = `<section class="nba-pp pk-card pk-today\$\{state\.legHelp
   'Picks: the heading, Simple / Detailed and the "?" in one header, the state kept across redraws');
 ok(/'<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry\. The call is yours\.<\/p>'/.test(rp)
   && /'<p class="pk-tnote pk-hlp">Entry size sets each leg/.test(rp), 'Picks folds its line, the slip hint with it, and the size note');
-const tab = make(['pickLegView', 'legSizeToolHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabLegViewHtml', 'tabTodayHtml'], ['state', 'PP_BREAK_EVEN', 'esc', 'window'], 'tabTodayHtml');
+const tab = make(['pickLegView', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabLegViewHtml', 'tabTodayHtml'], ['state', 'PP_BREAK_EVEN', 'esc', 'window'], 'tabTodayHtml');
 const phoneWin = { matchMedia: () => ({ matches: true }) };
 const sub = 'The NHL props and moneylines that clear the bar, for your PrizePicks entry. The call is yours.';
 const T = tab ? tab({ slip: {} }, PBE, esc, phoneWin)('nhl', sub, '<ol class="tc-legs"></ol>') : '';

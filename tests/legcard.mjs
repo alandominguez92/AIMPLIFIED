@@ -52,7 +52,7 @@ const lrAt = rp.indexOf('const legRow = (x, compact, foot, best) =>');
 const legRowSrc = lrAt < 0 ? null : closeFrom(rp, lrAt, true);
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
-  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -62,7 +62,7 @@ let F;
 try {
   if (!legRowSrc) throw new Error('renderPicks has no legRow(x, compact, foot, best)');
   F = new Function('state', 'esc', names.filter((n) => src.includes(`function ${n}(`) || src.includes(`const ${n} =`)).map(lift).join('\n')
-    + `\n${legRowSrc}\nreturn { legRow, pickLeg, offerLeg, pct0, mlChanceLineHtml, trendBarsHtml, PICK_SAME, pickGameKey, pickShortName, PICK_TOP };`)(state, esc);
+    + `\n${legRowSrc}\nreturn { legRow, pickLeg, offerLeg, pct0, mlChanceLineHtml, trendBarsHtml, legTrendHtml, PICK_SAME, pickGameKey, pickShortName, PICK_TOP };`)(state, esc);
 } catch (e) { console.log(`  FAIL  the card lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
 const all = [...D.legs, ...D.ppPool, ...D.mlPool];
@@ -138,7 +138,8 @@ ok(!!tile(J, /^2-pick Power needs 57\.7%$/).key, 'with none picked yet, the 2-pi
 
 console.log('\n-- 5. what opens under the tiles --');
 const more = (h) => (/<div class="lc-more">([\s\S]*?)<\/div>(?=<div class="pp-step|<\/li>|$)/.exec(h) || [])[1] || '';
-ok(/pp-projbar/.test(J) && J.includes(F.trendBarsHtml(jabari.trend)), 'a full card keeps the projection bar and the last ten games');
+// His last games as bars with the hit rates over them since 2026-11-30 (step 3, tests/lastgames.mjs).
+ok(/pp-projbar/.test(J) && /class="lgm"/.test(J) && J.includes(F.legTrendHtml(jabari)), 'a full card keeps the projection bar and the last ten games');
 ok(/class="sp-line pp-line"/.test(Q) && /data-action="pp-line"/.test(Q) && !/sp-line pp-line/.test(J), 'the rebounds leg keeps its line stepper ("PP shows − 6 +"); the blocks leg has none');
 const NC = F.legRow(nuggets, true), JC = F.legRow(jabari, true);
 // compact is the Simple view since step 4: the top row alone.

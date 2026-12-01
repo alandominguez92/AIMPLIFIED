@@ -304,6 +304,12 @@
     const v = localStorage.getItem('aimplified_leg_view');
     if (v === 'simple' || v === 'detailed') state.legView = v;
   } catch (e) {}
+  // A leg's last games as bars with their hit rates (2026-11-30, the design review's step 3), or
+  // the squares from before: the reader's choice, kept. Unset reads as bars.
+  try {
+    const v = localStorage.getItem('aimplified_trend_look');
+    if (v === 'bars' || v === 'squares') state.trendLook = v;
+  } catch (e) {}
   // "Picks of the day" minimized or not (2026-11-16, the owner's ask), kept between visits.
   try { state.podMin = localStorage.getItem('aimplified_pod_min') === '1'; } catch (e) {}
   // The bankroll the Picks tab's stakes are read against (2026-10-28), and
@@ -5045,6 +5051,17 @@
         if (state.sport === 'soccer') renderSoccer();
         break;
       }
+      // Bars or squares for a leg's last games (step 3), redrawn as Simple / Detailed is.
+      case 'trend-look': {
+        state.trendLook = target.dataset.look === 'squares' ? 'squares' : 'bars';
+        try { localStorage.setItem('aimplified_trend_look', state.trendLook); } catch (err) { /* private mode */ }
+        renderPicks();
+        if (state.sport === 'nhl') renderNhl();
+        if (state.sport === 'nba') renderNba();
+        if (state.sport === 'nfl') renderNfl();
+        if (state.sport === 'soccer') renderSoccer();
+        break;
+      }
       // Today's legs shown for one sport (a button each since 2026-11-30, step 5; a list before).
       // The slip keeps its legs.
       case 'leg-sport': state.legSport = target.dataset.sport || 'all'; renderPicks(); break;
@@ -6086,7 +6103,7 @@
     if (gn) notes.push(gn.text);
     const mv = pickMoved(x);
     if (mv) notes.push(mv.text);
-    const tt = trendTag(x.trend);
+    const tt = trendTag(trendAtLeg(x));
     if (tt) notes.push(tt.text);
     const ra = x.lineSet ? null : readAgeTag(x);
     if (ra) notes.push(ra.text);
@@ -6111,7 +6128,7 @@
       + (injLines ? `<span class="hl-inj" title="${esc(it.title)}">${injLines.map(heroInjLine).join('')}</span>` : '')
       // A player leg's projection against its line, as the MLB board draws it;
       // a team's chance against its price.
-      + `${pickBarHtml(x, s)}${trendBarsHtml(x.trend)}${priceSparkHtml(x.hist)}</div>`
+      + `${pickBarHtml(x, s)}${legTrendHtml(x)}${priceSparkHtml(x.hist)}</div>`
       + `<div class="hl-rec">${r.n ? `Legs like this: <b>${r.hit} of ${r.n}</b> landed (${pct0(r.hitRate)})${recSinceText(r)}${r.proven ? '' : ' · <span class="pk-new">new</span>'}` : 'Legs like this: none graded yet'}</div>`
       // No sportsbook line or button on a moneyline (the owner, 2026-11-01):
       // DraftKings and FanDuel won't take moneyline-only picks.
@@ -6347,7 +6364,9 @@
     const on = !!state.slip[offerLeg(lg)];
     const star = out && !on ? '<span class="lc-star lc-star-off" aria-hidden="true"></span>'
       : `<button type="button" class="lc-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.title)} ${on ? 'from' : 'to'} your slip">${on ? '★' : '☆'}</button>`;
-    const trendShown = !compact && !!trendBarsHtml(x.trend);
+    // His last games (step 3, 2026-11-30): the rates and bars at the leg's line, or the squares.
+    const trendBlock = compact ? '' : legTrendHtml(x);
+    const trendShown = !!trendBlock;
     const tags = [];
     if (x.kind === 'mlb_pp') tags.push(x.lineup === 'in' ? '<span class="tc-gap">lineup in</span>' : '<span class="tc-wait">lineup not posted</span>');
     if (typeof x.vsBook === 'number' && x.vsBook !== 0) tags.push(`<span class="tc-gap${x.vsBook < 0 ? ' lower' : ''}">PP ${x.vsBook > 0 ? '+' : '−'}${esc(String(Math.abs(x.vsBook)))} vs book</span>`);
@@ -6355,7 +6374,7 @@
     // Pick6"; they play PrizePicks and DraftKings). The NBA read still logs both lines.
     // The sharp books' chance and the model's (2026-10-25, 2026-10-27) are a tile now.
     // His run against the line is a tag only where his last games aren't drawn below.
-    const tt = trendShown ? null : trendTag(x.trend);
+    const tt = trendShown ? null : trendTag(trendAtLeg(x));
     if (tt) tags.push(`<span class="${tt.good ? 'tc-gap' : 'tc-wait'}" title="His last games against this line. A run is context: the chance shown is the price's">${esc(tt.text)}</span>`);
     // His minutes beside his run (2026-11-17): the NBA's and the NHL's, for players only.
     const mins = team || !x.spec ? null : legMinutes(x.spec.sport || x.sport, x.spec.playerId);
@@ -6446,7 +6465,7 @@
     const more = compact ? '' : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
-      trendBarsHtml(x.trend),
+      trendBlock,
       !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
         : !team && x.noDk ? '<div class="lc-line">Not offered at DraftKings</div>' : '',
       priceSparkHtml(x.hist),
@@ -6662,7 +6681,7 @@
     const tools = '<div class="pk-tools">'
       + (nAll ? `<div class="pk-chips" role="group" aria-label="Show one sport">${chip('all', 'All')}${sports.map((s) => chip(s, PICK_SPORT[s] || s)).join('')}</div>`
         + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
-      + legSizeToolHtml('pkSizeLbl') + '</div>'
+      + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>'
       + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
     const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool">${xs.map(itemHtml).join('')}</ol>` : '');
     const todayCard = `<section class="nba-pp pk-card pk-today${state.legHelp ? ' help-open' : ''}" aria-labelledby="pkTodayH">`
@@ -7332,7 +7351,8 @@
     const gap = main == null ? null : r1(line - main);
     const c = x.proj > 0 && x.disp > 0 ? ppChanceAt(line, x.proj, x.disp) : null;
     const off = !(gap > 0);
-    return { ...x, title: x.title.replace(/ Under [\d.]+ /, ` Under ${line} `), vsBook: gap, sharp: null, trend: null, modelP: c ? r1(c.under) : null,
+    // His last games stay, read at the line set (trendAtLeg, step 3).
+    return { ...x, title: x.title.replace(/ Under [\d.]+ /, ` Under ${line} `), vsBook: gap, sharp: null, modelP: c ? r1(c.under) : null,
       ...(off && c ? { p: r1(c.under) } : {}),
       spec: { ...x.spec, pp: { ...x.spec.pp, line } },
       lineSet: { read, main, off, under: c ? c.under : null, over: c ? c.over : null, tie: c ? c.tie : 0 } };
@@ -7545,6 +7565,135 @@
       + `<span class="tb-boxes" role="img" aria-label="${esc(`Last ${t.vals.length} games, oldest first: ${t.vals.join(', ')}; line ${t.line}`)}">${boxes}</span>`
       + `<span class="tb-cap">oldest → latest</span></span>`;
   }
+  // A leg's last games drawn as bars, with a row of hit rates over them (2026-11-30, the design
+  // review's step 3): the last 5, 10 and 20, the season and tonight's opponent, each against the
+  // break-even a leg at the entry size picked. The worker sends the season's games (t.g, oldest
+  // first, [value, opponent, 'MM-DD']); a trend without them (the props cards' last ten) has its
+  // values only. The boxes above stay as a setting (state.trendLook, "Squares").
+  function trendGamesOf(t) {
+    if (!t) return [];
+    if (Array.isArray(t.g) && t.g.length) return t.g.filter((e) => Array.isArray(e) && typeof e[0] === 'number').map((e) => ({ v: e[0], o: e[1] || null, d: e[2] || null }));
+    return Array.isArray(t.vals) ? t.vals.filter((v) => typeof v === 'number').map((v) => ({ v, o: null, d: null })) : [];
+  }
+  // The season's games as a trend at a line (the tab feeds' x.g): its last ten and their hits, as
+  // the worker's trendOf makes it.
+  function trendFromGames(g, line, side) {
+    const t = { g, line, side: side === 'over' ? 'over' : 'under' };
+    const vals = trendGamesOf(t).slice(-10).map((e) => e.v);
+    if (!vals.length || typeof line !== 'number') return null;
+    return { vals, line, side: t.side, hit: vals.filter((v) => (t.side === 'under' ? v < line : v > line)).length, g };
+  }
+  // A leg's trend at the line and side it shows: a line set on it moves the hits with it, so the
+  // chart and the rates read against the number the card says.
+  function trendAtLeg(x) {
+    const t = x && x.trend;
+    if (!t || !Array.isArray(t.vals) || typeof t.line !== 'number') return t || null;
+    const pp = x.spec && x.spec.pp;
+    const line = pp && typeof pp.line === 'number' ? pp.line : t.line;
+    const sd = x.spec && String(x.spec.side || '').toLowerCase();
+    const side = sd === 'over' || sd === 'under' ? sd : t.side;
+    if (line === t.line && side === t.side) return t;
+    return { ...t, line, side, hit: t.vals.filter((v) => (side === 'under' ? v < line : v > line)).length };
+  }
+  // The windows the row shows: L5, L10 and L20 where he has more games than that, the season, and
+  // tonight's opponent where he has met them. With his last values only: L5 and the lot. A
+  // quarterback's games are the passing-TD log's, only the weeks his line was read (Daniel Jones:
+  // 6 of Weeks 3-12), so his box says Logged, never Season.
+  function trendWindows(t, opp, logged) {
+    const gs = trendGamesOf(t);
+    if (!gs.length || typeof t.line !== 'number') return [];
+    const under = t.side !== 'over';
+    const won = (e) => (under ? e.v < t.line : e.v > t.line);
+    const win = (k, xs, title) => { const hit = xs.filter(won).length; return { k, n: xs.length, hit, rate: Math.round(hit / xs.length * 1000) / 10, title }; };
+    const n = gs.length, season = Array.isArray(t.g) && t.g.length > 0;
+    const out = [];
+    for (const w of [5, 10, 20]) if (n > w && (season || w === 5)) out.push(win(`L${w}`, gs.slice(-w), `Last ${w} games`));
+    const games = (k) => `${k} game${k === 1 ? '' : 's'}`;
+    out.push(!season ? win(`L${n}`, gs, `Last ${games(n)}`)
+      : logged ? win('Logged', gs, `His ${games(n)} in the log, the weeks his line was read`) : win('Season', gs, `This season, ${games(n)}`));
+    const vs = opp && season ? gs.filter((e) => e.o === opp) : [];
+    if (vs.length) out.push(win(`v ${opp}`, vs, `Against ${opp} ${logged ? 'in the log' : 'this season'}, ${games(vs.length)}`));
+    return out;
+  }
+  // A rate against the entry's break-even a leg, as the big % is colored (step 1): more than a
+  // point over, within a point, more than a point short, the margin to a tenth as there (58.7
+  // at a 57.7 bar is a point, not 1.0000000000000071). Plain on fewer than five games: four of
+  // five is a coin's worth.
+  function trendRateCls(rate, n) {
+    if (n < 5) return 'thin';
+    const d = Math.round((rate - (PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2])[1]) * 10) / 10;
+    return d > 1 ? 'up' : d < -1 ? 'down' : 'even';
+  }
+  // The bars: his last ten, oldest first, teal where the game went the pick's way and coral where
+  // it didn't, the line dashed across them, each game's number under its bar and the team he played
+  // under that. Tonight's game is the dashed slot at the end. The scale tops out at the higher of
+  // his best game and half again the line, so a 0.5 line sits low and a 0 is a stub.
+  function trendChartHtml(t, opp) {
+    const gs = trendGamesOf(t).slice(-10);
+    if (!gs.length || typeof t.line !== 'number') return '';
+    const under = t.side !== 'over';
+    const top = Math.max(1, t.line * 1.6, ...gs.map((e) => e.v));
+    const linePct = Math.round(t.line / top * 1000) / 10;
+    const day = (d) => { const m = /^(\d\d)-(\d\d)$/.exec(d || ''); return m ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[1]) - 1]} ${Number(m[2])}` : ''; };
+    const anyOpp = gs.some((e) => e.o);
+    const won = gs.map((e) => (under ? e.v < t.line : e.v > t.line));
+    // Three rows of one width a column -- the bars, their numbers, the teams -- so the line spans
+    // the bars and no more. Tonight's slot ends each row, where the teams he played are known and
+    // so is tonight's.
+    const next = anyOpp && !!opp;
+    const plot = gs.map((e, i) => {
+      const tip = [day(e.d), e.o ? `v ${e.o}` : ''].filter(Boolean).join(' ');
+      return `<span class="lgm-c"${tip ? ` title="${esc(`${tip}: ${e.v}`)}"` : ''}><span class="lgm-bar ${won[i] ? 'h' : 'm'}" style="height:${Math.round(e.v / top * 1000) / 10}%"></span></span>`;
+    }).join('') + (next ? `<span class="lgm-c lgm-next" title="${esc(`Tonight v ${opp}`)}"><span class="lgm-slot"></span></span>` : '');
+    const vals = gs.map((e, i) => `<span class="lgm-c ${won[i] ? 'h' : 'm'}">${esc(String(e.v))}</span>`).join('') + (next ? '<span class="lgm-c"></span>' : '');
+    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${esc(String(e.o || '').slice(0, 3))}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${esc(String(opp).slice(0, 3))}</span>` : '');
+    const said = gs.map((e) => `${e.v}${e.o ? ` v ${e.o}` : ''}`).join(', ');
+    return `<span class="lgm-bars" role="img" style="--lgm-n:${gs.length + (next ? 1 : 0)}" aria-label="${esc(`Last ${gs.length} games, oldest first: ${said}; line ${t.line}${next ? `; tonight v ${opp}` : ''}`)}">`
+      + `<span class="lgm-plot" style="--lgm-line:${linePct}%">${plot}</span><span class="lgm-vals" aria-hidden="true">${vals}</span>`
+      + (opps ? `<span class="lgm-opps" aria-hidden="true">${opps}</span>` : '') + '</span>';
+  }
+  // The whole block: the rates, a caption with his average and the line's key, then the bars; or,
+  // set to Squares, the boxes as they were.
+  function trendHtml(t, o = {}) {
+    if (!t || !Array.isArray(t.vals) || !t.vals.length || typeof t.line !== 'number') return '';
+    if (state.trendLook === 'squares') return trendBarsHtml(t);
+    const ws = trendWindows(t, o.opp, o.logged);
+    const gs = trendGamesOf(t).slice(-10);
+    const avg = Math.round(gs.reduce((a, e) => a + e.v, 0) / gs.length * 10) / 10;
+    const under = t.side !== 'over';
+    const row = `<span class="lgm-win" role="list" aria-label="${esc(`How often he went ${under ? 'under' : 'over'} ${t.line}`)}">${ws.map((w) => `<span class="lgm-w ${trendRateCls(w.rate, w.n)}" role="listitem" title="${esc(`${w.title}: ${under ? 'under' : 'over'} ${t.line} in ${w.hit}`)}"><span class="lgm-wk">${esc(w.k)}</span><b class="lgm-wr">${Math.round(w.rate)}%</b><span class="lgm-wn">${w.hit}/${w.n}</span></span>`).join('')}</span>`;
+    // Without the teams he played there's no slot for tonight to show which end is latest: it says so.
+    const order = gs.some((e) => e.o) ? '' : ', oldest first';
+    const cap = `<span class="lgm-cap"><span>${esc(o.stat || (under ? 'Under' : 'Over'))}, last ${gs.length}${o.logged ? ' logged' : ''}${order} <span class="dot">·</span> avg ${esc(String(avg))}</span>`
+      + `<span class="lgm-key"><i aria-hidden="true"></i>${esc(o.lineWord || 'PrizePicks')} ${esc(String(t.line))}</span></span>`;
+    return `<span class="lgm">${row}${cap}${trendChartHtml(t, o.opp)}</span>`;
+  }
+  // Tonight's opponent of a player leg, by the code its season's games carry: the NBA's and the
+  // NHL's from his team against the game's nicknames, the NFL's from the game's own codes.
+  function legOppCode(x) {
+    const s = (x && x.spec) || {};
+    const sport = s.sport || (x && x.sport);
+    const team = s.team || (x && x.team);
+    if (!team) return null;
+    if (sport === 'nfl') {
+      const m = /^([A-Z]{2,4}) @ ([A-Z]{2,4})\|/.exec(String(s.gamePk || ''));
+      return m ? (m[1] === team ? m[2] : m[2] === team ? m[1] : null) : null;
+    }
+    const codes = sport === 'nhl' ? NHL_CODE_NICK : sport === 'nba' ? NBA_CODE_NICK : null;
+    if (!codes || !codes[team]) return null;
+    const [away, home] = String((x && (x.game || x.sub)) || '').split(' · ')[0].split(' @ ').map((n) => String(n || '').trim().split(/\s+/).pop());
+    const other = codes[team] === home ? away : codes[team] === away ? home : null;
+    return other ? Object.keys(codes).find((k) => codes[k] === other) || null : null;
+  }
+  // The stat a leg is on, for the chart's caption: "Rebounds", "Assists", "Passing TDs".
+  function legStatWord(x) {
+    const s = (x && x.spec) || {};
+    const st = PROP_STATS[s.sport || (x && x.sport)];
+    return s.market === 'pass_tds' ? 'Passing TDs' : st && st[s.market] ? st[s.market][0] : '';
+  }
+  // A Picks or tab leg's block, at its line, against tonight's opponent.
+  const legTrendHtml = (x) => trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
+    logged: !!(x && x.spec && x.spec.market === 'pass_tds') });
   // Bets with an edge (2026-10-27): prices that beat the sharp line, from the
   // worker's evBets -- best edge first, each with its quarter-Kelly stake and
   // the price it breaks even at, and how old its price is.
@@ -8378,8 +8527,10 @@
     return { n: a.n, hit: a.hit, hitRate: typeof a.hitRate === 'number' ? a.hitRate : Math.round(a.hit / a.n * 1000) / 10, proven: a.n >= NHL_PROVEN_N };
   }
   // His last ten of the stat against the line, from the tab's props card where he is on it (the
-  // boxes Picks draws). The NBA unders' side is under, the Mores' over.
+  // boxes Picks draws). The NBA unders' side is under, the Mores' over. The tab feeds carry his
+  // season's games with each leg since step 3 (x.g, with the teams he played): those come first.
   function propTrend(sport, x, side) {
+    if (Array.isArray(x.g) && x.g.length && typeof x.point === 'number') return trendFromGames(x.g, x.point, side);
     const d = propData(sport);
     const p = d && x.player_id != null && (d.players || []).find((q) => String(q.id) === String(x.player_id));
     if (!p || !(d.cols || []).includes(x.market)) return null;
@@ -8468,8 +8619,16 @@
     return `<div class="pk-tool pk-size"><span class="pk-tl" id="${lbl}"><span class="pk-szk">Entry size · </span><span class="pk-szn">${esc(name)}</span> <span class="pk-szb">needs ${be[1]}% a leg</span></span>`
       + `<div class="pk-seg" role="group" aria-labelledby="${lbl}">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')}</div></div>`;
   }
+  // How a leg's last games are drawn (step 3): bars with their hit rates, or the squares from before.
+  // With the lines that explain the list, behind the "?" on a phone.
+  function trendLookHtml(lbl) {
+    const cur = state.trendLook === 'squares' ? 'squares' : 'bars';
+    return `<div class="pk-tool pk-tlook pk-hlp"><span class="pk-tl" id="${lbl}">Last games as</span><div class="pk-view" role="group" aria-labelledby="${lbl}">`
+      + [['bars', 'Bars'], ['squares', 'Squares']].map(([v, l]) => `<button type="button" class="pk-vw${v === cur ? ' on' : ''}" data-action="trend-look" data-look="${v}" aria-pressed="${v === cur}">${l}</button>`).join('')
+      + '</div></div>';
+  }
   function tabLegSizeHtml(sport) {
-    return `<div class="pk-tools">${legSizeToolHtml(`${sport}SizeLbl`)}</div>`
+    return `<div class="pk-tools">${legSizeToolHtml(`${sport}SizeLbl`)}${trendLookHtml(`${sport}LookLbl`)}</div>`
       + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance.</p>';
   }
   // The "?" beside Today's legs (2026-11-30, step 5): on a phone the lines that explain the list
@@ -9492,7 +9651,9 @@
       : sharpAt != null && sharpAt !== v.line ? `No sharp price at ${esc(String(v.line))}: theirs is ${esc(String(sharpAt))}`
         : 'No sharp price here';
     const side = (x) => `<button type="button" class="sp-save pr-side${v.side === x ? ' on' : ''}" data-action="pr-side" data-key="${esc(key)}" data-side="${x}" aria-pressed="${v.side === x}">${x}</button>`;
-    const trend = v.vals.length ? trendBarsHtml({ vals: v.vals, line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over }) : '';
+    // His last ten as the leg cards draw them (step 3), with no opponents: this feed has none.
+    const trend = v.vals.length ? trendHtml({ vals: v.vals, line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over },
+      { stat: label[0], lineWord: v.src === 'pp' ? 'PrizePicks' : v.src === 'sharp' ? 'Books’ line' : v.src === 'last' ? 'PrizePicks’ last' : v.src === 'none' ? 'Line' : 'Your line' }) : '';
     return `<li class="sp-row${open ? ' open' : ''}">${star}<div class="tc-leg">`
       + `<button type="button" class="sp-tap" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">`
       + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : ''}</span>`

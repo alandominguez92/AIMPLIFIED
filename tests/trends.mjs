@@ -49,7 +49,7 @@ const wlift = (name) => { let at = src.indexOf(`function ${name}(`); if (at < 0)
 const cst = (name) => { const at = src.indexOf(`const ${name} =`); if (at < 0) throw new Error(`worker.js has no ${name}`); return src.slice(at, src.indexOf(';\n', at) + 1); };
 let W;
 try {
-  W = new Function(['TREND_N', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE'].map(cst)
+  W = new Function(['TREND_N', 'NHL_LOG_TTL_MS', 'NHL_LOG_STAT', 'NFL_NAME_SUFFIX', 'nflBaseName', 'NFL_PASS_TD_LINE', 'trendGames', 'nhlGamesOf', 'NFL_ABBR', 'nflAbbr'].map(cst)
     .concat(['trendOf', 'ensureFeedCacheSchema', 'loadFeedCache', 'saveFeedCache', 'nhlGameLog', 'nhlTrends', 'normName', 'ptdTrends'].map(wlift)).join('\n')
     + '\nreturn { nhlTrends, ptdTrends };')();
 } catch (e) { console.log(`  FAIL  the trends lift out of worker.js (${e.message})`); process.exit(1); }
@@ -76,8 +76,8 @@ await W.nhlTrends(DB, legs);
 ok(asked.filter((u) => /game-log/.test(u)).length === 6, 'past six hours, each is read again');
 
 console.log('\n-- the passing-TD unders --');
-sq.prepare('CREATE TABLE gmpicks (sport TEXT, date TEXT, game_id TEXT, market TEXT, result TEXT, home_score INTEGER, PRIMARY KEY (sport, date, game_id, market))').run();
-for (const r of PTD) sq.prepare('INSERT INTO gmpicks VALUES (?,?,?,?,?,?)').run(r.sport, r.date, r.game_id, r.market, r.result, r.home_score);
+sq.prepare('CREATE TABLE gmpicks (sport TEXT, date TEXT, game_id TEXT, market TEXT, result TEXT, home TEXT, away TEXT, home_score INTEGER, PRIMARY KEY (sport, date, game_id, market))').run();
+for (const r of PTD) sq.prepare('INSERT INTO gmpicks VALUES (?,?,?,?,?,?,?,?)').run(r.sport, r.date, r.game_id, r.market, r.result, r.home, r.away, r.home_score);
 const qb = (name) => ({ legId: `ptd:${name}`, kind: 'nfl_ptd', spec: { sport: 'nfl', player: name, market: 'pass_tds', side: 'Under', pp: { line: 1.5 } } });
 const p = await W.ptdTrends(DB, [qb('Jordan Love'), qb('Josh Allen'), qb('Nobody Here')]);
 for (const [k, v] of p) console.log(`  ${k}: ${v.vals.join(',')} · under in ${v.hit}`);
@@ -98,8 +98,9 @@ ok(JSON.stringify(tt(log('8478440', 'points'), 0.5, 'over')) === JSON.stringify(
 ok(JSON.stringify(tt([2, 2, 2, 1, 2], 1.5, 'under')) === JSON.stringify({ good: false, text: 'under in only 1 of last 5' }), "Love's under: only 1 of 5, against the pick");
 ok(JSON.stringify(tt([1, 0, 1, 1, 0, 1, 1], 1.5, 'under')) === JSON.stringify({ good: true, text: 'under in 7 of last 7' }), 'seven of seven its way');
 ok(tt([0, 1, 0, 1], 1.5, 'under') === null && tt([1, 2, 1, 2, 1, 2], 1.5, 'under') === null, 'fewer than five games, or no run either way: nothing');
-// On the leg card (2026-11-16) the tag only where the last games aren't drawn under it.
-ok(/const tt = trendShown \? null : trendTag\(x\.trend\);\n\s+if \(tt\) tags\.push/.test(app) && /const tt = trendTag\(x\.trend\);\n\s+if \(tt\) notes\.push\(tt\.text\);/.test(app), 'on the list\'s rows and the hero');
+// On the leg card (2026-11-16) the tag only where the last games aren't drawn under it; since
+// 2026-11-30 (step 3) read at the line the leg shows, a line set on it included (tests/lastgames.mjs).
+ok(/const tt = trendShown \? null : trendTag\(trendAtLeg\(x\)\);\n\s+if \(tt\) tags\.push/.test(app) && /const tt = trendTag\(trendAtLeg\(x\)\);\n\s+if \(tt\) notes\.push\(tt\.text\);/.test(app), 'on the list\'s rows and the hero');
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);
