@@ -7,7 +7,8 @@
 //   - on first, then held, then off; within each, the tabs' order of sports
 //   - free: no odds read; kept ten minutes at the edge, seconds when the records fail, and the
 //     kinds still listed then, with no record rather than a zero
-//   - the next call the owner set (the NBA props card's legs on Dec 1) shows until that day
+//   - the next call the owner set (the NBA props card's legs on Dec 1, read again Dec 8 after
+//     Dec 1's 80 of 155) shows until that day
 //   - the page lays it out as the API says it: the place and its date, the record, a thin one said
 //     to be thin, a full one under the 6-pick Flex's 54.2% marked, the NHL Mores by stat, every
 //     change dated, and what is logged but never on Picks; its own read, above the MLB record
@@ -105,8 +106,9 @@ ok(dates('nfl_ptd').join() === '2026-10-27,2026-11-29' && /ESPN's injury list ha
   'passing TDs and the NHL Mores: a player ESPN lists out leaves, from Nov 29');
 ok(dates('soccer_fav').join() === '2026-10-09,2026-10-22,2026-11-27' && /Bundesliga/.test(by.soccer_fav.changes[2].what), 'soccer: the Europa League on Oct 22, the Bundesliga in its place today');
 ok(j.flex && j.flex.pct === 54.2 && j.flex.label === '6-pick flex' && j.provenN === 30, "the 6-pick Flex's 54.2% and the 30 graded a record needs, from the Worker's own tables");
-ok(j.next && j.next.date === '2026-12-01' && /NBA props card/.test(j.next.what) && Array.isArray(j.loggedOnly) && j.loggedOnly.length >= 5 && j.loggedOnly.some((x) => /NHL points and assists Lesses/.test(x)),
-  "the next call, Dec 1, and what is logged but never on Picks, the NHL Lesses among them");
+ok(j.next && j.next.date === '2026-12-08' && /NBA props card/.test(j.next.what) && /read again/.test(j.next.what) && /Dec 1's read had 80 of 155 \(51\.6%\)$/.test(j.next.what)
+  && Array.isArray(j.loggedOnly) && j.loggedOnly.length >= 5 && j.loggedOnly.some((x) => /NHL points and assists Lesses/.test(x)),
+  "the next call, read again Dec 8 after Dec 1's 80 of 155, and what is logged but never on Picks, the NHL Lesses among them");
 
 console.log('\n-- the records failing --');
 dbDown = true;
@@ -116,8 +118,11 @@ dbDown = false;
 ok(down.status === 200 && /max-age=5\b/.test(down.headers.get('cache-control') || '') && /SQLITE_NOMEM/.test(jd.recordError || ''), 'a database refusal: said, and kept seconds');
 ok(jd.kinds.length === 13 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
 NOW = RealDate.parse('2026-12-02T20:00:00Z');
+const dec2 = await (await call('/api/pick-rules')).json();
+ok(dec2.next && dec2.next.date === '2026-12-08', 'Dec 2: the Dec 8 re-read is still shown as next');
+NOW = RealDate.parse('2026-12-09T20:00:00Z');
 const after = await (await call('/api/pick-rules')).json();
-ok(!('next' in after) && after.kinds.length === 13, 'Dec 2: the Dec 1 call is no longer shown as next');
+ok(!('next' in after) && after.kinds.length === 13, 'Dec 9: the Dec 8 call is no longer shown as next');
 NOW = RealDate.parse(K.asOf);
 
 // ---- the page ----------------------------------------------------------------------------------
@@ -170,9 +175,9 @@ ok(!/under 54\.2%/.test(rows.find((r) => r.startsWith('NBA moneyline'))), 'a fav
 const foot = text(els.trRulesFoot.innerHTML);
 console.log('  ' + foot.slice(0, 200) + '…');
 ok(/^Against 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
-  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 1 : The NBA props card's legs/.test(foot)
+  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 8 : The NBA props card's legs, threes and assists aside, read again: .* Dec 1's read had 80 of 155 \(51\.6%\)\./.test(foot)
   && /; LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
-  'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and Dec 1');
+  'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and the Dec 8 re-read');
 P.renderRules(jd);
 ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');
 

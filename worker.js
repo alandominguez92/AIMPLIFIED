@@ -11185,8 +11185,9 @@ const LOL_PROPS_BAR = { pct: 55, n: 100 };
 const PICK_LOGGED_ONLY = ['NBA blocks and steals unders', 'NHL points and assists Lesses', "the NBA, NHL and NFL props cards' legs",
   'soccer props', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns',
   `LoL kills, assists and deaths, each until its legs at your PrizePicks lines land ${LOL_PROPS_BAR.pct}%+ over ${LOL_PROPS_BAR.n} or more`];
-// The next call the owner set (2026-11-26): the NBA props card's legs, on Dec 1.
-const PICK_NEXT = { date: '2026-12-01', what: "The NBA props card's legs, threes and assists aside: on Picks if they have landed 55%+ over 100 or more legs since the Nov 20 fix, else they wait" };
+// The next call the owner set (2026-11-26): the NBA props card's legs, on Dec 1. Dec 1's read had
+// 80 of 155 (51.6%), under the bar, so they wait and the same rule is read again on Dec 8.
+const PICK_NEXT = { date: '2026-12-08', what: "The NBA props card's legs, threes and assists aside, read again: on Picks if they have landed 55%+ over 100 or more legs since the Nov 20 fix, else they wait. Dec 1's read had 80 of 155 (51.6%)" };
 const PICK_SPORT_ORDER = ['nfl', 'nba', 'nhl', 'soccer', 'ufc', 'lol', 'mlb'];   // the tabs' order
 // A kind's place on the list on a date: taken off (PICK_KINDS' off), held by hand (PICK_HELD), or on.
 function pickKindPlace(kind, v, date) {
