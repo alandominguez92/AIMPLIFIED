@@ -198,7 +198,9 @@ ok(/▼ 3 since/.test(C.pickMoved({ p: 70, firstP: 73, firstAt: '2026-10-22T16:0
 ok(/Before their start: \d+ of \d+ legs' chances rose/.test(C.movedLineHtml(mv)) && /those that rose landed \d+ of \d+/.test(C.movedLineHtml(mv)),
   'the history card says which way the legs moved and how those landed');
 ok(/class="pk-lm pk-up"[^>]*>▲\d+/.test(C.pickHistoryHtml(rec.history)), 'and marks each day\'s leg that firmed');
-ok(/const mv = pickMoved\(x\);\s*if \(mv\) notes\.push\(mv\.text\);/.test(app) && /const mv = pickMoved\(x\);\s*if \(mv\) tags\.push\(/.test(app),
+// A row's tag while folded; open, a line in For or Against since 2026-12-01 (tests/legcase.mjs).
+ok(/const mv = pickMoved\(x\);\s*if \(mv\) notes\.push\(mv\.text\);/.test(app) && /const mv = pickMoved\(x\);\s*if \(mv && !caseOn\) tags\.push\(/.test(app)
+  && /const mv = pickMoved\(x\);\s*if \(mv\) add\(mv\.d > 0, 'moved', `Its chance is \$\{mv\.d > 0 \? 'up' : 'down'\}/.test(app),
   'the top card and the list rows both carry it');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

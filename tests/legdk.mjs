@@ -183,7 +183,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText', 'heroInjLine', 'heroLegHtml',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -202,7 +202,8 @@ if (F) {
   ok(!/bet-at/.test(mh) && !/bet-at/.test(mc) && /<div class="hl-edge">Not offered at DraftKings<\/div>/.test(mh) && /<div class="lc-line">Not offered at DraftKings<\/div>/.test(mc),
     "McCord's: no button, and \"Not offered at DraftKings\" where the price line was");
   const bc = F.legRow(b, false);
-  ok(!/class="bet-at/.test(bc) && /Book at -553 needs/.test(text(bc)) && !/Not offered/.test(bc), "the Bengals, a moneyline: no button as before, the book's tile at DraftKings' -553");
+  // The price's line in For or Against since 2026-12-01 (its tile before).
+  ok(!/class="bet-at/.test(bc) && /its -553 price needs/.test(text(bc)) && !/Not offered/.test(bc), "the Bengals, a moneyline: no button as before, what DraftKings' -553 needs on the card");
   // A copy of the list built before (an open tab, or the edge's) carries the best price's link.
   const old = before.get(MCCORD), oh = F.heroLegHtml(old, {}), oc = F.legRow(old, false);
   ok(!/Bet at FanDuel/.test(oh) && !/Bet at FanDuel/.test(oc) && F.legLink(old) === null, "the list as served before: McCord's FanDuel link is no button");

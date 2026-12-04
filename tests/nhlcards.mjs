@@ -53,7 +53,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'ppMoreLineHtml', 'nhlNick',
   'NHL_PROVEN_N', 'nhlMoreRecord', 'propData', 'propVals', 'propTrend', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg', 'nhlPicksMoreIds', 'nhlMoreLegs', 'tabMlCardLegs', 'nhlMlCardLegs', 'sameGameMap', 'pickLegView',
   'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
@@ -66,8 +66,11 @@ try {
 } catch (e) { console.log(`  FAIL  the NHL cards lift out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const cards = (h) => h.split('<li class="lc').slice(1);
 const cardOf = (h, name) => cards(h).find((r) => r.includes(`<b>${name}</b>`)) || '';
-const tilesOf = (h) => [...h.matchAll(/<div class="lc-tile"(?: title="[^"]*")?><span class="lc-tk">([^<]*)<\/span><b class="lc-tv[^"]*">([^<]*)<\/b>(?:<span class="lc-ts">([\s\S]*?)<\/span>)?<\/div>/g)]
-  .map((m) => `${m[1]}: ${m[2]}${m[3] ? ` (${text(m[3])})` : ''}`);
+// For and Against (tests/legcase.mjs) in the tiles' place since 2026-12-01: "+ " a line for, "- " against.
+const caseOf = (h) => { const at = h.indexOf('<div class="lc-case">'); if (at < 0) return [];
+  const ag = h.indexOf('<div class="lc-against">', at), end = h.indexOf('</div></div>', ag);
+  const lis = (s) => [...s.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  return [...lis(h.slice(at, ag)).map((t) => `+ ${t}`), ...lis(h.slice(ag, end)).map((t) => `- ${t}`)]; };
 const pkAll = [...PK.legs, ...(PK.ppPool || []), ...(PK.mlPool || [])];
 
 console.log('-- 1. a More leg, as the card reads it --');
@@ -92,9 +95,11 @@ ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl"
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || [''])[0];
 ok(/aria-labelledby="lcBestH-nhl"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH-nhl">Best NHL leg still open<\/h3>/.test(best) && /<b class="lc-bn">Matthew Tkachuk<\/b><span class="lc-bp">Over 0\.5 assists<\/span>/.test(best),
   'the large card: "Best NHL leg still open", Tkachuk\'s assists More');
-console.log('        ' + tilesOf(best).join(' | '));
-ok(tilesOf(best).join(' | ') === `Projection: ${tk.proj} vs line 0.5 (${Math.round((tk.proj - 0.5) * 10) / 10} cushion) | Legs like this: 56% · 127 of 229 | 2-pick Power needs 57.7%: record 2.2 short (on its record) | Market: PrizePicks 0.5 (no sharp price at this line)`,
-  'its four tiles: projection, legs like this, the break-even, the market (no sharp book prices NHL assists)');
+console.log('        ' + caseOf(best).join(' | '));
+// For and Against since 2026-12-01 (tests/legcase.mjs): the tiles' facts. His 9h-old read stays a tag.
+ok(caseOf(best).join(' | ') === `+ Projection ${tk.proj} assists, ${Math.round((tk.proj - 0.5) * 10) / 10} above the line | - Legs like this landed 56% (127 of 229), 2.2 short of a 2-pick Power's 57.7% | - No sharp book prices 0.5, so the 67% is the model's alone`
+  && /PP line read 9h ago: check the app/.test(best.slice(0, best.indexOf('<div class="lc-p">'))),
+  "For: his projection; Against: legs like this short of a Power, no sharp book on NHL assists; the old read a tag");
 ok(/Panthers @ Blues/.test(best) && /, expected<\/span>/.test(best), 'its game, and the goalies ESPN expects');
 const list = top.slice(top.indexOf('<h3 class="pk-gh">PrizePicks: More</h3>'));
 ok(cards(list).length === 6 && !cardOf(list, 'Matthew Tkachuk') && ['Evgeni Malkin', 'Jackson LaCombe', 'Leo Carlsson', 'Jack Roslovic', 'Seth Jarvis', 'Artturi Lehkonen'].every((n) => cardOf(list, n)),
@@ -108,21 +113,22 @@ console.log('\n-- 3. the moneylines, with every game\'s prices under them --');
 const ml = parts.ml('<div class="board view-moneyline">TABLE</div>');
 ok(/<h3 class="pk-gh" id="nhlMlH">Moneylines<\/h3>/.test(ml) && cards(ml).length === 2, 'two moneylines, as Picks lists them');
 const car = cardOf(ml, 'Hurricanes');
-console.log('        ' + tilesOf(car).join(' | '));
+console.log('        ' + caseOf(car).join(' | '));
 ok(/<span class="lc-bestml">Today’s best NHL moneyline<\/span>/.test(car) && !/lc-bestml/.test(cardOf(ml, 'Lightning')), '"Today\'s best NHL moneyline" on the Hurricanes alone');
-ok(tilesOf(car).join(' | ') === 'Book at -375 needs: 78.9% (0.4 short) | Legs like this: 80% · 24 of 30 | 2-pick Power needs 57.7%: clears by 22.3 (on its record)', 'its tiles, as the mock has them');
+ok(caseOf(car).join(' | ') === "+ Legs like this landed 80% (24 of 30), 22.3 over a 2-pick Power's 57.7% | + Its chance is up 1 point since Fri 4:15 PM | - 0.4 points short of the 78.9% its -375 price needs",
+  "For: its record, and its chance up a point since it joined the list (its tag until 2026-12-01); against: the 0.4 its price needs more");
 ok(/<h3 class="pk-gh">Every game’s price<\/h3><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept');
 
 console.log('\n-- 4. the reader\'s choices --');
 state.entrySize = 6;
-ok(/6-pick Flex needs 54\.2%: clears by 1\.3/.test(tilesOf(F.nhlTodayParts().top).join(' | ')), 'entry size 6: "clears by 1.3" on every leg');
+ok(caseOf(F.nhlTodayParts().top).includes("+ Legs like this landed 56% (127 of 229), 1.3 over a 6-pick Flex's 54.2%"), 'entry size 6: "1.3 over a 6-pick Flex\'s 54.2%", and the line moves to For');
 state.entrySize = 2;
 state.legView = 'simple';
 const sp = F.nhlTodayParts();
-ok(/<article class="lc lc-best"/.test(sp.top) && cards(sp.top).every((r) => /data-action="leg-open"/.test(r) && !/lc-tiles/.test(r)) && cards(sp.ml('')).every((r) => /data-action="leg-open"/.test(r)),
+ok(/<article class="lc lc-best"/.test(sp.top) && cards(sp.top).every((r) => /data-action="leg-open"/.test(r) && !/lc-case/.test(r)) && cards(sp.ml('')).every((r) => /data-action="leg-open"/.test(r)),
   'Simple: the best card stays open, every other leg its top row, a tap away');
 F.PICK_OPEN.add(more[1].legId);
-ok(/lc-tiles/.test(cardOf(F.nhlTodayParts().top, 'Evgeni Malkin')), 'a tapped leg opens where it is');
+ok(/class="lc-case"/.test(cardOf(F.nhlTodayParts().top, 'Evgeni Malkin')), 'a tapped leg opens where it is');
 F.PICK_OPEN.clear();
 state.legView = 'detailed';
 

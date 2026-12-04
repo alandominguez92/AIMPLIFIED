@@ -24,7 +24,7 @@ const NBA7 = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', '
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'propData', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'sharpBooksText', 'nbaNick',
   'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs', 'nbaBlkMoreHtml'];
 
@@ -80,8 +80,10 @@ const rowsOf = (h) => { const ol = h.slice(h.indexOf('<ol class="tc-legs pk-pool
 const nameOf = (li) => (li.match(/<span class="lc-name">(?:<button[^>]*>)?<b>([^<]+)<\/b>/) || [])[1];
 const bigOf = (li) => (li.match(/<b class="lc-pct( [^"]*)?"(?: title="([^"]*)")?>(\d+)%<\/b>/) || []).slice(1);
 // What legs in its range have landed: the card's "Legs like this" tile.
-const landedOf = (li) => text((li.match(/<span class="lc-tk">Legs like this<\/span><b class="lc-tv[^"]*">[^<]*<\/b>/) || [''])[0]);
-const modelOf = (li) => text((li.match(/<span class="tc-model"[^>]*>[^<]*<\/span>/) || [''])[0]);
+// Its line in For or Against since 2026-12-01 (tests/legcase.mjs), the tile before.
+const landedOf = (li) => text((li.match(/<li[^>]*>Legs like this landed (?:(?!<\/li>)[\s\S])*<\/li>/) || [''])[0]);
+// The model's bit, its number in bold since 2026-12-01.
+const modelOf = (li) => text((li.match(/<span class="tc-model"[^>]*>(?:[^<]|<\/?b>)*<\/span>/) || [''])[0]);
 const draw = (d) => { ui.nbaPp = d; const h = C.nbaPpCardHtml(); ui.nbaPp = PP; return h; };
 
 console.log('-- the real legs, Nov 16 --');
@@ -112,12 +114,16 @@ const shown6 = rowsOf(draw(PP)).map((li) => bigOf(li)[0]);
 delete ui.entrySize;
 ok(shown6.join(',') === ' v-up, v-even, v-even, v-even, v-even', `with a 6-Flex picked, 54.2: George teal, 2.8 over; the other four within a point, plain (${shown6.join(',')})`);
 ok(/FanDuel, Novig, ProphetX: their price at PrizePicks' line, de-vigged/.test(shown[0][2] || ''), `and on hover, whose: "${shown[0][2]}"`);
-ok(landedOf(rows[0]) === 'Legs like this 58% · 64 of 111' && landedOf(rows[3]) === 'Legs like this 54% · 375 of 695',
+ok(landedOf(rows[0]) === "Legs like this landed 58% (64 of 111), right at a 2-pick Power's 57.7%" && landedOf(rows[3]) === "Legs like this landed 54% (375 of 695), 3.7 short of a 2-pick Power's 57.7%",
   `beside it, what its sharp range has landed: "${landedOf(rows[0])}", "${landedOf(rows[3])}"`);
 const pp = rows[1];
-ok(modelOf(pp) === 'model 64% (its 60-65% landed 52%)' && /195 of 374/.test(pp), `the model's chance stays, small: Pritchard "${modelOf(pp)}"`);
-ok(/<span class="lc-tk">Sharp books<\/span><b class="lc-tv">55%<\/b><span class="lc-ts"><span class="tc-model"/.test(pp) && !/class="tc-sharp/.test(pp), 'under the sharp books\' number, in their tile');
-ok(modelOf(rows[0]) === 'model 49% (its under 55% landed 51%)', `Paul George: the model leaned the other way, "${modelOf(rows[0])}"`);
+ok(modelOf(pp) === 'Model 64% (its 60-65% landed 52%)' && /195 of 374/.test(pp), `the model's chance stays, small: Pritchard "${modelOf(pp)}"`);
+// Each against what the entry needs a leg (none picked: a 2-pick Power's 57.7); the sharp books'
+// 55% is the big number, not said again.
+ok(/<span class="tc-model"[^>]*>Model <b>64%<\/b> \(its 60-65% landed 52%\)<\/span>: over 57\.7%<\/li>/.test(pp.slice(pp.indexOf('<div class="lc-for">'), pp.indexOf('<div class="lc-against">')))
+  && !/Sharp books/.test(pp) && !/class="tc-sharp/.test(pp), "in For, over a 2-pick Power's 57.7; the sharp books' number not said twice");
+ok(modelOf(rows[0]) === 'Model 49% (its under 55% landed 51%)' && /<span class="tc-model"[^>]*>Model <b>49%<\/b> \(its under 55% landed 51%\)<\/span>: short of 57\.7%<\/li>/.test(rows[0].slice(rows[0].indexOf('<div class="lc-against">'))),
+  `Paul George: the model short of a 2-pick Power's 57.7, against him: "${modelOf(rows[0])}"`);
 
 console.log('\n-- its record lines --');
 const headRec = text((unders.match(/<span class="tc-rec"[^>]*>.*?<\/span>/) || [''])[0]);

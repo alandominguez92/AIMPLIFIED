@@ -118,7 +118,9 @@ console.log('\n-- the page --');
 const app = fs.readFileSync(BOARD + '/app.js', 'utf8').replace(/\r\n/g, '\n');
 ok(!/function pickemHtml\(/.test(app) && !/Pick6 lines off the market/.test(app) && !/pickemEdges/.test(worker.replace(/\/\/.*$/gm, '')),
   'the edge card has no Pick6 list, and the worker no longer builds one');
-ok(/model \$\{esc\(pct0\(x\.modelP\)\)\}/.test(app) && /\(cap\)/.test(app), "a Picks leg shows the model's chance beside the blended one, and a capped stake says so");
+// In For or Against since 2026-12-01 (tests/legcase.mjs), each against what the entry needs a leg:
+// "Sharp books 59%: over 57.7%", "Sharp books 45%, model 51%: both short of 57.7%".
+ok(/\$\{word\} <b>\$\{esc\(pct0\(x\.modelP\)\)\}<\/b>/.test(app) && /\(cap\)/.test(app), "a Picks leg shows the model's chance beside the blended one, and a capped stake says so");
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

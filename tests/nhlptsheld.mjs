@@ -105,7 +105,7 @@ const LEG_CARD = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'nhlNick', 'NHL_PROVEN_N', 'nhlMoreRecord', 'propData', 'propVals', 'propTrend', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg', 'nhlPicksMoreIds', 'nhlMoreLegs', 'sameGameMap', 'pickLegView'];
 const CARD = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml',
   'miniBar', 'projLineHtml', 'LEG_OFFERS', 'offerLeg', 'ptDayOf', 'soccerKick', 'AM', 'MARKET_SHORT', 'NBA_ROTATION_MIN', 'NBA_MK', 'NHL_MK', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag',
@@ -118,9 +118,10 @@ console.log('  ' + text(rowOf('Evgeni Malkin')).slice(0, 160));
 // The card's More list is its top five: Tkachuk, Malkin, LaCombe, Carlsson and one of the 59.5s.
 const ptsRows = card.split('<li class="lc').slice(1).filter((r) => /Over 0\.5 points/.test(text(r)));
 console.log('  points rows on the card: ' + ptsRows.map((r) => (r.match(/<b>([^<]+)<\/b>/) || [])[1]).join(', '));
-ok(/off Picks: at 60-65% these landed 20 of 38<\/span>/.test(rowOf('Evgeni Malkin')) && ptsRows.length === 2
-  && /off Picks: at 55-60% these landed 44 of 84<\/span>/.test(ptsRows[1]),
-  'the card keeps them, each saying so: "off Picks: at 60-65% these landed 20 of 38", the 59.5 at 55-60% 44 of 84');
+// Open, it says so in Against since 2026-12-01 (tests/legcase.mjs), with the tag's title; folded, the tag.
+const heldLi = (h, band, count) => new RegExp(`<li title="NHL points and assists Mores go on Picks only where legs like them have landed 57\\.7% or better[^"]*">Off Picks: at ${band}% these landed <b>${count}</b></li>`).test(h);
+ok(heldLi(rowOf('Evgeni Malkin'), '60-65', '20 of 38') && ptsRows.length === 2 && heldLi(ptsRows[1], '55-60', '44 of 84'),
+  'the card keeps them, each saying so: "Off Picks: at 60-65% these landed 20 of 38", the 59.5 at 55-60% 44 of 84');
 ok(!/off Picks/.test(rowOf('Matthew Tkachuk')) && /<b>Matthew Tkachuk<\/b>/.test(card), 'an assists row says nothing of it');
 
 // ---- a band that comes good, then goes bad again ------------------------------------------------

@@ -48,7 +48,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml',
   'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'socTodayParts', 'socRecordHtml'];
 const state = { slip: {}, picks: PK, legView: 'detailed', entrySize: 6, ppLines: {}, trackRecord: TR };
 let F;
@@ -58,8 +58,11 @@ try {
 } catch (e) { console.log(`  FAIL  the soccer cards lift out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const cards = (h) => h.split('<li class="lc').slice(1);
 const nameOf = (h) => (/<b>([^<]+)<\/b>/.exec(h) || [])[1];
-const tilesOf = (h) => [...h.matchAll(/<div class="lc-tile"(?: title="[^"]*")?><span class="lc-tk">([^<]*)<\/span><b class="lc-tv[^"]*">([^<]*)<\/b>(?:<span class="lc-ts">([\s\S]*?)<\/span>)?<\/div>/g)]
-  .map((m) => `${m[1]}: ${m[2]}${m[3] ? ` (${text(m[3])})` : ''}`);
+// For and Against (tests/legcase.mjs) in the tiles' place since 2026-12-01: "+ " a line for, "- " against.
+const caseOf = (h) => { const at = h.indexOf('<div class="lc-case">'); if (at < 0) return [];
+  const ag = h.indexOf('<div class="lc-against">', at), end = h.indexOf('</div></div>', ag);
+  const lis = (s) => [...s.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  return [...lis(h.slice(at, ag)).map((t) => `+ ${t}`), ...lis(h.slice(ag, end)).map((t) => `- ${t}`)]; };
 const pkAll = [...PK.legs, ...(PK.mlPool || [])];
 
 console.log('-- 1. today\'s legs: the best favourite Picks lists, large --');
@@ -71,11 +74,11 @@ ok(/data-action="leg-view" data-view="simple"/.test(parts.top) && /<span class="
 ok(/Soccer props stay off Picks: the props card is under this\./.test(parts.top), 'it says why there is no prop in it');
 ok(/<h3 class="lc-kick" id="lcBestH-soccer">Best Soccer leg still open<\/h3>/.test(best) && /<b class="lc-bn">Norway<\/b><span class="lc-bp">to win<\/span>/.test(best),
   'the large card: "Best Soccer leg still open", Norway to win');
-console.log('        ' + tilesOf(best).join(' | '));
+console.log('        ' + caseOf(best).join(' | '));
 const norway = pkAll.find((x) => x.title === 'Norway ML');
 ok(/<b class="lc-pct v-up"[^>]*>78%<\/b><span class="lc-pk">win <br>chance<\/span>/.test(best) && norway.p === 77.9 && /Nations League/.test(best),
   "Picks' own chance, 77.9 (teal, a win chance, since 2026-11-30), and the league on its game line");
-ok(tilesOf(best).some((t) => /^Legs like this: \d+% · \d+ of \d+/.test(t)) && tilesOf(best).some((t) => /^Book at -\d+ needs/.test(t)), "its tiles: the price's break-even and how legs like it landed, Picks' record");
+ok(caseOf(best).some((t) => /^[+-] Legs like this landed \d+% \(\d+ of \d+\)/.test(t)) && caseOf(best).some((t) => /its -\d+ price needs$/.test(t)), "For and Against: what its price needs and how legs like it landed, Picks' record");
 
 console.log('\n-- 2. the moneylines: the other favourites, over the table --');
 const ml = parts.ml('<div class="board">TABLE</div>');

@@ -327,6 +327,13 @@
     return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // A board row's pick. On a phone a folded moneyline row keeps it to one line
+  // and cuts a long name with "…" (style.css), so the whole name rides along
+  // as the title; `full` is the longer form where the row shows a nickname.
+  function ctxPick(text, full) {
+    return `<span class="ctx-pick" title="${esc(full || text)}">${esc(text)}</span>`;
+  }
+
   // The model-vs-market bar, in one place instead of four.
   //
   // The grammar is identical on every board and every sport: the FILL is OUR
@@ -2451,7 +2458,7 @@
         // are the same figure. A tick sitting exactly on the fill would claim a
         // market read that does not exist, so it is omitted rather than faked.
         const mlFair = (ml.fairSource && ml.fairSource !== 'model' && ml.winProb != null) ? ml.winProb : null;
-        pickCell = `<span class="ctx-pick">${esc(ml.pick || '—')}</span>`;
+        pickCell = ctxPick(ml.pick || '—');
         if (typeof mlModel === 'number') {
           // Win probabilities are already percentages, so the axis is identity.
           pickCell += miniBar(mlModel, mlFair, (v) => v)
@@ -2508,7 +2515,7 @@
           if (lead && typeof lead.proj === 'number') {
             const line = lead.market && lead.market.line != null ? lead.market.line : null;
             const gap = line != null ? Math.round((lead.proj - line) * 10) / 10 : null;
-            pickCell = `<span class="ctx-pick">${esc(g.pick)}</span>`
+            pickCell = ctxPick(g.pick)
               + miniBar(lead.proj, line, (v) => v / K_AXIS_MAX * 100)
               + (gap != null
                 // Deliberately uncoloured. On the batter board green/red on this
@@ -5726,7 +5733,7 @@
     const nick = (t) => nflNick(g, t);
     const club = (t, logo) => `<span class="mc-club">${avatarHtml({ sport: 'nfl', isTeam: true, team: t, logo, name: nick(t), size: 22 })}<b>${esc(nick(t))}</b></span>`;
     const pick = isMkt ? '<span class="odds-blank">fewer than two sharp books</span>'
-      : (g.pickTeam ? `<span class="ctx-pick">${esc(nick(g.pickTeam))}</span>` : '—');
+      : (g.pickTeam ? ctxPick(nick(g.pickTeam), (g.pickTeam === g.home ? g.homeFull : g.pickTeam === g.away ? g.awayFull : null) || g.pickTeam) : '—');
     const odds = isMkt
       ? (g.away_price != null
         ? `<span class="odds-cell mono">${AM(g.away_price)} / ${AM(g.home_price)}</span>`
@@ -6336,14 +6343,132 @@
     }
     return `<span class="pk-asof" title="His minutes a game over his last five games${typeof mw === 'number' ? ', and his usual: his last ten and last season’s' : ''}">${esc(String(min))} min last 5${typeof mw === 'number' ? `, usually ${esc(String(mw))}` : ''}</span>`;
   }
+  // NBA minutes PROP_MIN_MOVE or more off his usual: the props card's "playing more" or "less".
+  function legMinutesMoved(sport, m) {
+    return !!m && sport === 'nba' && typeof m.mw === 'number' && Math.abs(m.min - m.mw) >= PROP_MIN_MOVE;
+  }
+  // For and Against (2026-12-01, the design review's step 4): an open card's own facts in two short
+  // lists, each by the way it leans at the entry size picked, on the margins the big % and the rate
+  // boxes use. Nothing new is predicted. They are what the tiles and the leaning tags said: how
+  // legs like it have landed, the price (the sharp books' and the model's, or a moneyline's edge),
+  // his last ten and his season against the line, the projection against it, the chance since it
+  // joined the list, a kind held off Picks, NBA minutes well off his usual, PrizePicks' line
+  // against the books'. Injuries, goalies, an old line read and a second leg from one game stay
+  // tags: risks to check and context, never a side (injRoleText's rule); amber stays a risk's. Each
+  // item { key, html, attrs }, most telling first. even: a price within a point of the bar, no
+  // side, a plain tag (the tab's unpriced model bit sits there too).
+  function legCase(x) {
+    const pro = [], con = [], even = [];
+    // attrs: a title on the item, as the tile had (a moneyline's stake).
+    const add = (good, key, html, attrs = '') => (good ? pro : con).push({ key, html, attrs });
+    const team = pickIsTeam(x), s = x.spec || {}, pp = s.pp || null;
+    const line = pp && typeof pp.line === 'number' ? pp.line : null;
+    const over = s.side === 'Over' || s.side === 'More';
+    const be = PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2];
+    const entry = be[0].replace(/(power|flex)$/, (w) => w[0].toUpperCase() + w.slice(1));
+    const pts = (v) => `${v} point${v === 1 ? '' : 's'}`;
+    // A kind held off Picks (the NBA blocks Mores, the NHL Mores below their bar): its own words.
+    const op = x.offPicks;
+    // With the tag's title: the blocks' own words, the NHL Mores' bar.
+    const opTitle = op ? (op.text ? op.title || '' : 'NHL points and assists Mores go on Picks only where legs like them have landed 57.7% or better, what a 2-pick Power needs') : '';
+    if (op) add(false, 'offPicks', op.text ? esc(op.text[0].toUpperCase() + op.text.slice(1))
+      : `Off Picks: ${op.band ? `at ${esc(op.band)}%` : 'at 55%+'} these landed ${op.n ? `<b>${op.hit} of ${op.n}</b>` : 'too few'}`, opTitle ? ` title="${esc(opTitle)}"` : '');
+    // How legs like it have landed, against what the entry needs a leg.
+    const r = x.record || {};
+    if (!r.n) add(false, 'record', 'No legs like this graded yet');
+    else if (!r.proven) add(false, 'record', `Only ${r.n} leg${r.n === 1 ? '' : 's'} like this graded so far, ${r.hit} landed`);
+    else {
+      const d = Math.round((r.hitRate - be[1]) * 10) / 10;
+      const since = recSinceText(r).replace(/^ · since/, 'Since');
+      add(d >= 0, 'record', `Legs like this landed <b>${esc(pct0(r.hitRate))}</b> (${r.hit} of ${r.n}), ${d > 0 ? `${d} over` : d < 0 ? `${Math.abs(d)} short of` : 'right at'} a ${esc(entry)}'s ${be[1]}%${since ? `. ${esc(since)}` : ''}`);
+    }
+    // A moneyline's chance against what its price needs, as its bar draws it.
+    if (team && typeof x.odds === 'number') {
+      const need = (x.odds < 0 ? -x.odds / (-x.odds + 100) : 100 / (x.odds + 100)) * 100;
+      const sp = typeof x.p === 'number' ? x.p : x.kellyP;
+      const g = typeof sp === 'number' ? Math.round((sp - need) * 10) / 10 : 0;
+      const at = `the ${Math.round(need * 10) / 10}% its ${esc(AM(x.odds))} price needs`;
+      if (g) add(g > 0, 'price', `<b>${pts(Math.abs(g))}</b> ${g > 0 ? 'over' : 'short of'} ${at}`, mlStakeTitle(x));
+    }
+    // A player's: the sharp books' chance and the model's where either isn't the chance shown, or no
+    // sharp price.
+    if (!team && line != null) {
+      if (typeof x.sharp === 'number') {
+        // Each read as the big % is, against what the entry needs a leg: more than a point over is
+        // for it, more than a point short against it, and within a point a plain tag, no side (the
+        // big %'s plain). The chance shown can be a blend of the two (or, on a rebounds Less above
+        // the sharp line, last season's rate), so they can part. One that is the chance shown isn't
+        // said again: on the NBA tab's unders (pIsSharp) that is the sharp books', and the model's is
+        // the tab's own bit (nbaModelBit), what its range has landed with it and the count on hover.
+        // Not each by its side of 50: that would put a sharp 52% under For beside a coral 52%.
+        const lean = (v) => { const d = Math.round((v - be[1]) * 10) / 10; return d > 1 ? 1 : d < -1 ? -1 : 0; };
+        const hasS = x.sharp !== x.p, hasM = typeof x.modelP === 'number' && x.modelP !== x.p;
+        const sh = hasS ? lean(x.sharp) : 0, md = hasM ? lean(x.modelP) : 0;
+        const sharpBit = `Sharp books <b>${esc(pct0(x.sharp))}</b>`;
+        const modelBit = (word) => (x.pIsSharp && x.modelBit ? String(x.modelBit).replace(/>model (\d+%)/, `>${word} <b>$1</b>`)
+          : `${word} <b>${esc(pct0(x.modelP))}</b>`);
+        const bar = (v) => `${v > 0 ? 'over' : 'short of'} ${be[1]}%`;
+        const plain = `Within a point of the ${be[1]}% a ${entry} needs a leg: neither for nor against`;
+        if (sh && sh === md) add(sh > 0, 'price', `${sharpBit}, ${modelBit('model')}: both ${bar(sh)}`);
+        else {
+          if (sh) add(sh > 0, 'price', `${sharpBit}: ${bar(sh)}`);
+          else if (hasS) even.push({ key: 'price', html: `<span class="pk-asof" title="${esc(plain)}">sharp books ${esc(pct0(x.sharp))}</span>` });
+          if (md) add(md > 0, 'price', `${modelBit('Model')}: ${bar(md)}`);
+          else if (hasM) even.push({ key: 'price', html: x.pIsSharp && x.modelBit ? String(x.modelBit) : `<span class="pk-asof" title="${esc(plain)}">model ${esc(pct0(x.modelP))}</span>` });
+        }
+      } else if (x.kind !== 'nfl_ptd' && x.kind !== 'nba_reb_gap' && typeof x.p === 'number') {
+        add(false, 'price', `No sharp book prices ${esc(String(line))}, so the ${esc(pct0(x.p))} is the model's alone`);
+      }
+    }
+    // His last ten and his season at the line (step 3's boxes): one line where both lean one way.
+    const t = team ? null : trendAtLeg(x);
+    if (t && Array.isArray(t.vals) && t.vals.length && typeof t.line === 'number') {
+      const logged = s.market === 'pass_tds';
+      const ws = trendWindows(t, legOppCode(x), logged);
+      const way = (w) => trendRateCls(w.rate, w.n);
+      const leans = (w) => !!w && (way(w) === 'up' || way(w) === 'down');
+      const side = `${t.side === 'over' ? 'Over' : 'Under'} ${esc(String(t.line))}`;
+      const span = (w) => (w.k === 'Season' ? `${w.hit} of ${w.n} this season` : w.k === 'Logged' ? `${w.hit} of ${w.n} logged` : `${w.hit} of his last ${w.n}`);
+      const whole = ws.filter((w) => !/^v /.test(w.k)).pop();
+      const l10 = ws.find((w) => w.k === 'L10');
+      const recent = l10 && l10 !== whole ? l10 : null;
+      if (recent && leans(recent) && leans(whole) && way(recent) === way(whole)) add(way(recent) === 'up', 'rates', `${side} in <b>${span(recent)}</b>, ${span(whole)}`);
+      else for (const w of [recent, whole]) if (leans(w)) add(way(w) === 'up', 'rates', `${side} in <b>${span(w)}</b>`);
+      const vs = ws.find((w) => /^v /.test(w.k));
+      if (leans(vs)) add(way(vs) === 'up', 'vs', `${side} in <b>${vs.hit} of ${vs.n}</b> against ${esc(vs.k.slice(2))} ${logged ? 'in the log' : 'this season'}`);
+    }
+    // His projection against the line, as the bar under the card draws it.
+    if (!team && line != null && typeof x.proj === 'number') {
+      const cush = Math.round((over ? x.proj - line : line - x.proj) * 100) / 100;
+      const stat = legStatWord(x).toLowerCase();
+      const pj = `Projection <b>${esc(String(x.proj))}</b>${stat ? ` ${esc(stat)}` : ''}`;
+      if (cush) add(cush > 0, 'proj', `${pj}, ${Math.abs(cush)} ${(cush > 0) === over ? 'above' : 'below'} the line`);
+    }
+    const mv = pickMoved(x);
+    if (mv) add(mv.d > 0, 'moved', `Its chance is ${mv.d > 0 ? 'up' : 'down'} <b>${pts(Math.abs(mv.d))}</b>${x.firstAt ? ` since ${esc(soccerKick(x.firstAt))}` : ''}`);
+    const sport = s.sport || x.sport;
+    const mins = team || !x.spec ? null : legMinutes(sport, s.playerId);
+    if (legMinutesMoved(sport, mins)) {
+      const more = mins.min > mins.mw;
+      add(more === over, 'minutes', `Playing ${more ? 'more' : 'less'}: <b>${esc(String(mins.min))}</b> min last 5, usually ${esc(String(mins.mw))}`);
+    }
+    if (!team && typeof x.vsBook === 'number' && x.vsBook !== 0) {
+      add(over ? x.vsBook < 0 : x.vsBook > 0, 'vsBook', `PrizePicks' line is <b>${esc(String(Math.abs(x.vsBook)))}</b> ${x.vsBook > 0 ? 'above' : 'below'} the books'`);
+    }
+    return { pro, con, even };
+  }
+  function legCaseHtml(x, c = legCase(x)) {
+    const { pro, con } = c;
+    const list = (cls, head, items, none) => `<div class="${cls}"><span class="lc-case-h">${head}</span>${items.length
+      ? `<ul aria-label="${head}">${items.map((i) => `<li${i.attrs || ''}>${i.html}</li>`).join('')}</ul>` : `<p class="lc-case-none">${none}</p>`}</div>`;
+    return `<div class="lc-case">${list('lc-for', 'For', pro, 'Nothing on the card for it')}${list('lc-against', 'Against', con, 'Nothing on the card against it')}</div>`;
+  }
   // One leg's card (2026-11-16, the page brief's step 2) in today's legs: the star, the face, the
-  // pick and its game with its tags, and the chance large on the right; then up to three tiles --
-  // the sharp books' chance (on a moneyline, what its price needs), how legs like it have
-  // landed, and that record against the entry's break-even -- each left out when it has nothing
-  // to say; then a player's bar and last games, the price, the books. compact is the Simple
-  // view (step 4): the top row alone. best is the large card above the list (step 6): always
-  // open, its game across the top, a projection tile and the market's, and a full-width button
-  // for the slip in place of the star.
+  // pick and its game with its tags, and the chance large on the right; then a player's bar and
+  // last games, For and Against (legCase: since 2026-12-01 in place of the tiles), the price, the
+  // books. compact is the Simple view (step 4): the top row alone. best is the large card above
+  // the list (step 6): always open, its game across the top, and a full-width button for the slip
+  // in place of the star.
   // On a sport tab (2026-11-17, the brief's step 7) ctx names the sport, its same-game tags and its
   // best moneyline; on Picks they are Picks' own.
   function legCardHtml(x, compact, foot, best, ctx) {
@@ -6352,7 +6477,7 @@
     const lg = pickLeg(x);
     const team = pickIsTeam(x);
     // A player ESPN lists out (2026-11-21, the owner's "blank his numbers"): his card keeps its top
-    // row and the injury tag, and drops the chance, the tiles, the bar and the star. A star stays
+    // row and the injury tag, and drops the chance, For and Against, the bar and the star. A star stays
     // only on a leg already on the slip, so it can be taken off. Picks leaves him off already.
     const out = !team && !best && !!(x.inj && x.inj.out);
     // In Simple, the top row opens this card in full and folds it again (the owner, 2026-11-16:
@@ -6361,6 +6486,8 @@
     const opened = tap && PICK_OPEN.has(lg.id);
     if (opened) compact = false;
     if (out) compact = true;
+    // Open, its leaning tags move into For and Against (legCase); closed, they stay tags.
+    const caseOn = !compact;
     const on = !!state.slip[offerLeg(lg)];
     const star = out && !on ? '<span class="lc-star lc-star-off" aria-hidden="true"></span>'
       : `<button type="button" class="lc-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.title)} ${on ? 'from' : 'to'} your slip">${on ? '★' : '☆'}</button>`;
@@ -6369,16 +6496,17 @@
     const trendShown = !!trendBlock;
     const tags = [];
     if (x.kind === 'mlb_pp') tags.push(x.lineup === 'in' ? '<span class="tc-gap">lineup in</span>' : '<span class="tc-wait">lineup not posted</span>');
-    if (typeof x.vsBook === 'number' && x.vsBook !== 0) tags.push(`<span class="tc-gap${x.vsBook < 0 ? ' lower' : ''}">PP ${x.vsBook > 0 ? '+' : '−'}${esc(String(Math.abs(x.vsBook)))} vs book</span>`);
+    if (typeof x.vsBook === 'number' && x.vsBook !== 0 && !(caseOn && !team)) tags.push(`<span class="tc-gap${x.vsBook < 0 ? ' lower' : ''}">PP ${x.vsBook > 0 ? '+' : '−'}${esc(String(Math.abs(x.vsBook)))} vs book</span>`);
     // Underdog's and Pick6's lines left the page on 2026-11-27 (the owner: "take off Underdog and
     // Pick6"; they play PrizePicks and DraftKings). The NBA read still logs both lines.
-    // The sharp books' chance and the model's (2026-10-25, 2026-10-27) are a tile now.
+    // The sharp books' chance and the model's (2026-10-25, 2026-10-27) are in For and Against (a
+    // tile 2026-11-16 to 12-01).
     // His run against the line is a tag only where his last games aren't drawn below.
     const tt = trendShown ? null : trendTag(trendAtLeg(x));
     if (tt) tags.push(`<span class="${tt.good ? 'tc-gap' : 'tc-wait'}" title="His last games against this line. A run is context: the chance shown is the price's">${esc(tt.text)}</span>`);
     // His minutes beside his run (2026-11-17): the NBA's and the NHL's, for players only.
     const mins = team || !x.spec ? null : legMinutes(x.spec.sport || x.sport, x.spec.playerId);
-    if (mins) tags.push(minutesTagHtml(x.spec.sport || x.sport, mins.min, mins.mw));
+    if (mins && !(caseOn && legMinutesMoved(x.spec.sport || x.sport, mins))) tags.push(minutesTagHtml(x.spec.sport || x.sport, mins.min, mins.mw));
     const ra = x.lineSet ? null : readAgeTag(x);
     if (ra) tags.push(`<span class="${ra.stale ? 'tc-wait' : 'pk-asof'}" title="PrizePicks moves lines between reads">${esc(ra.text)}</span>`);
     if (x.lineSet) tags.push(pickLineSetTag(x));
@@ -6389,83 +6517,40 @@
     const gn = goalieNote(x);
     if (gn) tags.push(`<span class="${gn.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(gn.title)}">${esc(gn.text)}</span>`);
     const mv = pickMoved(x);
-    if (mv) tags.push(`<span class="${mv.d > 0 ? 'tc-gap' : 'tc-wait'}" title="Its chance when it joined the list: ${esc(pct0(x.firstP))}">${esc(mv.text)}</span>`);
+    if (mv && !caseOn) tags.push(`<span class="${mv.d > 0 ? 'tc-gap' : 'tc-wait'}" title="Its chance when it joined the list: ${esc(pct0(x.firstP))}">${esc(mv.text)}</span>`);
     // A second leg from a game already on the list (the page brief, 2026-11-16).
     const sg = cx.same && cx.same.get(lg.id);
     // The NBA tab can list one player twice (Jabari Smith Jr's rebounds Less and blocks More): that
     // says so rather than naming him on his own card.
     if (sg) tags.push(`<span class="tc-wait" title="Legs from one game tend to land or miss together">${sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${esc(sg)}`}</span>`);
     // An NHL points or assists More Picks holds off (2026-11-14 and 11-19, the owner's calls), with the record it went by.
-    const op = x.offPicks;
+    const op = caseOn ? null : x.offPicks;
     // The NBA blocks Mores held by hand (2026-11-24) carry their own words.
     if (op && op.text) tags.push(`<span class="tc-wait" title="${esc(op.title || '')}">${esc(op.text)}</span>`);
     else if (op) tags.push(`<span class="tc-wait" title="NHL points and assists Mores go on Picks only where legs like them have landed 57.7% or better, what a 2-pick Power needs">off Picks: ${op.band ? `at ${esc(op.band)}%` : 'at 55%+'} these landed ${op.n ? `${op.hit} of ${op.n}` : 'too few'}</span>`);
+    // Open, a sharp or model price within a point of the bar (legCase's even): a plain tag, no side.
+    const lcase = caseOn ? legCase(x) : null;
+    if (lcase) for (const e of lcase.even) tags.push(e.html);
     // A sport tab's own (step 7): the NBA unders card's "no sharp line yet", "PP 5.5 → 6.5" and the like.
     if (Array.isArray(x.tabTags)) for (const t of x.tabTags) if (t) tags.push(t);
     // The moneyline with the best chance shown (step 6), as the mock tags it; on a sport tab, its own.
     const mlWord = `best ${cx.sport ? `${PICK_SPORT[cx.sport] || cx.sport} ` : ''}moneyline`;
     if (cx.topMl && cx.topMl === lg.id) tags.unshift(`<span class="lc-bestml">${esc(pickDayWord(x.commence) ? `${pickDayWord(x.commence)} ${mlWord}` : mlWord[0].toUpperCase() + mlWord.slice(1))}</span>`);
-    const r = x.record || {};
     // The pick split from the name, as the big card has it: "Jabari Smith Jr" and "Over 0.5 BLK",
     // "Nuggets" and "to win".
     const m = team ? null : String(x.title || '').match(/^(.*?) (Under|Over) (.+)$/);
     const name = m ? m[1] : String(x.title || '').replace(/ ML$/, '');
     const pick = m ? `${m[2]} ${m[3]}` : / ML$/.test(String(x.title || '')) ? 'to win' : '';
-    const tile = (label, value, sub, cls, attrs = '') => `<div class="lc-tile"${attrs}><span class="lc-tk">${label}</span><b class="lc-tv${cls ? ' ' + cls : ''}">${value}</b>${sub ? `<span class="lc-ts">${sub}</span>` : ''}</div>`;
-    const tiles = [];
-    // The best card's market tile: PrizePicks' line, and what the sharp books make it, if any.
-    let market = '';
-    // An NFL passing-TDs Under's chance is the sharp books' own (the worker's nfl_ptd): it says so
-    // rather than "no sharp price".
-    if (best && !team && x.spec && x.spec.pp && typeof x.sharp !== 'number') market = tile('Market', `PrizePicks ${esc(String(x.spec.pp.line))}`, x.kind === 'nfl_ptd' ? `sharp books ${esc(pct0(x.p))}` : 'no sharp price at this line');
-    if (team && typeof x.odds === 'number') {
-      // What its price needs, and where the chance shown sits against that (mlChanceLineHtml's gap,
-      // on the chance shown since 2026-11-27).
-      const need = (x.odds < 0 ? -x.odds / (-x.odds + 100) : 100 / (x.odds + 100)) * 100;
-      const sp = typeof x.p === 'number' ? x.p : x.kellyP;
-      const g = typeof sp === 'number' ? Math.round((sp - need) * 10) / 10 : null;
-      tiles.push(tile(`Book at ${esc(AM(x.odds))} needs`, `${Math.round(need * 10) / 10}%`,
-        g == null ? '' : g > 0 ? `<span class="u">${g} of edge</span>` : g < 0 ? `<span class="o">${Math.abs(g)} short</span>` : 'on the price', '', mlStakeTitle(x)));
-    } else if (typeof x.sharp === 'number') {
-      // The chance shown blends the model's with the sharp books' (2026-10-27) where they differ,
-      // save a rebounds Less above the sharp line: its chance is last season's rate for the kind
-      // (the worker's REB_GAP_P), so the note says that instead.
-      // The NBA tab's unders lead with the sharp chance itself (pIsSharp, 2026-11-16): the model's is
-      // beside it, not in it, with what its range has landed (modelBit).
-      const showModel = typeof x.modelP === 'number' && x.modelP !== x.p;
-      const blend = showModel && !x.pIsSharp;
-      const note = x.kind === 'nba_reb_gap' ? "The chance shown is last season's rate for rebounds Less above the sharp books' line. This is the sharp books' own chance at PrizePicks' line, de-vigged"
-        : blend ? "The chance shown is a quarter the model's and three quarters the sharp books'"
-        : x.pIsSharp ? "The sharp books' chance at the line shown, de-vigged. The model's own is beside it: its high ranges have landed no more often than its low ones"
-        : "The sharp books' chance at the line shown, de-vigged";
-      const modelSub = x.pIsSharp && x.modelBit ? x.modelBit : `model ${esc(pct0(x.modelP))}`;
-      if (best && x.spec && x.spec.pp) market = `<div class="lc-tile" title="${note}"><span class="lc-tk">Market</span><b class="lc-tv">PrizePicks ${esc(String(x.spec.pp.line))}</b><span class="lc-ts">sharp books ${esc(pct0(x.sharp))}${showModel ? ` · ${modelSub}` : ''}</span></div>`;
-      else tiles.push(`<div class="lc-tile" title="${note}"><span class="lc-tk">Sharp books</span><b class="lc-tv">${esc(pct0(x.sharp))}</b><span class="lc-ts">${showModel ? modelSub : 'at this line'}</span></div>`);
-    }
-    // His projection against the line, and how far it clears it (the best card's first tile). In
-    // the bar's own numbers (2026-11-19): "1.1 vs line 0.5, 0.6 cushion" sat over the bar's "proj
-    // 1.05 · line 0.5 · 0.55 cushion" on Bouchard's card.
-    if (best && !team && typeof x.proj === 'number' && x.spec && x.spec.pp) {
-      const line = x.spec.pp.line, over = x.spec.side === 'Over';
-      const cush = Math.round((over ? x.proj - line : line - x.proj) * 100) / 100;
-      tiles.push(tile('Projection', `${esc(String(x.proj))} vs line ${esc(String(line))}`,
-        cush >= 0 ? `${cush} cushion` : `${Math.abs(cush)} ${over ? 'under' : 'over'} the line`, cush >= 0 ? '' : 'o'));
-    }
-    if (!r.n) tiles.push(tile('Legs like this', 'none graded yet', '', 'thin'));
-    else {
-      tiles.push(tile('Legs like this', `${esc(pct0(r.hitRate))} · ${r.hit} of ${r.n}`,
-        esc(`${recSinceText(r).replace(/^ · /, '')}${r.proven ? '' : `${recSinceText(r) ? ' · ' : ''}new`}`), r.proven ? '' : 'thin'));
-      // That record against the entry's break-even a leg (PP_BREAK_EVEN).
-      const be = PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2];
-      const d = Math.round((r.hitRate - be[1]) * 10) / 10;
-      tiles.push(tile(`${esc(be[0].replace(/(power|flex)$/, (w) => w[0].toUpperCase() + w.slice(1)))} needs ${be[1]}%`,
-        d >= 0 ? `clears by ${d}` : `record ${Math.abs(d)} short`, 'on its record', d >= 0 ? 'u' : 'o'));
-    }
-    if (market) tiles.push(market);
+    // The tiles (2026-11-16 to 2026-12-01: the sharp books' chance, what a moneyline's price needs,
+    // how legs like it have landed and that against the entry's bar, the big card's projection and
+    // market) are For and Against now (legCase, the design review's step 4), each fact once. What
+    // the chance shown is, the sharp tile's note, went to the big number's title (chanceNote).
+    const caseBlock = lcase ? legCaseHtml(x, lcase) : '';
     const more = compact ? '' : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
+      caseBlock,
       !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
         : !team && x.noDk ? '<div class="lc-line">Not offered at DraftKings</div>' : '',
       priceSparkHtml(x.hist),
@@ -6491,7 +6576,12 @@
       : typeof x.sharp === 'number' && typeof x.modelP === 'number' && x.modelP !== x.p ? 'blended' : 'model';
     // The space keeps the two words apart wherever the line break isn't drawn (a copy, a reader).
     const pkWord = out ? 'ruled out' : `${pSrc} <br>${x.kind === 'nba_reb_gap' ? 'rate' : 'chance'}`;
-    const pTitle = [x.pTitle, vText, vd != null && x.offPicks ? 'Held off Picks, so left plain' : ''].filter(Boolean).join('. ');
+    // What the chance shown is, where it isn't plainly the model's or the win chance: the sharp tile's
+    // note until 2026-12-01. A sport tab's own title says it already (the NBA unders card's books).
+    const chanceNote = pSrc === 'sharp' ? "The sharp books' chance at the line shown, de-vigged"
+      : pSrc === 'past' ? "Last season's rate for rebounds Less above the sharp books' line"
+      : pSrc === 'blended' ? "A quarter the model's chance and three quarters the sharp books'" : '';
+    const pTitle = [x.pTitle || chanceNote, vText, vd != null && x.offPicks ? 'Held off Picks, so left plain' : ''].filter(Boolean).join('. ');
     const pctB = out ? '<b class="lc-pct lc-out" title="ESPN lists him out, so no chance is shown">—</b>'
       : `<b class="lc-pct${vTone}"${pTitle ? ` title="${esc(pTitle)}"` : ''}>${pct0(x.p)}</b>`;
     if (best) {
@@ -6506,7 +6596,6 @@
         + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${esc(pick)}</span>` : ''}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
-        + (tiles.length ? `<div class="lc-tiles">${tiles.join('')}</div>` : '')
         + (more ? `<div class="lc-more">${more}</div>` : '')
         + stepper
         + `<button type="button" class="lc-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}">${on ? 'On your slip · tap to remove' : 'Add to slip'}</button>`
@@ -6524,7 +6613,6 @@
       // Out, only what ESPN lists: his run, the model's bit and the line tags are numbers too.
       + ((out ? injTags : tags).length ? `<span class="lc-tags">${(out ? injTags : tags).join(' ')}</span>` : '')
       + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span>${tap ? `<span class="lc-chev" aria-hidden="true">${opened ? 'less ▴' : 'more ▾'}</span>` : ''}</div></div>`
-      + (!compact && tiles.length ? `<div class="lc-tiles">${tiles.join('')}</div>` : '')
       + (more ? `<div class="lc-more">${more}</div>` : '')
       + stepper
       + `${foot || ''}</li>`;
@@ -8362,7 +8450,7 @@
       ? miniBar(fair, imp, (v) => v) + `<span class="bw-cush">fair <b>${fair}%</b>${imp != null ? ` · tick: price <b>${r1(imp)}%</b>` : ''}</span>`
       : '';
     const pick = isMkt ? '<span class="odds-blank">no sharp book yet</span>'
-      : `<span class="ctx-pick">${esc(nick(side === 'home' ? g.home : g.away))}</span>${bar}`;
+      : `${ctxPick(nick(side === 'home' ? g.home : g.away), side === 'home' ? g.home : g.away)}${bar}`;
     const odds = typeof price === 'number'
       ? `<span class="odds-cell mono">${AM(price)}<i class="bk-tag">${bkLabel(book)}</i></span>`
       : (g.awayPrice != null || g.homePrice != null
@@ -10255,7 +10343,7 @@
       : '';
     const pick = isMkt
       ? '<span class="odds-blank">fewer than two sharp books</span>'
-      : `<span class="ctx-pick">${esc(lead ? lead.selection : '—')}</span>${bar}`;
+      : `${ctxPick(lead ? lead.selection : '—')}${bar}`;
     const odds = (!isMkt && lead && lead.price != null)
       ? `<span class="odds-cell mono">${AM(lead.price)}<i class="bk-tag">${bkLabel(lead.book)}</i></span>`
       : '<span class="odds-blank">no price</span>';

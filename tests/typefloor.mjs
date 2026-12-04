@@ -79,10 +79,11 @@ console.log('\n-- sentences and labels are Archivo --');
 const css2 = rules(fs.readFileSync(BOARD + '/style.css', 'utf8').replace(/\r\n/g, '\n'));
 const face = (sel) => { const r = css2.filter((x) => x.sel === sel); return r.length && r.some((x) => /font-family:\s*var\(--sans\)/.test(x.body)) && !r.some((x) => /font-family:\s*var\(--mono\)/.test(x.body)); };
 const tab = (sel) => css2.some((x) => x.sel === sel && /font-variant-numeric:\s*tabular-nums/.test(x.body));
-for (const sel of ['.lc-game', '.lc-meta', '.lc-ts', '.tb-head', '.pp-projbar .bw-cush', '.pr-clear', '.pod-meta', '.pod-edge', '.pk-check-out', '.roi-clv-note', '.roi-chart-cap']) {
+// The tiles' notes (.lc-ts) became For and Against's lines on 2026-12-01 (tests/legcase.mjs).
+for (const sel of ['.lc-game', '.lc-meta', '.lc-case ul', '.tb-head', '.pp-projbar .bw-cush', '.pr-clear', '.pod-meta', '.pod-edge', '.pk-check-out', '.roi-clv-note', '.roi-chart-cap']) {
   ok(face(sel) && tab(sel), `${sel} is Archivo with tabular digits`);
 }
-for (const sel of ['.lc-pk', '.lc-chev', '.pod-tg', '.calibration-xlabel', '.calibration-ylabel', '.model-health > summary span']) {
+for (const sel of ['.lc-pk', '.lc-chev', '.lc-case-h', '.pod-tg', '.calibration-xlabel', '.calibration-ylabel', '.model-health > summary span']) {
   ok(face(sel), `${sel}, a label, is Archivo`);
 }
 const px = (sel) => { const v = css2.filter((x) => x.sel === sel).map((x) => (x.body.match(/font-size:\s*([\d.]+)px/) || [])[1]).filter(Boolean); return v.length ? Number(v[v.length - 1]) : null; };

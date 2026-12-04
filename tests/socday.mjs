@@ -56,7 +56,7 @@ const state = { soccerLeague: 'all' };
 const noop = () => '';
 const ARGS = { state, el, document: { getElementById: (id) => (id === 'soccerLeagues' ? leagues : null) },
   socPropsCardHtml: noop, hotCardHtml: noop, socTodayParts: () => ({ top: '', ml: (t) => t }), socRecordHtml: noop, miniBar: noop, offerStar: noop, soccerMlLeg: () => ({}), soccerDetail: noop };
-const NAMES = ['esc', 'AM', 'BOOK_LABEL', 'bkLabel', 'ptDayOf', 'propDayName', 'propDayTitle', 'soccerKick', 'kickWhole',
+const NAMES = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'ptDayOf', 'propDayName', 'propDayTitle', 'soccerKick', 'kickWhole',
   'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'CLUB_DROP', 'shortClub',
   'renderSoccerLeagues', 'soccerEmptyHtml', 'soccerFavCard', 'soccerRow', 'renderSoccerGrid', 'renderSoccer', 'dispatchAction'];
 let F = null;

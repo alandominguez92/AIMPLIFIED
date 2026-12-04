@@ -3,7 +3,8 @@
 // a player we can get the detailed version of it rather than having to go all the way back up").
 //
 //   1. In Simple, a tap on a leg -- props and moneylines alike -- opens that one card in full where
-//      it is, the tiles and everything under them as Detailed draws it; a second tap folds it. The
+//      it is, For and Against (the tiles until 2026-12-01) and everything with them as Detailed
+//      draws it; a second tap folds it. The
 //      name is a button for keyboards and screen readers; the star still only stars.
 //   2. "Picks of the day" minimizes to a line an entry (its name, count, dots and its largest
 //      entry's units) and enlarges again, kept between visits.
@@ -59,7 +60,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
 const state = { slip: {} };
 let F, R;
 try {
@@ -74,7 +75,9 @@ try {
 const all = [...D.legs, ...D.ppPool, ...D.mlPool];
 const leg = (t) => all.find((x) => x.title === t);
 const jabari = leg('Jabari Smith Jr Over 0.5 BLK'), nuggets = leg('Nuggets ML');
-const tiles = (h) => (h.match(/<div class="lc-tile"/g) || []).length;
+// For and Against's lines (tests/legcase.mjs), the tiles' place since 2026-12-01.
+const tiles = (h) => { const at = h.indexOf('<div class="lc-case">'); if (at < 0) return 0;
+  const end = h.indexOf('</div></div>', h.indexOf('<div class="lc-against">', at)); return h.slice(at, end).split('<li').length - 1; };
 
 console.log('-- 1. Simple: a tap on the player opens his card where it is --');
 const jid = F.pickLeg(jabari).id, nid = F.pickLeg(nuggets).id;
@@ -83,15 +86,15 @@ console.log('        ' + text(JC).slice(0, 120));
 ok(JC.startsWith('<li class="lc"><div class="lc-top" data-action="leg-open" data-leg="' + esc(jid) + '">'), 'the top row is the tap, by the leg’s id');
 ok(JC.includes(`<button type="button" class="lc-nb" data-action="leg-open" data-leg="${esc(jid)}" aria-expanded="false"><b>Jabari Smith Jr</b> <span class="lc-pick">Over 0.5 BLK</span></button>`),
   'the name is the button, folded: aria-expanded false');
-ok(/<span class="lc-chev" aria-hidden="true">more ▾<\/span>/.test(JC) && tiles(JC) === 0 && !/lc-more/.test(JC), 'folded: "more ▾" under the chance, no tiles, nothing under them');
+ok(/<span class="lc-chev" aria-hidden="true">more ▾<\/span>/.test(JC) && tiles(JC) === 0 && !/lc-more|lc-case/.test(JC), 'folded: "more ▾" under the chance, no For or Against, nothing under it');
 ok(/<button type="button" class="lc-star" data-action="leg-add"/.test(JC), 'the star keeps its own action, so a tap on it stars and does not open');
 
 F.PICK_OPEN.add(jid);
 const JO = F.legRow(jabari, true), JD = F.legRow(jabari, false);
 ok(JO.startsWith('<li class="lc lc-opened"><div class="lc-top" data-action="leg-open"'), 'opened: marked, and the row still folds it again');
 ok(/aria-expanded="true"/.test(JO) && /<span class="lc-chev" aria-hidden="true">less ▴<\/span>/.test(JO), 'aria-expanded true, "less ▴"');
-const body = (h) => h.slice(h.indexOf('<div class="lc-tiles">'));
-ok(tiles(JO) === tiles(JD) && tiles(JO) >= 2 && body(JO) === body(JD), 'the tiles and all under them exactly as Detailed draws them');
+const body = (h) => h.slice(h.indexOf('<div class="lc-more">'));
+ok(tiles(JO) === tiles(JD) && tiles(JO) >= 2 && body(JO) === body(JD) && /<div class="lc-more">/.test(JO), 'For and Against and all with them exactly as Detailed draws them');
 ok(/pp-projbar/.test(JO), 'his projection bar and his last games with them');
 const QC = F.legRow(leg('Derik Queen Under 6 REB'), true);
 ok(tiles(QC) === 0 && /aria-expanded="false"/.test(QC) && !/lc-opened/.test(QC), 'only that card: the next leg stays folded');
@@ -101,7 +104,7 @@ ok(NC.includes(`<button type="button" class="lc-nb" data-action="leg-open" data-
   'a moneyline opens the same way');
 F.PICK_OPEN.add(nid);
 const NO = F.legRow(nuggets, true);
-ok(tiles(NO) === tiles(F.legRow(nuggets, false)) && /pk-books/.test(NO), 'opened: its price tile and every book');
+ok(tiles(NO) === tiles(F.legRow(nuggets, false)) && /its -420 price needs/.test(NO) && /pk-books/.test(NO), 'opened: what its price needs, in For or Against, and every book');
 F.PICK_OPEN.delete(jid);
 ok(tiles(F.legRow(jabari, true)) === 0 && /aria-expanded="false"/.test(F.legRow(jabari, true)), 'a second tap folds it again');
 F.PICK_OPEN.clear();

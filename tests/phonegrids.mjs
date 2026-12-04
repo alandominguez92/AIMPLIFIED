@@ -23,7 +23,8 @@ const grids = [];
 for (const m of css.matchAll(/([^{}]+)\{[^{}]*grid-template-columns:\s*repeat\(\s*auto-(?:fit|fill)\s*,\s*minmax\(\s*((?:min\([^)]*\))|[^,]+?)\s*,/g)) {
   grids.push({ sel: m[1].trim().split('\n').pop().trim(), min: m[2].replace(/\s+/g, ' ') });
 }
-ok(grids.length >= 8, `found the page's wrapping grids (${grids.length})`);
+// Seven since 2026-12-01: the leg card's tiles (two grids) became For and Against, two set columns.
+ok(grids.length >= 7, `found the page's wrapping grids (${grids.length})`);
 const tooWide = grids.filter((g) => { const px = /^(\d+(?:\.\d+)?)px$/.exec(g.min); return px && Number(px[1]) > PHONE_COL; });
 ok(!tooWide.length, `no bare minimum wider than ${PHONE_COL}px (${tooWide.map((g) => `${g.sel} ${g.min}`).join('; ') || 'none'})`);
 const tr = grids.find((g) => g.sel === '.tr-two');

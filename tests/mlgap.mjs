@@ -6,8 +6,9 @@
 // about 79%." It did: the gap was measured from kellyP, the chance the stake is sized on (the one
 // shown, brought toward how legs like it have landed), not from the one shown. And the chart under
 // a leg named its two lines only in a title, which a phone never shows. What has to hold:
-//   - the leg card's "Book at ... needs" tile and the bar under a moneyline measure the gap from
-//     the chance shown, and the bar's fill is that chance
+//   - the leg card's "Book at ... needs" tile (since 2026-12-01 a line in For or Against, "3.9
+//     points short of the 85.2% its -575 price needs") and the bar under a moneyline measure the
+//     gap from the chance shown, and the bar's fill is that chance
 //   - where the stake's chance sits under it, a title on both names it; where they agree, none
 //   - the chart under a leg names its lines: a swatch of each line's colour beside its numbers,
 //     and the title stays
@@ -63,7 +64,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -74,9 +75,10 @@ try {
     + `\n${legRowSrc}\nreturn { legRow, mlChanceLineHtml, priceSparkHtml };`)(state, esc);
 } catch (e) { console.log(`  FAIL  the card lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
-const tilesOf = (h) => [...h.matchAll(/<div class="lc-tile"(?: title="([^"]*)")?><span class="lc-tk">([^<]*)<\/span><b class="lc-tv([^"]*)">([^<]*)<\/b>(?:<span class="lc-ts">([\s\S]*?)<\/span>)?<\/div>/g)]
-  .map((m) => ({ title: m[1] || '', key: m[2], cls: m[3].trim(), value: m[4], sub: text(m[5] || '') }));
-const tile = (h, re) => tilesOf(h).find((t) => re.test(t.key)) || {};
+// What its price needs: the tile until 2026-12-01, a line in For or Against since (tests/legcase.mjs),
+// its text, its title, and which list it is in.
+const priceLine = (h) => { const m = /<li(?: title="([^"]*)")?>((?:(?!<\/li>)[\s\S])*? price needs)<\/li>/.exec(h);
+  return m ? { title: m[1] || '', text: text(m[2]), against: h.indexOf(m[0]) > h.indexOf('<div class="lc-against">') } : {}; };
 const need = (am) => (am < 0 ? -am / (-am + 100) : 100 / (am + 100)) * 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 const barTitle = (h) => (/<span class="pp-projbar"(?: title="([^"]*)")?>/.exec(h) || [])[1] || '';
@@ -85,11 +87,11 @@ console.log('-- Scotland at -575, Nov 13: the doc\'s Juventus --');
 const scot = D13.legs.find((x) => x.title === 'Scotland ML');
 console.log(`        p ${scot.p}, kellyP ${scot.kellyP}, ${scot.odds} needs ${r1(need(scot.odds))}; old gap ${r1(scot.kellyP - need(scot.odds))}, new ${r1(scot.p - need(scot.odds))}`);
 ok(scot && scot.kind === 'soccer_fav' && scot.p === 81.3 && scot.kellyP === 77.8 && scot.odds === -575, 'a soccer favourite over 80%: 81.3% shown, 77.8% on its record, at -575');
-const S = F.legRow(scot, false), st = tile(S, /^Book at -575 needs$/);
-console.log(`        [${st.key}: ${st.value} / ${st.sub}]`);
-ok(st.value === '85.2%' && st.sub === '3.9 short' && st.cls === '', `the tile: -575 needs 85.2%, the 81.3% shown is 3.9 short ("${st.sub}")`);
-ok(!/7\.4 short/.test(S), 'not the 7.4 its record-adjusted 77.8% made it');
-ok(st.title === 'The stake is sized on 77.8%: the 81.3% shown, brought toward how legs like it have landed', `the tile's title names the stake's chance ("${st.title}")`);
+const S = F.legRow(scot, false), st = priceLine(S);
+console.log(`        [${st.against ? 'Against' : 'For'}: ${st.text}]`);
+ok(st.text === '3.9 points short of the 85.2% its -575 price needs' && st.against, `against it: -575 needs 85.2%, the 81.3% shown is 3.9 short ("${st.text}")`);
+ok(!/7\.4 (short|points)/.test(S), 'not the 7.4 its record-adjusted 77.8% made it');
+ok(st.title === 'The stake is sized on 77.8%: the 81.3% shown, brought toward how legs like it have landed', `the line's title names the stake's chance ("${st.title}")`);
 const sb = F.mlChanceLineHtml(scot);
 console.log('        ' + text(sb));
 ok(text(sb) === 'chance 81.3% · -575 needs 85.2% · 3.9 points short', `the bar under it says the same: "${text(sb)}"`);
@@ -100,12 +102,12 @@ console.log('\n-- the Nuggets at -435 and the Pistons at -370, Nov 27 --');
 NOW = RealDate.parse(D27.asOf);
 const nug = D27.legs.find((x) => x.title === 'Nuggets ML'), pis = D27.legs.find((x) => x.title === 'Pistons ML');
 ok(nug.p === 79.3 && nug.kellyP === 76.8 && pis.p === 76.3 && pis.kellyP === 76.3, 'the Nuggets: 79.3% shown, 76.8% on the record; the Pistons: 76.3% both');
-const N = F.legRow(nug, false), nt = tile(N, /^Book at -435 needs$/);
-ok(nt.value === '81.3%' && nt.sub === '2 short' && /76\.8%: the 79\.3% shown/.test(nt.title), `the Nuggets' tile: 81.3% needed, "${nt.sub}" (was 4.5), titled with 76.8%`);
+const N = F.legRow(nug, false), nt = priceLine(N);
+ok(nt.text === '2 points short of the 81.3% its -435 price needs' && nt.against && /76\.8%: the 79\.3% shown/.test(nt.title), `the Nuggets: 81.3% needed, "${nt.text}" (was 4.5), titled with 76.8%`);
 ok(text(F.mlChanceLineHtml(nug)) === 'chance 79.3% · -435 needs 81.3% · 2 points short', `their bar: "${text(F.mlChanceLineHtml(nug))}"`);
-const P = F.legRow(pis, false), pt = tile(P, /^Book at -370 needs$/);
-ok(pt.value === '78.7%' && pt.sub === '2.4 short' && pt.title === '' && barTitle(F.mlChanceLineHtml(pis)) === '',
-  `the Pistons, the two chances one: "${pt.sub}", and no title on the tile or the bar`);
+const P = F.legRow(pis, false), pt = priceLine(P);
+ok(pt.text === '2.4 points short of the 78.7% its -370 price needs' && pt.title === '' && barTitle(F.mlChanceLineHtml(pis)) === '',
+  `the Pistons, the two chances one: "${pt.text}", and no title on the line or the bar`);
 
 console.log('\n-- the chart\'s key --');
 NOW = RealDate.parse(D13.asOf);

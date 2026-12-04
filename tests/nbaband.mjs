@@ -22,7 +22,7 @@ const NBA7 = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', '
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'propData', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'sharpBooksText', 'nbaNick',
   'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs', 'nbaBlkMoreHtml'];
 
@@ -98,24 +98,30 @@ ok(C.nbaBandLandedHtml({ byBand: { '70+': { n: 0, hit: 0, hitRate: null } } }, 7
 // under the big number is the sharp range's, and the model's range rides with its chance on the
 // third line ("model 81% (its 70%+ landed 54%)"). Since 2026-11-17 the rows are leg cards (step 7):
 // the model's bit sits in the Sharp books tile, or among the tags where the books haven't priced it.
+// Since 2026-12-01 the tile is a line in For or Against (tests/legcase.mjs), the bit in it, its
+// number in bold, against what the entry needs a leg: "Model 69% (its 65-70% landed 63%): over
+// 57.7%" (the sharp books' 54% is the big number, not said again). Within a point of the bar it is
+// a plain tag, as it was.
 console.log('\n-- on the card, beside the model\'s chance --');
 const before = (html, name) => (html.split(`<b>${name}</b>`)[1] || '').split('<li class="lc')[0];
 const card = C.nbaPpCardHtml();
 const unders = card.split('<h3 class="pk-gh">Blocks: More</h3>')[0];
 const shown = [...unders.matchAll(/<span class="lc-name"><b>([^<]+)<\/b>/g)].map((m) => m[1]);
 const top = shown.map((n) => b.legs.find((x) => x.player === n));
-const modelBit = (html) => (html.match(/<span class="tc-model"[^>]*>[^<]*<\/span>/) || [''])[0];
+const modelBit = (html) => (html.match(/<span class="tc-model"[^>]*>(?:[^<]|<\/?b>)*<\/span>/) || [''])[0];
 const rangeOf = (p) => (landed(p).match(/^(.*?) legs landed (\d+)% \((\d+ of \d+)\)$/) || []).slice(1);
 ok(top.length === 5 && top.every(Boolean) && (unders.match(/class="tc-model"/g) || []).length === top.length, `each of the ${top.length} legs carries one: ${shown.join(', ')}`);
 for (const x of top) {
   const bit = modelBit(before(unders, x.player));
   const [what, rate, count] = rangeOf(x.model_under);
-  ok(text(bit) === `model ${Math.round(x.model_under)}% (its ${what === '<55%' ? 'under 55%' : what} landed ${rate}%)` && bit.includes(count),
+  // A line in the lists starts with it: "Model 69% (…)".
+  ok(text(bit).replace(/^Model /, 'model ') === `model ${Math.round(x.model_under)}% (its ${what === '<55%' ? 'under 55%' : what} landed ${rate}%)` && bit.includes(count),
     `${x.player} at ${x.model_under}: "${text(bit)}", ${count} on hover`);
 }
 const ajay = before(unders, 'Ajay Mitchell'), davion = before(unders, 'Davion Mitchell');
 ok(ajay.indexOf('no sharp line yet') >= 0 && ajay.indexOf('no sharp line yet') < ajay.indexOf('class="tc-model"') && ajay.indexOf('class="tc-model"') < ajay.indexOf('class="lc-p"'), 'not priced: among the tags, after "no sharp line yet"');
-ok(/<span class="lc-tk">Sharp books<\/span><b class="lc-tv">54%<\/b><span class="lc-ts"><span class="tc-model"/.test(davion), "priced: under the sharp books' chance, in their tile");
+ok(/<li><span class="tc-model"[^>]*>Model <b>69%<\/b> \(its 65-70% landed 63%\)<\/span>: over 57\.7%<\/li>/.test(davion) && !/Sharp books/.test(davion),
+  "priced: a line in For, against a 2-pick Power's 57.7%; the sharp books' 54% is the big number, not said again");
 
 console.log('\n-- a tapped line moves the range --');
 const reed = b.legs.find((x) => x.player === 'Paul Reed Jr');

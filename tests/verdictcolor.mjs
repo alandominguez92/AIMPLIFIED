@@ -55,7 +55,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -105,7 +105,9 @@ const heldNba = { ...jabari, offPicks: { text: 'off Picks: these landed 59 of 11
 const HN = F.legRow(heldNba, false), hn = big(HN);
 ok(hn.cls === 'v-held' && hn.pct === '62%', `Jabari's 62% held off Picks, as the NBA blocks Mores are: plain, not teal (${hn.cls})`);
 ok(hn.title.includes('4.4 over the 57.7%') && hn.title.includes('Held off Picks, so left plain'), `the margin still on hover, and why it isn't coloured: "${hn.title}"`);
-ok(/<span class="tc-wait"[^>]*>off Picks: these landed 59 of 114 since Oct 27<\/span>/.test(HN), 'the amber tag still says why');
+// Open, why is a line in Against since 2026-12-01 (tests/legcase.mjs), its title kept; folded, the amber tag.
+ok(/<li title="Blocks Mores came off Picks of the day from Nov 24[^"]*">Off Picks: these landed 59 of 114 since Oct 27<\/li>/.test(HN)
+  && /<span class="tc-wait"[^>]*>off Picks: these landed 59 of 114 since Oct 27<\/span>/.test(F.legRow(heldNba, true)), 'Against still says why, and a folded card\'s amber tag');
 const heldNhl = big(F.legRow({ ...jabari, offPicks: { band: '55-60', hit: 9, n: 20 } }, false));
 ok(heldNhl.cls === 'v-held', `an NHL More held by its band's record: plain (${heldNhl.cls})`);
 ok(at(5, () => big(F.legRow(heldNba, false))).cls === 'v-held', 'and plain at any size');
@@ -121,7 +123,8 @@ ok(/color:var\(--text\)/.test(rule('.lc-pct')) && !/--model/.test(rule('.lc-pct'
 ok(/color:var\(--positive\)/.test(rule('.lc-pct.v-up')) && /color:var\(--danger\)/.test(rule('.lc-pct.v-down')), 'teal over, coral short');
 ok(!/\.lc-pct\.v-(even|held)[^{]*\{[^}]*color/.test(css), 'nothing colours one within a point or one held off Picks');
 ok(!/\.lc-pct\.tc-band-(good|weak)/.test(css), "the NBA tab's 54% green rule is gone");
-const coral = ['.lc-tv.o', '.lc-ts .o', '.pk-hist .pk-down', '.pk-lr.pk-miss', '.pod-sum .o', '.lol-miss', '.tc-sharp.down', '.pk-rec.tc-band-weak', '.tc-p.tc-band-weak'];
+// The tiles' short marks (.lc-tv.o, .lc-ts .o) gave way to Against's head on 2026-12-01.
+const coral = ['.lc-against .lc-case-h', '.pk-hist .pk-down', '.pk-lr.pk-miss', '.pod-sum .o', '.lol-miss', '.tc-sharp.down', '.pk-rec.tc-band-weak', '.tc-p.tc-band-weak'];
 const notCoral = coral.filter((s) => !/color:var\(--danger\)/.test(rule(s)));
 ok(!notCoral.length, `short, a miss and a losing day in coral: ${notCoral.length ? `not yet ${notCoral.join(', ')}` : coral.join(', ')}`);
 ok(/^\.tc-sharp-chip\.down \{ color:var\(--danger\); border-color:color-mix\(in srgb, var\(--danger\)/m.test(css), "the NBA card's sharp chip below the line, coral with its border");

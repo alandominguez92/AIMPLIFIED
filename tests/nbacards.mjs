@@ -54,7 +54,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
   'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs',
   'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
@@ -70,8 +70,12 @@ try {
 } catch (e) { console.log(`  FAIL  the NBA cards lift out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const cards = (h) => h.split('<li class="lc').slice(1);
 const cardOf = (h, name, pick) => cards(h).find((r) => r.includes(`<b>${name}</b>`) && (!pick || r.includes(pick))) || '';
-const tilesOf = (h) => [...h.matchAll(/<div class="lc-tile"(?: title="[^"]*")?><span class="lc-tk">([^<]*)<\/span><b class="lc-tv[^"]*">([^<]*)<\/b>(?:<span class="lc-ts">([\s\S]*?)<\/span>)?<\/div>/g)]
-  .map((m) => `${m[1]}: ${m[2]}${m[3] ? ` (${text(m[3])})` : ''}`);
+// For and Against (tests/legcase.mjs) in the tiles' place since 2026-12-01: "+ " a line for, "- " against.
+const caseOf = (h) => { const at = h.indexOf('<div class="lc-case">'); if (at < 0) return [];
+  const ag = h.indexOf('<div class="lc-against">', at), end = h.indexOf('</div></div>', ag);
+  const lis = (s) => [...s.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  return [...lis(h.slice(at, ag)).map((t) => `+ ${t}`), ...lis(h.slice(ag, end)).map((t) => `- ${t}`)]; };
+const tilesOf = caseOf;
 const tagsOf = (h) => text((/<span class="lc-tags">([\s\S]*?)<\/span><\/div><div class="lc-p">/.exec(h) || ['', ''])[1]);
 const bigOf = (h) => (/<b class="lc-pct([^"]*)"(?: title="[^"]*")?>(\d+)%<\/b>/.exec(h) || []).slice(1);
 
@@ -101,8 +105,9 @@ const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || ['']
 ok(/<h3 class="lc-kick" id="lcBestH-nba">Best NBA leg still open<\/h3>/.test(best) && /<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(best),
   'the large card: "Best NBA leg still open", Jabari Smith Jr\'s blocks More');
 console.log('        ' + tilesOf(best).join(' | '));
-ok(tilesOf(best).join(' | ') === 'Projection: 1 vs line 0.5 (0.5 cushion) | Legs like this: 60% · 47 of 78 (since the rule (Oct 27): 31 of 55 (56%)) | 2-pick Power needs 57.7%: clears by 2.6 (on its record) | Market: PrizePicks 0.5 (no sharp price at this line)',
-  "its four tiles, Picks' own: projection, legs like this, the break-even, the market");
+// For and Against since 2026-12-01 (tests/legcase.mjs): the tiles' facts, and his last ten.
+ok(tilesOf(best).join(' | ') === "+ Legs like this landed 60% (47 of 78), 2.6 over a 2-pick Power's 57.7%. Since the rule (Oct 27): 31 of 55 (56%) | + Over 0.5 in 7 of his last 10 | + Projection 1 blocks, 0.5 above the line | - No sharp book prices 0.5, so the 62% is the model's alone",
+  "Picks' own: legs like this over the break-even, his last ten, the projection for it; no sharp price against");
 const ul = top.slice(top.indexOf('<h3 class="pk-gh">PrizePicks unders</h3>'), top.indexOf('<div class="pk-grp nba-blk">'));
 const bl = top.slice(top.indexOf('<div class="pk-grp nba-blk">'));
 ok(/<div class="tc-head"><h3 class="pk-gh">PrizePicks unders<\/h3><span class="tc-rec"[^>]*>Sharp 54%\+: <b>\d+ of \d+<\/b><\/span><\/div>/.test(top) && /A leg Picks lists shows Picks' own chance\./.test(ul),
@@ -128,18 +133,24 @@ console.log('        ' + tilesOf(pgc).join(' | ') + ' || ' + tagsOf(pgc));
 // picked, a 2-pick Power's 57.7, and his 57.0 is within a point of it.
 ok(bigOf(pgc).join(',') === ' v-even,57' && /title="FanDuel[^"]*: their price at PrizePicks' line, de-vigged, the middle of them\. 0\.7 short of the 57\.7% a 2-pick power needs a leg"/.test(pgc),
   "George: the sharp 57% large, plain 0.7 short of a 2-pick Power's 57.7, whose number and the margin on hover");
-ok(tilesOf(pgc)[0] === 'Sharp books: 57% (model 49% (its under 55% landed 51%))' && tilesOf(pgc)[1] === 'Legs like this: 58% · 64 of 111', "the model's beside it with its range, then the sharp range's record");
+// For and Against since 2026-12-01 (tests/legcase.mjs): the model, 8.7 short of the 57.7 a 2-pick
+// Power needs, is against him; so are his last eight and his projection, on the card already as
+// the bars and the bar. The sharp books' 57% is the big number, not said again.
+ok(tilesOf(pgc).join(' | ') === "+ Legs like this landed 58% (64 of 111), right at a 2-pick Power's 57.7% | - Model 49% (its under 55% landed 51%): short of 57.7% | - Under 1.5 in 2 of his last 8 | - Projection 1.8 steals, 0.3 above the line",
+  "the sharp range's record for him; the model with its range, his last eight and his projection against");
 // His minutes first since 2026-11-17 (tests/minutes.mjs), off the props card the tab has loaded.
 // His last games as bars with the rates over them since 2026-11-30 (step 3, tests/lastgames.mjs):
 // off the props card's last eight here, so L5 and the eight.
 ok(tagsOf(pgc) === '30.6 min last 5, usually 30.5 book u1.5 -118 · season: under 3 of 10' && /class="lgm"/.test(pgc) && /\bL8 25% 2\/8\b/.test(text(pgc)), 'his minutes, the book\'s line and his season, as the old row had them; his last games drawn');
 ok(bigOf(cardOf(ul, 'Aaron Gordon')).join(',') === ' v-down,54' && bigOf(cardOf(ul, 'Jabari Smith Jr')).join(',') === ' v-down,53', "Gordon's 53.5 and Jabari's 53.4, over 4 short of 57.7: coral");
 const gc = cardOf(ul, 'Aaron Gordon');
-ok(/PP line read 4h ago: check the app/.test(tagsOf(gc)) && /<span class="sp-lbl">PP shows<\/span>/.test(gc) && !/PP shows/.test(pgc), 'assists: how old the read is, and the line to set; steals neither');
+// An old read stays a tag on an open card too (a risk to check, not a side: tests/legcase.mjs).
+ok(/PP line read 4h ago: check the app/.test(tagsOf(gc)) && !tilesOf(gc).some((l) => /read/.test(l)) && /<span class="sp-lbl">PP shows<\/span>/.test(gc) && !/PP shows/.test(pgc), 'assists: how old the read is, and the line to set; steals neither');
 ok(/Same game as Paul George/.test(tagsOf(cardOf(ul, 'Payton Pritchard'))) && /Same player as another leg/.test(tagsOf(cardOf(ul, 'Jabari Smith Jr'))) && !/Same/.test(tagsOf(pgc)),
   'the second leg from a game says so; Jabari\'s rebounds, under his own blocks More, say "Same player"');
 const qc = cardOf(ul, 'Derik Queen');
-ok(bigOf(qc)[1] === '56' && /PP \+0\.5 vs book/.test(tagsOf(qc)) && tilesOf(qc)[0] === 'Sharp books: 45% (model 51%)' && /<span class="sp-lbl">PP shows<\/span>/.test(qc), "Queen, Picks' rebounds Less: its 56%, PrizePicks above the book, the sharp and model numbers, the line to set");
+ok(bigOf(qc)[1] === '56' && tilesOf(qc).includes("+ PrizePicks' line is 0.5 above the books'") && !/vs book/.test(tagsOf(qc)) && tilesOf(qc).includes('- Sharp books 45%, model 51%: both short of 57.7%')
+  && /<span class="sp-lbl">PP shows<\/span>/.test(qc), "Queen, Picks' rebounds Less: its 56%, PrizePicks above the book (for an Under), the sharp books and the model both short of a 2-pick Power's 57.7, the line to set");
 ok(/<b class="lc-pct v-down"[^>]*>56%<\/b>/.test(cardOf(bl, 'Andrew Wiggins')) && /Blocks: where the model leaned More/.test(bl), "Wiggins' More at 56% (55.5, 2.2 short: coral; not yet held off Picks on Nov 16); the Mores' record line kept");
 
 console.log('\n-- 3. the moneylines, with every game\'s prices under them --');
@@ -151,13 +162,13 @@ ok(/<h3 class="pk-gh">Every game’s price<\/h3><div class="board view-moneyline
 
 console.log('\n-- 4. the reader\'s choices --');
 state.entrySize = 6;
-ok(/6-pick Flex needs 54\.2%: clears by 3\.5/.test(tilesOf(cardOf(F.nbaTodayParts().top, 'Paul George')).join(' | ')), "entry size 6: George's record clears a 6-Flex's 54.2% by 3.5");
+ok(tilesOf(cardOf(F.nbaTodayParts().top, 'Paul George')).includes("+ Legs like this landed 58% (64 of 111), 3.5 over a 6-pick Flex's 54.2%"), "entry size 6: George's record clears a 6-Flex's 54.2% by 3.5");
 state.entrySize = 2;
 state.legView = 'simple';
 const sp = F.nbaTodayParts();
-ok(/<article class="lc lc-best"/.test(sp.top) && cards(sp.top).every((r) => /data-action="leg-open"/.test(r) && !/lc-tiles/.test(r) && !/PP shows/.test(r)), 'Simple: the best card stays open, every other leg its top row, a tap away');
+ok(/<article class="lc lc-best"/.test(sp.top) && cards(sp.top).every((r) => /data-action="leg-open"/.test(r) && !/lc-case/.test(r) && !/PP shows/.test(r)), 'Simple: the best card stays open, every other leg its top row, a tap away');
 F.PICK_OPEN.add(unders[3].legId);
-ok(/lc-tiles/.test(cardOf(F.nbaTodayParts().top, 'Aaron Gordon')) && /PP shows/.test(cardOf(F.nbaTodayParts().top, 'Aaron Gordon')), 'a tapped leg opens where it is, its line to set with it');
+ok(/class="lc-case"/.test(cardOf(F.nbaTodayParts().top, 'Aaron Gordon')) && /PP shows/.test(cardOf(F.nbaTodayParts().top, 'Aaron Gordon')), 'a tapped leg opens where it is, its line to set with it');
 F.PICK_OPEN.clear();
 state.legView = 'detailed';
 const gl = PP.legs.find((x) => x.player === 'Aaron Gordon' && x.market === 'ast');
@@ -167,7 +178,8 @@ console.log('        ' + text(set).slice(0, 200));
 ok(/Under 3\.5 Ast/.test(set) && /you set 3\.5, read 2\.5/.test(tagsOf(set)) && /<span class="sp-lbl">You set<\/span>/.test(set) && /Back to 2\.5/.test(set), 'Gordon set at 3.5: the leg reads 3.5, says so, and goes back to 2.5');
 ok(Number(bigOf(set)[1]) > 54 && !/PP line read/.test(tagsOf(set)), 'his chance worked out again at 3.5, and no read age: the number is the one in front of you');
 // The old rows said "PP 2.5 → 3.5" here too, as if PrizePicks had moved it (ppMovedTag reads the line on the leg).
-ok(!/PP 2\.5 → 3\.5/.test(tagsOf(set)) && /PP \+1 vs book/.test(tagsOf(set)), "a line set isn't PrizePicks moving it; it does sit a point above the book's");
+// Above the book's is a line in For on an open card since 2026-12-01 (an Under's), the tag before.
+ok(!/PP 2\.5 → 3\.5/.test(tagsOf(set)) && tilesOf(set).includes("+ PrizePicks' line is 1 above the books'"), "a line set isn't PrizePicks moving it; it does sit a point above the book's");
 state.ppLines = {};
 
 console.log('\n-- 5. who is out, and who is listed --');

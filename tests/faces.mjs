@@ -135,9 +135,10 @@ ok(!/bet-at/.test(rodgers) && /hl-edge/.test(rodgers), "a passing-TD under keeps
 const rodgersDk = F.heroLegHtml({ ...pp, kind: 'nfl_ptd', sport: 'nfl', title: 'Aaron Rodgers Under 1.5 Pass TDs', odds: -144, ev: 4.7, stake: 1, betAt: -162,
   link: 'https://sportsbook.draftkings.com/?outcomes=0ML86944643_1', spec: { sport: 'nfl', player: 'Aaron Rodgers', market: 'pass_tds', side: 'Under', pp: { line: 1.5, under: 61.8 } } });
 ok(/Bet at DraftKings/.test(rodgersDk) && /hl-edge/.test(rodgersDk), "DraftKings' is");
-const rpSrc = lift('renderPicks') + lift('legCardHtml');
-// Since the leg card (2026-11-16) a moneyline's price sits in its "Book at -420 needs" tile.
-ok(rpSrc.includes("tiles.push(tile(`Book at ${esc(AM(x.odds))} needs`") && rpSrc.includes("!team && typeof x.odds === 'number' ? `<div class=\"lc-line\">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`")
+const rpSrc = lift('renderPicks') + lift('legCardHtml') + lift('legCase');
+// Since the leg card (2026-11-16) a moneyline's price sat in its "Book at -420 needs" tile; since
+// 2026-12-01 in For or Against, "1.3 points short of the 80.8% its -420 price needs" (tests/legcase.mjs).
+ok(rpSrc.includes("const at = `the ${Math.round(need * 10) / 10}% its ${esc(AM(x.odds))} price needs`;") && rpSrc.includes("!team && typeof x.odds === 'number' ? `<div class=\"lc-line\">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`")
   && /team \? '' : betLinkHtml\(legLink\(x\)\),\n\s+booksHtml\(x\.books, team\),/.test(rpSrc), "the list and the pool the same: a moneyline's row has its price, no edge line, no button, and its books to read only");
 ok(!/moneylines are sportsbook bets/.test(rpSrc), 'and the list no longer calls moneylines sportsbook bets');
 const nbaMl = F.heroLegHtml({ ...pp, kind: 'nba_ml', sport: 'nba', title: 'Celtics ML', odds: -330,

@@ -2,7 +2,10 @@
 // left, the name with the pick beside it, the game line and its tags under
 // them, the chance big on the right, then tiles for what used to be a run of
 // chips -- the sharp books (or what a moneyline's price needs), the record for
-// legs like this, and that record against the entry's break-even.
+// legs like this, and that record against the entry's break-even. Since
+// 2026-12-01 (the design review's step 4) those facts are lines in For and
+// Against instead (tests/legcase.mjs has their rules); here, that each is
+// still on the card, once.
 //
 // Read on the Picks payload recorded on Nov 16 at 09:10 UTC (the one the
 // preview drew): Jabari Smith Jr's blocks More, Derik Queen's rebounds Less
@@ -54,7 +57,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -68,9 +71,14 @@ try {
 const all = [...D.legs, ...D.ppPool, ...D.mlPool];
 const leg = (t) => all.find((x) => x.title === t);
 const jabari = leg('Jabari Smith Jr Over 0.5 BLK'), queen = leg('Derik Queen Under 6 REB'), nuggets = leg('Nuggets ML');
-const tilesOf = (h) => [...h.matchAll(/<div class="lc-tile"(?: title="([^"]*)")?><span class="lc-tk">([^<]*)<\/span><b class="lc-tv([^"]*)">([^<]*)<\/b>(?:<span class="lc-ts">([\s\S]*?)<\/span>)?<\/div>/g)]
-  .map((m) => ({ title: m[1] || '', key: m[2], cls: m[3].trim(), value: m[4], sub: text(m[5] || '') }));
-const tile = (h, re) => tilesOf(h).find((t) => re.test(t.key)) || {};
+// For and Against (in the tiles' place since 2026-12-01): "+ " a line for, "- " against, as read.
+const caseOf = (h) => { const at = h.indexOf('<div class="lc-case">'); if (at < 0) return [];
+  const ag = h.indexOf('<div class="lc-against">', at), end = h.indexOf('</div></div>', ag);
+  const lis = (s) => [...s.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  return [...lis(h.slice(at, ag)).map((t) => `+ ${t}`), ...lis(h.slice(ag, end)).map((t) => `- ${t}`)]; };
+const line = (h, re) => caseOf(h).find((l) => re.test(l)) || '';
+// What the big number's title says.
+const bigTitle = (h) => ((/<b class="lc-pct[^"]*"(?: title="([^"]*)")?>/.exec(h) || [])[1] || '').replace(/&#39;/g, "'");
 const tagsOf = (h) => (/<span class="lc-tags">([\s\S]*?)<\/span><\/div><div class="lc-p">/.exec(h) || [])[1] || '';
 for (const x of [jabari, queen, nuggets]) console.log(`        ${x.title}: p ${x.p}${x.sharp != null ? `, sharp ${x.sharp}, model ${x.modelP}` : ''}${x.odds != null ? `, ${x.odds}, kelly ${x.kellyP}` : ''}, record ${x.record.hit} of ${x.record.n} (${x.record.hitRate}%)`);
 
@@ -92,58 +100,64 @@ const Jon = F.legRow(jabari, false);
 delete state.slip[F.offerLeg(F.pickLeg(jabari))];
 ok(/class="lc-star on"/.test(Jon) && /aria-pressed="true" aria-label="Remove [^"]+ from your slip">★<\/button>/.test(Jon), 'on the slip: the star fills, and the label says it takes it off');
 
-console.log('\n-- 2. tiles in place of the chips --');
-const rec = (x) => ({ v: `${F.pct0(x.record.hitRate)} · ${x.record.hit} of ${x.record.n}`, d: Math.round((x.record.hitRate - 57.7) * 10) / 10 });
-const jt = tilesOf(J), jr = rec(jabari);
-console.log('        ' + jt.map((t) => `[${t.key}: ${t.value}${t.sub ? ' / ' + t.sub : ''}]`).join(' '));
-ok(tile(J, /^Legs like this$/).value === jr.v && jr.v === '60% · 47 of 78', `the record for legs like this: "${jr.v}", the payload's own`);
-ok(/since the rule \(Oct 27\): 31 of 55/.test(tile(J, /^Legs like this$/).sub), 'with its count since the rule changed, as the record line had it');
-ok(tile(J, /^2-pick Power needs 57\.7%$/).value === `clears by ${jr.d}` && jr.d === 2.6 && tile(J, /2-pick/).cls === 'u', 'against a 2-pick Power\'s 57.7%: "clears by 2.6", in green');
-ok(!tile(J, /^Sharp books$/).key, 'no sharp tile where the payload has no sharp chance (a blocks More)');
+console.log('\n-- 2. For and Against in place of the chips (the tiles 2026-11-16 to 12-01) --');
+const rec = (x) => ({ pct: F.pct0(x.record.hitRate), of: `${x.record.hit} of ${x.record.n}`, d: Math.round((x.record.hitRate - 57.7) * 10) / 10 });
+const jr = rec(jabari);
+console.log('        ' + caseOf(J).join(' | '));
+ok(line(J, /Legs like this/) === `+ Legs like this landed ${jr.pct} (${jr.of}), ${jr.d} over a 2-pick Power's 57.7%. Since the rule (Oct 27): 31 of 55 (56%)` && jr.pct === '60%' && jr.of === '47 of 78',
+  `the record for legs like this, the payload's own (${jr.pct}, ${jr.of}), with its count since the rule changed, as the record line had it`);
+ok(jr.d === 2.6 && line(J, /Legs like this/).startsWith('+ '), "2.6 over a 2-pick Power's 57.7%: for it");
+ok(line(J, /sharp/i) === "- No sharp book prices 0.5, so the 62% is the model's alone", "no sharp chance in the payload (a blocks More): against it, the chance the model's alone");
 const Q = F.legRow(queen, false), qr = rec(queen);
-console.log('        ' + tilesOf(Q).map((t) => `[${t.key}: ${t.value}${t.sub ? ' / ' + t.sub : ''}]`).join(' '));
-ok(tile(Q, /^Sharp books$/).value === F.pct0(queen.sharp) && tile(Q, /^Sharp books$/).sub === `model ${F.pct0(queen.modelP)}`, `the sharp books' chance with the model's under it: ${F.pct0(queen.sharp)}, model ${F.pct0(queen.modelP)}`);
-ok(tile(Q, /2-pick/).value === `record ${Math.abs(qr.d)} short` && qr.d === -5.1 && tile(Q, /2-pick/).cls === 'o', 'a record under the break-even: "record 5.1 short", in the warning colour');
-ok(!/tc-sharp|>model \d+%</.test(tagsOf(Q)) && /PP \+0\.5 vs book/.test(tagsOf(Q)), 'the sharp and model chips leave the tags; "PP +0.5 vs book" stays');
-// Its 56.1 is last season's rate for the kind (REB_GAP_P), not a blend: the tile's note says what it is.
-ok(/last season/.test(tile(Q, /^Sharp books$/).title) && !/a quarter the model's/.test(tile(Q, /^Sharp books$/).title),
-  "the rebounds leg's note says its chance is last season's rate for the kind, not a blend of these two");
+console.log('        ' + caseOf(Q).join(' | '));
+// Each read as the big % is, against what the entry needs a leg (tests/legcase.mjs has the rule).
+ok(line(Q, /Sharp books/) === `- Sharp books ${F.pct0(queen.sharp)}, model ${F.pct0(queen.modelP)}: both short of 57.7%`,
+  `the sharp books' chance and the model's, both well short of a 2-pick Power's 57.7: one line against it (${F.pct0(queen.sharp)}, model ${F.pct0(queen.modelP)})`);
+ok(line(Q, /Legs like this/) === `- Legs like this landed ${qr.pct} (${qr.of}), ${Math.abs(qr.d)} short of a 2-pick Power's 57.7%` && qr.d === -5.1, 'a record under the break-even: "5.1 short of", against it');
+ok(!/tc-sharp|>model \d+%<|vs book/.test(tagsOf(Q)) && line(Q, /PrizePicks' line/) === "+ PrizePicks' line is 0.5 above the books'",
+  'the sharp, model and "PP +0.5 vs book" chips leave the tags; above the books is for an Under');
+ok(/PP \+0\.5 vs book/.test(tagsOf(F.legRow(queen, true))), 'folded (Simple), "PP +0.5 vs book" stays a tag');
+// Its 56.1 is last season's rate for the kind (REB_GAP_P), not a blend: the big number's title (the
+// tile's note until 2026-12-01) says what it is.
+ok(/^Last season's rate for rebounds Less above the sharp books' line\. /.test(bigTitle(Q)) && !/a quarter the model's/.test(bigTitle(Q)),
+  "the rebounds leg's chance is last season's rate for the kind, not a blend of these two, on its hover");
 const blended = { ...queen, kind: 'nba_pp', p: Math.round((0.25 * queen.modelP + 0.75 * queen.sharp) * 10) / 10 };
-ok(/a quarter the model's and three quarters the sharp books'/.test(tile(F.legRow(blended, false), /^Sharp books$/).title), 'an unders leg keeps the blend note');
+ok(/^A quarter the model's chance and three quarters the sharp books'\. /.test(bigTitle(F.legRow(blended, false))), 'an unders leg keeps the blend note');
 const same = { ...queen, kind: 'nba_pp', modelP: queen.p };
-ok(tile(F.legRow(same, false), /^Sharp books$/).sub === 'at this line', 'no model figure where it is the chance itself: "at this line"');
+ok(caseOf(F.legRow(same, false)).filter((l) => /Sharp books|Model/.test(l)).join(' | ') === `- Sharp books ${F.pct0(queen.sharp)}: short of 57.7%`, 'no model figure where it is the chance itself');
 
 console.log('\n-- 3. a moneyline: what its price needs --');
 // Measured from the chance shown since 2026-11-27 (tests/mlgap.mjs): the Nuggets' 79.5 is both.
 const need = 420 / 520 * 100, gap = Math.round((nuggets.p - need) * 10) / 10;
-const nt = tile(N, /^Book at -420 needs$/);
-console.log(`        [${nt.key}: ${nt.value} / ${nt.sub}]`);
-ok(nt.value === `${Math.round(need * 10) / 10}%` && nt.value === '80.8%', '-420 needs 80.8%');
-ok(nt.sub === `${Math.abs(gap)} short` && gap === -1.3 && /<span class="lc-ts"><span class="o">1\.3 short<\/span>/.test(N), `and the Nuggets' ${nuggets.p} sits 1.3 short of it`);
+console.log('        ' + caseOf(N).join(' | '));
+ok(line(N, /price needs/) === `- ${Math.abs(gap)} points short of the ${Math.round(need * 10) / 10}% its -420 price needs` && gap === -1.3 && Math.round(need * 10) / 10 === 80.8,
+  `-420 needs 80.8%, and the Nuggets' ${nuggets.p} sits 1.3 short of it: against`);
 const mlBar = text(F.mlChanceLineHtml(nuggets));
-ok(mlBar.includes('1.3 points short') && !N.includes(F.mlChanceLineHtml(nuggets)), 'the gap the old bar drew ("1.3 points short"), now a tile; the bar itself is gone');
+ok(mlBar.includes('1.3 points short') && !N.includes(F.mlChanceLineHtml(nuggets)), 'the gap the old bar drew ("1.3 points short"), on the card; the bar itself is gone');
 const dog = { ...nuggets, odds: 150 };
-ok(tile(F.legRow(dog, false), /^Book at \+150 needs$/).value === '40%' && /<span class="u">39\.5 of edge<\/span>/.test(F.legRow(dog, false)), 'at +150: needs 40%, "39.5 of edge" in green');
-ok(tile(N, /^Legs like this$/).value === rec(nuggets).v && tile(N, /2-pick/).value === `clears by ${rec(nuggets).d}`, `its record and the break-even, as a prop's: ${rec(nuggets).v}, clears by ${rec(nuggets).d}`);
+ok(line(F.legRow(dog, false), /price needs/) === '+ 39.5 points over the 40% its +150 price needs', 'at +150: needs 40%, 39.5 points over: for it');
+const nr = rec(nuggets);
+ok(line(N, /Legs like this/) === `+ Legs like this landed ${nr.pct} (${nr.of}), ${nr.d} over a 2-pick Power's 57.7%`, `its record and the break-even, as a prop's: ${nr.pct}, ${nr.d} over`);
 const jag = D14.legs.find((x) => x.title === 'Jaguars ML');
 const JG = F.legRow(jag, false);
-ok(!jag.record.proven && tile(JG, /^Legs like this$/).cls === 'thin' && /new$/.test(tile(JG, /^Legs like this$/).sub), "a record still short of proven is dimmed and marked new (the NFL's 17 of 21)");
+ok(!jag.record.proven && jag.record.n === 21 && line(JG, /legs like this/i) === `- Only 21 legs like this graded so far, ${jag.record.hit} landed`, "a record still short of proven is against it, by its count (the NFL's 17 of 21)");
 
 console.log('\n-- 4. the entry size sets the break-even --');
 state.entrySize = 6;
 const J6 = F.legRow(jabari, false), Q6 = F.legRow(queen, false);
 delete state.entrySize;
-ok(tile(J6, /^6-pick Flex needs 54\.2%$/).value === 'clears by 6.1' && tile(Q6, /^6-pick Flex needs 54\.2%$/).value === 'record 1.6 short', 'a 6-pick Flex: Jabari clears 54.2% by 6.1, Queen\'s record is 1.6 short');
-ok(!!tile(J, /^2-pick Power needs 57\.7%$/).key, 'with none picked yet, the 2-pick Power');
+ok(line(J6, /Legs like this/).startsWith("+ Legs like this landed 60% (47 of 78), 6.1 over a 6-pick Flex's 54.2%") && line(Q6, /Legs like this/) === "- Legs like this landed 53% (102 of 194), 1.6 short of a 6-pick Flex's 54.2%",
+  "a 6-pick Flex: Jabari clears 54.2% by 6.1, Queen's record is 1.6 short");
+ok(/a 2-pick Power's 57\.7%/.test(line(J, /Legs like this/)), 'with none picked yet, the 2-pick Power');
 
-console.log('\n-- 5. what opens under the tiles --');
+console.log('\n-- 5. what opens with them --');
 const more = (h) => (/<div class="lc-more">([\s\S]*?)<\/div>(?=<div class="pp-step|<\/li>|$)/.exec(h) || [])[1] || '';
 // His last games as bars with the hit rates over them since 2026-11-30 (step 3, tests/lastgames.mjs).
 ok(/pp-projbar/.test(J) && /class="lgm"/.test(J) && J.includes(F.legTrendHtml(jabari)), 'a full card keeps the projection bar and the last ten games');
 ok(/class="sp-line pp-line"/.test(Q) && /data-action="pp-line"/.test(Q) && !/sp-line pp-line/.test(J), 'the rebounds leg keeps its line stepper ("PP shows − 6 +"); the blocks leg has none');
 const NC = F.legRow(nuggets, true), JC = F.legRow(jabari, true);
 // compact is the Simple view since step 4: the top row alone.
-ok(!/lc-more|lc-tiles/.test(NC) && !/lc-more|lc-tiles|sp-line/.test(JC) && tilesOf(NC).length === 0, 'Simple (compact): the top row alone, no tiles, nothing under them');
+ok(!/lc-more|lc-case/.test(NC) && !/lc-more|lc-case|sp-line/.test(JC) && caseOf(NC).length === 0, 'Simple (compact): the top row alone, no For or Against, nothing under it');
 ok(/<b class="lc-pct v-up"[^>]*>80%<\/b><span class="lc-pk">win <br>chance<\/span>/.test(NC) &&/<span class="lc-name"><button type="button" class="lc-nb" data-action="leg-open"[^>]*><b>Nuggets<\/b>/.test(NC) && /data-action="leg-add"/.test(NC), 'and that row keeps the star, the name and pick, and the chance');
 ok(/<span class="tc-gap"[^>]*>over in 7 of last 10<\/span>/.test(tagsOf(JC)) && !/over in 7 of last 10/.test(tagsOf(J)), "his run against the line is a tag in Simple, where his last games aren't drawn");
 ok(/pk-books/.test(N) && !/pk-books/.test(NC), 'every book folds under a full moneyline card');
@@ -201,14 +215,15 @@ ok(/\.pk-vw \{[^}]*min-height:44px;/.test(css) && /\.pk-sel \{[^}]*height:44px;/
 
 console.log('\n-- 8. the styles --');
 ok(/\.lc-star \{[^}]*width:44px;[^}]*height:44px;/.test(css), 'the star is a 44px target');
-ok(/\.lc-tiles \{[^}]*grid-template-columns:repeat\(auto-fit, ?minmax\(140px, ?1fr\)\)/.test(css), 'tiles sit side by side and wrap at 140px');
+ok(/\.lc-case \{[^}]*grid-template-columns:1fr 1fr;/.test(css) && /@media \(max-width:520px\) \{ \.lc-case \{ grid-template-columns:1fr; \} \}/.test(css), 'For and Against side by side where there is room, For above Against on a phone');
 ok(/\.lc-pct \{[^}]*font-family:var\(--display\)/.test(css) && /@media \(max-width:520px\) \{[^@]*\.lc-pct \{ font-size:28px; \}/.test(css), 'the chance in the display face, a size down on a phone');
 ok(/\[data-theme="light"\] \.pk-card \.tc-legs li\.lc \{ box-shadow:var\(--lift\); \}/.test(css), 'lifted off the page in light');
 ok(!/#[0-9a-fA-F]{3,8}\b/.test((css.slice(css.indexOf('li.lc')) || '')), 'colours from the theme tokens only');
 
 console.log('\n-- 9. step 6: today\'s best leg, the card at full size --');
 // The mock's big card: gold border, always open, the game across the top, four tiles (projection,
-// legs like this, break-even, market), the last games, and a full-width button for the slip.
+// legs like this, break-even, market; For and Against since 2026-12-01), the last games, and a
+// full-width button for the slip.
 state.entrySize = 2;
 const B = F.legRow(jabari, true, '', true);
 ok(/^<article class="lc lc-best" aria-labelledby="lcBestH"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH">Today’s best leg<\/h3>/.test(B) && B.endsWith('</article>'),
@@ -217,31 +232,32 @@ ok(/<span class="lc-meta"><b class="tc-team">HOU<\/b> · <span class="pk-sport">
 ok(!/class="lc-star/.test(B) && /<button type="button" class="lc-add" data-action="leg-add" data-leg="[^"]+" aria-pressed="false">Add to slip<\/button><\/article>$/.test(B),
   'no star: a full-width "Add to slip"');
 ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(B) && /<b class="lc-pct v-up"[^>]*>62%<\/b><span class="lc-pk">model <br>chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
-ok(/class="lc-tiles"/.test(B) && /class="lc-more"/.test(B), 'always open: Simple does not fold it');
-const bt = tilesOf(B);
-ok(bt.map((t) => t.key).join(' | ') === 'Projection | Legs like this | 2-pick Power needs 57.7% | Market', `four tiles in the mock's order: ${bt.map((t) => t.key).join(' | ')}`);
-ok(tile(B, /^Projection/).value === '1 vs line 0.5' && tile(B, /^Projection/).sub === '0.5 cushion', 'projection 1 against a 0.5 line: 0.5 of cushion');
-ok(tile(B, /^Market/).value === 'PrizePicks 0.5' && tile(B, /^Market/).sub === 'no sharp price at this line', 'no sharp book on his blocks: the market tile says so');
+ok(/class="lc-case"/.test(B) && /class="lc-more"/.test(B), 'always open: Simple does not fold it');
+console.log('        ' + caseOf(B).join(' | '));
+ok(line(B, /^\+ Projection/) === '+ Projection 1 blocks, 0.5 above the line', 'projection 1 against a 0.5 line: 0.5 above it, for it');
+ok(line(B, /sharp/i) === "- No sharp book prices 0.5, so the 62% is the model's alone" && /Legs like this landed 60%/.test(line(B, /Legs like this/)),
+  "no sharp book on his blocks, against it, as the market tile said; legs like this, the record and break-even tiles' facts");
 const QB = F.legRow(queen, false, '', true);
-ok(tile(QB, /^Projection/).value === '5.7 vs line 6' && tile(QB, /^Projection/).sub === '0.3 cushion', 'an Under: 5.7 projected under a 6 line is 0.3 of cushion');
-ok(tile(QB, /^Market/).value === 'PrizePicks 6' && tile(QB, /^Market/).sub === 'sharp books 45% · model 51%' && /last season's rate for rebounds Less/.test(tile(QB, /^Market/).title),
-  'the sharp books on the market tile, with the note on what the chance is');
-ok(!tilesOf(QB).some((t) => t.key === 'Sharp books'), 'and not twice');
+ok(line(QB, /Projection/) === '+ Projection 5.7 rebounds, 0.3 below the line', 'an Under: 5.7 projected under a 6 line is 0.3 below it, for it');
+ok(line(QB, /Sharp books/) === '- Sharp books 45%, model 51%: both short of 57.7%' && /^Last season's rate for rebounds Less/.test(bigTitle(QB)),
+  'the sharp books and the model (the market tile\'s "sharp books 45% · model 51%"), the note on what the chance is on the big number');
+ok(caseOf(QB).filter((l) => /Sharp books/.test(l)).length === 1, 'and not twice');
 ok(/data-action="pp-line"/.test(QB), 'a rebounds Less keeps its line stepper');
 const wrong = F.legRow({ ...jabari, proj: 0.3 }, false, '', true);
-ok(tile(wrong, /^Projection/).sub === '0.2 under the line' && tile(wrong, /^Projection/).cls === 'o', 'a projection on the wrong side says by how much, in amber');
+ok(line(wrong, /Projection/) === '- Projection 0.3 blocks, 0.2 below the line', 'a projection on the wrong side says by how much, against it');
 // The tile in the bar's own numbers (2026-11-19): Bouchard's card read "1.1 vs line 0.5, 0.6
 // cushion" over the bar's "proj 1.05 · line 0.5 · 0.55 cushion". Matthew Tkachuk's assists More in
-// the pool recorded Nov 14 at 22:00 UTC, projected 1.09, is the same case.
+// the pool recorded Nov 14 at 22:00 UTC, projected 1.09, is the same case; For keeps the bar's numbers.
 const tkc = D14.ppPool.find((x) => x.title === 'Matthew Tkachuk Over 0.5 AST');
 const TK = F.legRow(tkc, false, '', true);
-ok(tile(TK, /^Projection/).value === '1.09 vs line 0.5' && tile(TK, /^Projection/).sub === '0.59 cushion' && text(TK).includes('proj 1.09 · line 0.5 · 0.59 cushion'),
-  `Tkachuk's 1.09 against 0.5: the tile says what the bar under it says (tile "${tile(TK, /^Projection/).value}, ${tile(TK, /^Projection/).sub}")`);
+ok(line(TK, /Projection/) === '+ Projection 1.09 assists, 0.59 above the line' && text(TK).includes('proj 1.09 · line 0.5 · 0.59 cushion'),
+  `Tkachuk's 1.09 against 0.5: the line says what the bar under it says ("${line(TK, /Projection/)}")`);
 state.slip[F.offerLeg(F.pickLeg(jabari))] = true;
 ok(/class="lc-add on" data-action="leg-add" data-leg="[^"]+" aria-pressed="true">On your slip · tap to remove<\/button>/.test(F.legRow(jabari, false, '', true)), 'on the slip: "On your slip · tap to remove"');
 delete state.slip[F.offerLeg(F.pickLeg(jabari))];
 const L = F.legRow(jabari, false);
-ok(/^<li class="lc">/.test(L) && !tilesOf(L).some((t) => /^Projection|^Market/.test(t.key)), 'the list cards stay as they were: no projection or market tile');
+// The list cards had no projection or market tile; For and Against is one list for both.
+ok(/^<li class="lc">/.test(L) && caseOf(L).join(' | ') === caseOf(B).join(' | '), 'a list card says what the big card does');
 F.PICK_TOP.ml = F.pickLeg(nuggets).id;
 ok(/<span class="lc-tags"><span class="lc-bestml">Today’s best moneyline<\/span>/.test(F.legRow(nuggets, false)), 'the best moneyline is tagged first');
 ok(!/lc-bestml/.test(F.legRow(jabari, false)), 'and only it');

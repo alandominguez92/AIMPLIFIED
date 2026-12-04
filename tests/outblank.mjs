@@ -123,7 +123,7 @@ const NBA7 = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', '
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'propData', 'propVals', 'propTrend', 'MARKET_SHORT', 'NBA_MK', 'nbaPpLeg', 'ppMovedTag', 'ppLineTags', 'ppBookLine', 'sharpBooksText', 'injOut', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'PP_LINE_MARKETS', 'nbaLegAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg'].filter(have).filter((n, i, a) => a.indexOf(n) === i);
 const ui = { nbaPp: PP, slip: {}, legView: 'detailed' };
@@ -136,12 +136,13 @@ const x0 = PP.legs.find((l) => l.player === 'Payton Pritchard' && l.market === '
 ok(x0 && x0.point === 6.5 && x0.sharp_under === 54.4 && x0.min_proj >= 20 && !(x0.inj && x0.inj.out), 'Payton Pritchard Under 6.5 assists, sharp 54.4%, ESPN listing nothing for him');
 const ctx = { sport: 'nba', same: new Map(), topMl: null };
 const base = L.legCardHtml(L.nbaUnderCardLeg(x0, PP.record || {}), false, '', false, ctx);
-ok(/<b class="lc-pct[^"]*"[^>]*>54%<\/b>/.test(base) && /lc-tiles/.test(base) && /data-action="leg-add"/.test(base), 'as it is: 54% large, its tiles and a star');
+// For and Against in the tiles' place since 2026-12-01 (tests/legcase.mjs).
+ok(/<b class="lc-pct[^"]*"[^>]*>54%<\/b>/.test(base) && /class="lc-case"/.test(base) && /data-action="leg-add"/.test(base), 'as it is: 54% large, For and Against, and a star');
 const outLeg = L.nbaUnderCardLeg({ ...x0, inj: kat.inj }, PP.record || {});
 for (const [label, compact] of [['Detailed', false], ['Simple', true]]) {
   const h = L.legCardHtml(outLeg, compact, '', false, ctx);
   ok(!/\d%/.test(text(h)) && /<b class="lc-pct lc-out"[^>]*>—<\/b>/.test(h) && /ruled out/.test(text(h)), `${label}, listed out: a dash and "ruled out", no percentage`);
-  ok(/illness/i.test(text(h)) && !/lc-tiles|lc-more|pp-projbar|sp-step/.test(h), `${label}: the injury tag, and no tiles, bar or line stepper`);
+  ok(/illness/i.test(text(h)) && !/lc-case|lc-tiles|lc-more|pp-projbar|sp-step/.test(h), `${label}: the injury tag, and no For or Against, bar or line stepper`);
   ok(!/data-action="leg-add"/.test(h) && /lc-star-off/.test(h) && !/data-action="leg-open"/.test(h), `${label}: no star (its room kept) and no tap to open`);
   const tags = (h.match(/<span class="lc-tags">([\s\S]*?)<\/span><\/div>/) || [])[1] || '';
   ok(!/vs book|model|no sharp line|last \d|read /i.test(text(tags)), `${label}: only ESPN's tags ("${text(tags)}")`);

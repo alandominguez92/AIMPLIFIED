@@ -2363,7 +2363,10 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
     grid-area:interval; align-self:center; font-size:17px; font-weight:600; text-align:right; }
   .board.view-moneyline .board-row:not(.expanded) > .edge-cell { align-self:center; font-size:13px; }
   .board.view-moneyline .board-row:not(.expanded) > .odds-cell { align-self:center; }
-  .board.view-moneyline .board-row:not(.expanded) .ctx-pick { white-space:nowrap; }
+  /* One line, and a name longer than its cell ends in "…" (the full name is
+     its title, and the game line above shows both clubs whole). Uncut,
+     "Borussia Monchengladbach" ran over its price at 390px. */
+  .board.view-moneyline .board-row:not(.expanded) .ctx-pick { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ml-edge-tag { font-size:var(--fsXs); }
 
   /* Text you read to decide a bet does not go below 11px on a phone. The +1
@@ -3383,18 +3386,26 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .lc-pct.v-down { color:var(--danger); }
 /* Whose chance it is, on two short lines so the column stays as narrow as the number. */
 .lc-pk { display:block; margin-top:3px; font-family:var(--sans); font-size:var(--fsSm); line-height:1.3; color:var(--textFaint); }
-.lc-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:12px; }
-.lc-tile { min-width:0; padding:8px 10px; background:var(--board3); border:1px solid var(--borderSubtle); border-radius:8px; }
-.lc-tk { display:block; font-size:var(--fsSm); line-height:1.3; color:var(--textDim); }
-.lc-tv { display:block; margin-top:3px; font-family:var(--mono); font-size:14px; font-weight:600; line-height:1.3; color:var(--text); font-variant-numeric:tabular-nums; }
-.lc-tv.u { color:var(--positive); }
-/* Short of a bar is coral, as a miss and a down day are (2026-11-30); amber is kept for a risk to
-   the leg: an old line, a goalie not confirmed, an injury. */
-.lc-tv.o { color:var(--danger); }
-.lc-tv.thin { color:var(--textDim); }
-.lc-ts { display:block; margin-top:2px; font-family:var(--sans); font-size:var(--fsSm); line-height:1.35; color:var(--textFaint); font-variant-numeric:tabular-nums; }
-.lc-ts .u { color:var(--positive); }
-.lc-ts .o { color:var(--danger); }
+/* For and Against (2026-12-01, the design review's step 4) in place of the tiles: the card's own
+   facts by the way they lean, side by side as the mock-up has them where there is room, For above
+   Against on a phone (the mock-up's two columns ran 150px wide at 390 and left half a box empty
+   beside a long list). The heads and the bullets in the verdict colours: teal for, coral against
+   (step 1); amber stays a risk's. Sentences in Archivo (step 2). The bullets are the list's own:
+   the legs' list it sits in has none, and its rule for every item in it (.tc-legs li, the NBA tab's
+   .nba-pp .tc-legs li: display:block) would take them, so these are list items again by a selector
+   that outranks both. */
+.lc-case { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.lc-case > div { min-width:0; padding:8px 10px; background:var(--board3); border:1px solid var(--borderSubtle); border-radius:8px; }
+.lc-case-h { display:block; margin-bottom:4px; font-family:var(--sans); font-size:var(--fsSm); font-weight:700; line-height:1.3; letter-spacing:.07em; text-transform:uppercase; }
+.lc-for .lc-case-h { color:var(--positive); }
+.lc-against .lc-case-h { color:var(--danger); }
+.lc-case ul { display:grid; gap:5px; margin:0; padding-left:16px; list-style:disc; font-family:var(--sans); font-size:13px; line-height:1.4; color:var(--textDim); font-variant-numeric:tabular-nums; overflow-wrap:break-word; }
+.lc-case .lc-for li, .lc-case .lc-against li { display:list-item; }
+.lc-case li b { color:var(--text); font-weight:600; }
+.lc-for li::marker { color:var(--positive); }
+.lc-against li::marker { color:var(--danger); }
+.lc-case-none { margin:0; font-family:var(--sans); font-size:13px; line-height:1.4; color:var(--textFaint); }
+@media (max-width:520px) { .lc-case { grid-template-columns:1fr; } }
 .lc-more { display:grid; gap:6px; margin-top:10px; }
 .lc-more:empty { display:none; }
 .lc-line { font-family:var(--mono); font-size:12px; line-height:1.5; color:var(--textFaint); }
@@ -3412,8 +3423,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
   .pk-card .tc-legs li.lc { padding:10px 12px; }
   .lc-top { column-gap:8px; }
   .lc-pct { font-size:28px; }
-  .lc-tile { padding:7px 9px; }
-  .lc-tv { font-size:13px; }
+  .lc-case > div { padding:7px 9px; }
 }
 
 /* Today's legs (2026-11-16, the page brief's step 3): one list for every prop and moneyline that
@@ -3595,7 +3605,8 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 }
 
 /* Today's best leg (2026-11-16, the page brief's step 6): the leg card at full size, a gold border,
-   always open, its game across the top, four tiles, and a full-width button for the slip. */
+   always open, its game across the top, For and Against (four tiles until 2026-12-01), and a
+   full-width button for the slip. */
 .lc-best { margin-top:16px; padding:18px; background:var(--card); border:1px solid var(--accentFill); border-radius:10px; }
 .lc-bh { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; margin-bottom:12px; }
 .lc-kick { margin:0; font-family:var(--sans); font-size:13px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--accent); }
@@ -3604,8 +3615,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .lc-bn { font-size:26px; font-weight:800; line-height:1.15; letter-spacing:-.3px; color:var(--text); overflow-wrap:break-word; }
 .lc-bp { font-size:17px; line-height:1.3; color:var(--textDim); }
 .lc-best .lc-pct { font-size:56px; }
-.lc-best .lc-tiles { grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); margin-top:14px; }
-.lc-best .lc-tv { font-size:15px; }
+.lc-best .lc-case ul, .lc-best .lc-case-none { font-size:14px; }
 .lc-add { display:block; width:100%; min-height:48px; margin-top:14px; border:1px solid var(--accentFill); border-radius:8px;
   background:var(--accentFill); color:var(--onAccent); font-family:var(--sans); font-size:15px; font-weight:800; cursor:pointer; }
 .lc-add.on { background:transparent; color:var(--accent); }
