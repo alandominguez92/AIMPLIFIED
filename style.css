@@ -3558,6 +3558,20 @@ b.tr-kind-mu { color:var(--textDim); }
 .pf-view .pk-vw:focus-visible { outline-offset:-2px; }
 .odds-cell .pf-sub { display:block; margin-top:2px; font-size:12px; font-weight:500; color:var(--textDim); }
 .pk-today .tc-legs.pk-pool { margin-top:10px; gap:12px; }
+/* Legs two to a row on a wide screen (2026-12-05, the design review's step 8). One column ran each
+   card 890-1216px wide for content that fills about 400, so five NHL Mores took 2,200px. Best first
+   reads left to right, then down. Beside the slip (.pk-cols, 300px) the list is 1200px wide or
+   more before two fit at phone width or better; under that it stays one. The large card, the
+   tools and "Every game's price" stay full width: they sit outside the list. */
+@media (min-width:1000px) {
+  .pk-today .tc-legs.pk-pool { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  /* Detailed: a row's two cards one height. Simple (its cards open by name, .lc-nb): a card tapped
+     open grows alone, its neighbour left at its own height rather than stretched to an empty box. */
+  .pk-today .tc-legs.pk-pool:has(.lc-nb) { align-items:start; }
+}
+@media (min-width:1000px) and (max-width:1199.98px) {
+  .pk-cols .pk-today .tc-legs.pk-pool { grid-template-columns:minmax(0, 1fr); }
+}
 .pk-today .pk-record { margin-top:16px; }
 /* The site's own entries, folded under the list. */
 .pk-site > summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; min-height:44px; cursor:pointer; list-style:none; }
