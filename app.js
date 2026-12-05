@@ -6299,14 +6299,15 @@
   // October: on a day with no games the line is still true.
   function mlbInSeason() { const m = new Date().getMonth(); return m >= 2 && m <= 9; }
   // Out of season (2026-11-10, the owner's yes) the MLB tab was still second in the row and
-  // opened on an empty board that said to check back closer to first pitch. Its tab moves
-  // behind the sports that are playing, ahead of Entries, and the board's controls give way
-  // to one line; the record under it stays. A game on the slate brings the board back,
-  // whatever the month.
+  // opened on an empty board that said to check back closer to first pitch; its board's controls
+  // give way to one line, the record under it stays, and a game on the slate brings the board
+  // back, whatever the month. The tab first moved behind the sports that are playing; since
+  // 2026-12-05 (the owner: "yes until MLB season starts") it leaves the row, so the sports that
+  // are playing have the room. It is back in its own place, second, from March 1 (mlbInSeason).
+  // /#mlb still opens the board, and Track Record keeps last season's record.
   function placeMlbTab() {
     const tab = document.querySelector('.stab[data-sport="mlb"]');
-    const ent = document.querySelector('.stab[data-sport="entries"]');
-    if (tab && ent && !mlbInSeason() && tab.nextElementSibling !== ent) ent.before(tab);
+    if (tab) tab.hidden = !mlbInSeason();
   }
   function mlbOffSync() {
     const slate = document.getElementById('slate'), note = document.getElementById('mlbOff');

@@ -52,12 +52,13 @@
   });
 
   // The sport tabs as the main page shows them (2026-12-04, design step 6): out of season the MLB
-  // tab sits behind the sports that are playing, ahead of Entries (app.js placeMlbTab), and a sport
-  // with no games today greys, one under way wears a dot (app.js applyTabs, from /api/tabs).
+  // tab leaves the row until March 1 (app.js placeMlbTab; since 2026-12-05, the owner's "yes until
+  // MLB season starts"; the record below keeps MLB's fold), and a sport with no games today greys,
+  // one under way wears a dot (app.js applyTabs, from /api/tabs).
   function mlbInSeason(now) { var m = (now || new Date()).getMonth(); return m >= 2 && m <= 9; }
   function placeMlbTab(now) {
-    var tab = document.querySelector('.stab[data-sport="mlb"]'), ent = document.querySelector('.stab[data-sport="entries"]');
-    if (tab && ent && !mlbInSeason(now) && tab.nextElementSibling !== ent) ent.parentNode.insertBefore(tab, ent);
+    var tab = document.querySelector('.stab[data-sport="mlb"]');
+    if (tab) tab.hidden = !mlbInSeason(now);
   }
   var TAB_SPORT_NAME = { mlb: 'MLB', nfl: 'NFL', nba: 'NBA', nhl: 'NHL', soccer: 'soccer', ufc: 'UFC', lol: 'League of Legends' };
   function applyTabs(t, tabs) {

@@ -6,8 +6,9 @@
 //      the gap its full bar names), which opens to the full leg and closes again. The entry cards
 //      above still draw their legs in full
 //   3. How the list did: the newest five days, the rest behind one button; the totals unchanged
-//   4. MLB out of season: its tab sits after the sports that are playing, ahead of Entries, and
-//      the board's controls give way to one line; a game on the slate brings the board back
+//   4. MLB out of season: its tab leaves the row until March 1 (2026-12-05; it first moved behind
+//      the sports that are playing), and the board's controls give way to one line; a game on the
+//      slate brings the board back
 //
 // Real data: production's /api/picks at 12:57 AM Pacific on Nov 10, whole
 // (tests/fixtures/picks-20261110.json): six legs on the list, fourteen days of history, the
@@ -53,7 +54,7 @@ const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\
 // slate and its note.
 const tabOrder = [...html.matchAll(/class="stab[^"]*"[^>]*data-sport="([a-z]+)"/g)].map((m) => m[1]);
 let row = [], slateCls = new Set(), note = { hidden: true }, games = [];
-const mkTab = (sport) => ({ dataset: { sport }, get nextElementSibling() { return row[row.indexOf(this) + 1] || null; },
+const mkTab = (sport) => ({ dataset: { sport }, hidden: false, get nextElementSibling() { return row[row.indexOf(this) + 1] || null; },
   before(n) { row.splice(row.indexOf(n), 1); row.splice(row.indexOf(this), 0, n); } });
 const resetPage = () => { row = tabOrder.map(mkTab); slateCls = new Set(); note = { hidden: true }; };
 const document = {
@@ -118,10 +119,11 @@ ok(tabOrder.join(' ') === 'picks mlb nfl nba nhl soccer ufc lol entries', `index
 const order = () => row.map((t) => t.dataset.sport).join(' ');
 resetPage(); games = [];
 ok(F.mlbInSeason() === false, 'Nov 10: out of season');
+const shown = () => row.filter((t) => !t.hidden).map((t) => t.dataset.sport).join(' ');
 F.placeMlbTab();
-ok(order() === 'picks nfl nba nhl soccer ufc lol mlb entries', `its tab moves behind the sports that are playing, ahead of Entries: ${order()}`);
+ok(shown() === 'picks nfl nba nhl soccer ufc lol entries' && order() === tabOrder.join(' '), `its tab leaves the row (since Dec 5; before, it moved to just ahead of Entries): ${shown()}`);
 F.placeMlbTab();
-ok(order() === 'picks nfl nba nhl soccer ufc lol mlb entries', 'and stays there on a second call');
+ok(shown() === 'picks nfl nba nhl soccer ufc lol entries', 'and stays out on a second call');
 F.mlbOffSync();
 ok(slateCls.has('mlb-off') && note.hidden === false, 'no game on the slate: the board gives way to the one line');
 games = [{ gamePk: 1 }];
@@ -130,7 +132,7 @@ ok(!slateCls.has('mlb-off') && note.hidden === true, 'a game on the slate (a Wor
 NOW = RealDate.parse('2027-07-04T19:00:00Z');
 resetPage(); games = [];
 F.placeMlbTab(); F.mlbOffSync();
-ok(F.mlbInSeason() && order() === tabOrder.join(' ') && !slateCls.has('mlb-off') && note.hidden === true, 'July 4: the row as written, and an empty slate keeps the board\'s own words');
+ok(F.mlbInSeason() && order() === tabOrder.join(' ') && shown() === tabOrder.join(' ') && !slateCls.has('mlb-off') && note.hidden === true, 'July 4: the row as written, and an empty slate keeps the board\'s own words');
 NOW = RealDate.parse('2026-11-10T08:57:12Z');
 // The line, and what it hides, in the page itself.
 const sAt = html.indexOf('<section id="slate"'), slate = html.slice(sAt, html.indexOf('</section>', sAt));
