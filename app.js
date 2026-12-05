@@ -5443,8 +5443,11 @@
   // first. The boot code above renders as MLB, so the sport is cleared to make
   // setSport apply every flag rather than return early on "mlb".
   // Built-in mock mode (file://, no API) has MLB demo data only, so it opens there.
+  // Track Record's sport tabs link here as /#nba and the like (2026-12-04, design step 6).
+  const HASH_SPORTS = ['picks', 'mlb', 'nfl', 'nba', 'nhl', 'soccer', 'ufc', 'lol', 'entries'];
   const START_SPORT = !LIVE_MODE ? 'mlb'
-    : ({ '#slate': 'mlb', '#nflBoard': 'nfl' }[location.hash] || 'picks');
+    : ({ '#slate': 'mlb', '#nflBoard': 'nfl' }[location.hash]
+      || (HASH_SPORTS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'picks'));
   // setSport reads the Picks list for the Picks tab and every sport tab (each
   // heads with its own best leg), so the start needs no read of its own.
   queueMicrotask(() => {
@@ -5935,7 +5938,8 @@
   // The record link is a real page now, not an in-page anchor, so it is matched
   // by pathname rather than hash. Both are MLB-only: the NFL board posts nothing
   // and has no graded record to link to.
-  const MLB_ONLY_NAV = ['#slate', '/track-record'];
+  // Track Record left this list for the header's own link, shown on every tab (2026-12-04).
+  const MLB_ONLY_NAV = ['#slate'];
   // The MLB title is captured from the document rather than duplicated here.
   // Written out by hand it drifted by one character -- a curly apostrophe against
   // the straight one in the markup -- so the tab quietly changed on the first

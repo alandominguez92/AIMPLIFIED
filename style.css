@@ -1798,10 +1798,6 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
    right-aligned, prose is Archivo, per the board's own convention.
    ===================================================================== */
 .tr-main { padding-bottom:60px; }
-.tr-cta { font-family:var(--mono); font-size:var(--fsSm); letter-spacing:.06em; color:var(--textDim);
-  border:1px solid var(--border); border-radius:999px; padding:8px 13px; white-space:nowrap; text-decoration:none; }
-.tr-cta:hover { border-color:var(--textFaint); color:var(--text); }
-.nav-links a.active { color:var(--text); }
 
 .tr-hero { padding:36px 0 24px; }
 .tr-hero h1 { font-size:46px; line-height:1; font-weight:800; letter-spacing:-.02em; text-transform:uppercase; margin:0 0 14px; }
@@ -1891,21 +1887,102 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .tr-logwrap { overflow-x:auto; }
 .tr-err { border:1px solid var(--border); border-left:3px solid var(--danger); border-radius:12px;
   background:var(--board); padding:18px 20px; font-size:13.5px; line-height:1.65; color:var(--textDim); text-wrap:pretty; }
-/* What's on Picks, and why (2026-11-27): a row a kind of leg, its dated changes under it. Rows,
-   not table columns, so a phone reads each whole without scrolling sideways. */
-.tr-rules { border:1px solid var(--border); border-radius:14px; background:var(--board); overflow:hidden; }
-.tr-rule { padding:14px 20px; border-bottom:1px solid var(--borderSoft); }
-.tr-rule:last-child { border-bottom:none; }
-.tr-rule-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; line-height:1.4; }
-.tr-rule-head b { color:var(--text); font-weight:600; }
-.tr-rule-rec { margin-top:5px; font-size:13px; line-height:1.55; color:var(--textDim); text-wrap:pretty; }
-.tr-rule-rec b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
-.tr-rule .tr-tag { white-space:nowrap; }
+/* Each kind of leg (2026-11-27; a table since 2026-12-04, design step 6): a row a kind, its name
+   and bar, its rate with a bar against the 6-pick Flex's break-even (the tick), its place, and its
+   dated changes folded under it. On a phone the rate drops under the name, so a row reads whole
+   without scrolling sideways. */
+.tr-kinds { border:1px solid var(--border); border-radius:14px; background:var(--board); overflow:hidden; }
+.tr-kind { display:grid; grid-template-columns:minmax(0,1fr) 210px 118px; grid-template-areas:"name rate place" "log log log";
+  gap:4px 20px; align-items:center; padding:13px 20px; border-bottom:1px solid var(--borderSoft); }
+.tr-kind:last-child { border-bottom:none; }
+.tr-kind-name { grid-area:name; min-width:0; }
+.tr-kind-name b { display:block; font-size:14px; font-weight:600; line-height:1.4; color:var(--text); }
+.tr-kind-sub { display:block; margin-top:2px; font-size:12.5px; line-height:1.5; color:var(--textFaint); font-variant-numeric:tabular-nums; text-wrap:pretty; }
+.tr-kind-rate { grid-area:rate; display:grid; grid-template-columns:58px minmax(0,1fr); align-items:center; gap:10px; }
+.tr-kind-pct { font-family:var(--sans); font-size:15px; font-weight:700; text-align:right; }
+b.tr-kind-ok { color:var(--positive); }
+b.tr-kind-lo { color:var(--danger); }
+b.tr-kind-mu { color:var(--textDim); }
+.tr-kind-bar { position:relative; height:8px; border-radius:4px; background:color-mix(in srgb, var(--text) 9%, transparent); }
+.tr-kind-bar i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+.tr-kind-bar i.tr-kind-ok { background:var(--positive); }
+.tr-kind-bar i.tr-kind-lo { background:var(--danger); }
+.tr-kind-bar i.tr-kind-mu { background:var(--textGhost); }
+.tr-kind-bar em { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; border-radius:1px; background:var(--text); }
+.tr-kind-place { grid-area:place; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
+.tr-kind-place .tr-tag { white-space:nowrap; }
+.tr-kind-since { font-size:12px; color:var(--textFaint); }
+.tr-kind-log { grid-area:log; margin-top:2px; }
+.tr-kind-log > summary { cursor:pointer; width:max-content; max-width:100%; font-size:12.5px; color:var(--textDim); }
+.tr-kind-log > summary:hover { color:var(--text); }
 .tr-rule-log { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:4px; }
 .tr-rule-log li { display:grid; grid-template-columns:52px minmax(0,1fr); gap:10px; font-size:12.5px; line-height:1.55; color:var(--textFaint); text-wrap:pretty; }
 .tr-rule-log .tr-date { line-height:1.75; }
 .tr-rules-foot p { margin:0 0 6px; }
-.tr-bu-head { margin-top:30px; }
+
+/* The header's Track Record link, on both pages at every width (2026-12-04): the nav it sat in
+   was MLB-only and is hidden on phones. */
+.bar .hdr-rec { margin-left:auto; padding:6px 0 5px; border-bottom:1px solid transparent; font-family:var(--sans); font-size:13.5px; font-weight:600;
+  color:var(--textDim); text-decoration:none; white-space:nowrap; }
+.bar .hdr-rec:hover { color:var(--text); }
+.bar .hdr-rec[aria-current="page"] { color:var(--text); border-bottom-color:var(--accent); }
+.bar .hdr-rec + .theme-toggle { margin-left:14px; }
+/* At 320 the wordmark, the link and the toggle ran 5px past the screen at the bar's 28px gap. */
+@media (max-width:400px) { .bar { gap:12px; } .bar .hdr-rec + .theme-toggle { margin-left:10px; } }
+
+/* The PrizePicks entry (2026-12-04): the chosen size's total, chips that pick the gold line, the
+   chart, and every size in a table under it. Grey lines are the other sizes: --textFaint on the
+   dark panel, --textGhost on the light one (checked for colour-blind separation from the gold). */
+.tr-pp { border:1px solid var(--border); border-radius:14px; background:var(--board); overflow:hidden; }
+.tr-pp-top { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px 24px; padding:18px 20px 8px; }
+.tr-pp-k { font-size:var(--fsSm); color:var(--textFaint); }
+.tr-pp-v { margin-top:4px; font-family:var(--sans); font-size:40px; font-weight:700; line-height:1.05; letter-spacing:-.01em; }
+.tr-pp-n { margin-top:4px; font-size:13px; color:var(--textDim); font-variant-numeric:tabular-nums; }
+.tr-sizes { display:flex; flex-wrap:wrap; gap:6px; }
+.tr-size { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:6px 11px; border:1px solid var(--border); border-radius:999px;
+  background:transparent; font-family:var(--sans); font-size:13px; font-weight:600; color:var(--textDim); cursor:pointer; }
+.tr-size:hover { color:var(--text); }
+.tr-size i, .trc-tip-r i { width:14px; height:2px; border-radius:1px; background:var(--textFaint); flex:none; }
+.tr-size.on { color:var(--text); border-color:var(--accent); }
+.tr-size.on i, .trc-tip-r.on i { background:var(--accent); }
+.tr-chart { position:relative; padding:4px 0 6px; }
+.trc { display:block; }
+.trc:focus { outline:none; }
+.trc:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:6px; }
+.trc .trc-grid { stroke:var(--borderSoft); stroke-width:1; }
+.trc .trc-zero { stroke:var(--border); stroke-width:1; }
+.trc .trc-axis { fill:var(--textFaint); font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; }
+.trc .trc-ctx { fill:none; stroke:var(--textFaint); stroke-width:1.5; stroke-linejoin:round; stroke-linecap:round; }
+.trc .trc-sel { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.trc .trc-dot { fill:var(--accent); stroke:var(--board); stroke-width:2; }
+.trc .trc-end { fill:var(--text); font-family:var(--sans); font-size:13px; font-weight:600; }
+.trc .trc-x { stroke:var(--textFaint); stroke-width:1; }
+[data-theme="light"] .trc .trc-ctx { stroke:var(--textGhost); }
+[data-theme="light"] .tr-size i, [data-theme="light"] .trc-tip-r i { background:var(--textGhost); }
+[data-theme="light"] .tr-size.on i, [data-theme="light"] .trc-tip-r.on i { background:var(--accent); }
+.trc-tip { position:absolute; top:6px; z-index:2; min-width:150px; padding:8px 10px; border:1px solid var(--border); border-radius:8px;
+  background:var(--board3); box-shadow:0 6px 18px rgba(0,0,0,.22); pointer-events:none; }
+.trc-tip-d { margin-bottom:3px; font-size:12px; color:var(--textFaint); }
+.trc-tip-r { display:grid; grid-template-columns:14px auto minmax(0,1fr); align-items:center; gap:8px; font-size:12.5px; line-height:1.6; color:var(--textDim); white-space:nowrap; }
+.trc-tip-r b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+.tr-pp-table { border:0; border-top:1px solid var(--border); border-radius:0; }
+.tr-pp-table .tr-thead, .tr-pp-table .tr-tr { grid-template-columns:minmax(0,1.6fr) 64px 64px 84px 84px; }
+.tr-sel { background:color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* MLB batter unders, folded until spring (2026-12-04): one bar that opens on the whole record. */
+.tr-mlb { margin:26px 0 18px; }
+.tr-mlb > summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px; padding:15px 20px; border:1px solid var(--border); border-radius:14px;
+  background:var(--board); cursor:pointer; list-style:none; }
+.tr-mlb > summary::-webkit-details-marker { display:none; }
+.tr-mlb > summary::after { content:'Open ▸'; margin-left:auto; font-size:13px; color:var(--textDim); }
+.tr-mlb[open] > summary::after { content:'Close ▾'; }
+.tr-mlb > summary:hover { border-color:var(--textFaint); }
+.tr-mlb-t { font-size:18px; font-weight:800; letter-spacing:-.01em; text-transform:uppercase; }
+.tr-mlb-m { font-size:13px; color:var(--textFaint); font-variant-numeric:tabular-nums; }
+.tr-mlb-body { padding-top:18px; }
+.tr-mlb-limits { margin:0; padding-left:20px; }
+.tr-mlb-limits li { margin-bottom:8px; font-size:13px; line-height:1.65; color:var(--textDim); text-wrap:pretty; }
+.tr-mlb-limits b { color:var(--text); font-weight:600; }
 
 .tr-limits { border:1px solid var(--border); border-left:3px solid var(--caution); border-radius:12px;
   background:var(--board); padding:18px 22px; margin-bottom:22px; }
@@ -1922,7 +1999,6 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 @media (max-width:900px) {
   .tr-hero h1 { font-size:34px; }
   .tr-hero { padding:26px 0 18px; }
-  .tr-cta { display:none; }
   /* The tables keep their columns and scroll inside their own container rather
      than reflowing — a graded log with re-flowed columns stops being auditable,
      which is the only thing this page is for. */
@@ -1934,9 +2010,16 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
   .tr-table .tr-thead, .tr-table .tr-tr { min-width:620px; }
   .tr-log .tr-thead, .tr-log .tr-tr { min-width:660px; }
   .tr-thead, .tr-tr { padding:11px 14px; gap:10px; }
-  .tr-rule { padding:12px 14px; }
   .tr-v { font-size:24px; }
   .tr-big { font-size:28px; }
+  /* The entry's table fits a phone whole: four short number columns, no sideways scroll. */
+  .tr-pp-table .tr-thead, .tr-pp-table .tr-tr { min-width:0; grid-template-columns:minmax(0,1fr) 34px 34px 54px 54px; gap:8px; padding:10px 12px; }
+  .tr-pp-top { padding:14px 14px 6px; }
+  .tr-pp-v { font-size:34px; }
+  .tr-kind { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name place" "rate rate" "log log"; gap:8px 12px; padding:12px 14px; }
+  .tr-kind-rate { grid-template-columns:52px minmax(0,1fr); }
+  .tr-kind-place { align-self:start; align-items:flex-end; }
+  .tr-mlb > summary { padding:14px; }
 }
 
 /* =====================================================================

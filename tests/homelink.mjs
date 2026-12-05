@@ -33,13 +33,16 @@ const main = head('index.html');
 ok(/<a class="logo" href="\/" data-action="go-home"[^>]*>AIMPLIFIED<span>\.<\/span><\/a>/.test(main), 'the main page: the name is a link to / with the page\'s own switch');
 ok(!/<div class="logo">/.test(main), 'no longer plain text');
 ok(/<div class="wrap bar">\s*<a class="logo"/.test(main), 'still the first thing in the header bar');
-ok(/<a href="\/"[^>]*>AIMPLIFIED<span>\.<\/span><\/a>/.test(head('track-record.html')), 'the track record page links it to /');
+// The main page's header there too since 2026-12-04 (design step 6, tests/trpage.mjs): .logo, with no switch to run.
+ok(/<a class="logo" href="\/"[^>]*>AIMPLIFIED<span>\.<\/span><\/a>/.test(head('track-record.html')) && !/go-home/.test(head('track-record.html')), 'the track record page links it to /');
 for (const f of ['methodology.html', 'legal.html']) {
   const nav = read(f).match(/<nav class="docnav">([\s\S]*?)<\/nav>/);
   ok(nav && /<a class="brand" href="\/">AIMPLIFIED<span class="d">\.<\/span><\/a>/.test(nav[1]), `${f} links it to /`);
   ok(nav && /<a class="back" href="\/">← Picks of the day<\/a>/.test(nav[1]), `${f}: the way back says where it goes (it said "Tonight's slate", the MLB board's name)`);
 }
-ok(/const START_SPORT = !LIVE_MODE \? 'mlb'\s*: \(\{ '#slate': 'mlb', '#nflBoard': 'nfl' \}\[location\.hash\] \|\| 'picks'\);/.test(src), '/ with no hash opens on Picks');
+// Since 2026-12-04 a tab named in the address opens (Track Record's tabs link to /#nba); with none, Picks.
+const startSport = (hash) => new Function('LIVE_MODE', 'location', `${(src.match(/const HASH_SPORTS = [^;]*;/) || [''])[0]}\n${(src.match(/const START_SPORT = [\s\S]*?;\n/) || [''])[0]}return START_SPORT;`)(true, { hash });
+ok(startSport('') === 'picks' && startSport('#') === 'picks' && startSport('#slate') === 'mlb', '/ with no hash opens on Picks');
 ok(/^\.logo \{ font-family:var\(--sans\); font-weight:800;/m.test(css) && /^a \{ color:inherit; text-decoration:none; \}/m.test(css),
   'it looks as it did: .logo carries the type, and links take the text colour with no underline');
 

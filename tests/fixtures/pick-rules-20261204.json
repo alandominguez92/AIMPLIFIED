@@ -1,0 +1,346 @@
+{
+ "asOf": "2026-12-04T21:43:52.196Z",
+ "note": "Off Picks never stops the logging: a kind held or taken off is still logged and graded, so its record keeps counting toward a way back.",
+ "flex": {
+  "label": "6-pick flex",
+  "pct": 54.2
+ },
+ "provenN": 30,
+ "kinds": [
+  {
+   "kind": "nfl_ml",
+   "sport": "nfl",
+   "label": "NFL moneyline favourite",
+   "min": 75,
+   "status": "on",
+   "record": {
+    "n": 28,
+    "hit": 23,
+    "hitRate": 82.1,
+    "proven": false
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 65%+"
+    },
+    {
+     "date": "2026-10-26",
+     "what": "Bar raised to 75%+: through Week 7, favourites at 75%+ had won 11 of 14 and those at 65-75% 6 of 12"
+    }
+   ]
+  },
+  {
+   "kind": "nfl_ptd",
+   "sport": "nfl",
+   "label": "NFL passing TDs under 1.5 (sharp books)",
+   "min": 60,
+   "status": "on",
+   "record": {
+    "n": 73,
+    "hit": 53,
+    "hitRate": 72.6,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-27",
+     "what": "On at 60%+: the sharp books' 60%+ unders had landed 26 of 37 through Week 7"
+    },
+    {
+     "date": "2026-11-29",
+     "what": "A quarterback ESPN's injury list has out (Out, injured reserve, suspended) leaves the list and the PrizePicks entry, as NBA players have since Nov 1"
+    }
+   ]
+  },
+  {
+   "kind": "nba_ml",
+   "sport": "nba",
+   "label": "NBA moneyline favourite",
+   "min": 65,
+   "status": "on",
+   "record": {
+    "n": 150,
+    "hit": 111,
+    "hitRate": 74,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 65%+, preseason games left off: their favourites sat starters and won 11 of 23 against 63% stated"
+    }
+   ]
+  },
+  {
+   "kind": "nhl_ml",
+   "sport": "nhl",
+   "label": "NHL moneyline favourite",
+   "min": 65,
+   "status": "on",
+   "record": {
+    "n": 55,
+    "hit": 38,
+    "hitRate": 69.1,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-22",
+     "what": "On at 65%+: last season's 65%+ favourites won 114 of 171 (66.7%)"
+    }
+   ]
+  },
+  {
+   "kind": "nhl_more",
+   "sport": "nhl",
+   "label": "NHL points/assists More (PrizePicks)",
+   "min": 55,
+   "status": "on",
+   "record": {
+    "n": 453,
+    "hit": 238,
+    "hitRate": 52.5,
+    "proven": true
+   },
+   "parts": [
+    {
+     "label": "points",
+     "n": 286,
+     "hit": 146,
+     "hitRate": 51
+    },
+    {
+     "label": "assists",
+     "n": 167,
+     "hit": 92,
+     "hitRate": 55.1
+    }
+   ],
+   "changes": [
+    {
+     "date": "2026-10-28",
+     "what": "On at 55%+: points and assists Mores had landed 20 of 29 where the model leaned More"
+    },
+    {
+     "date": "2026-11-14",
+     "what": "Points Mores only in a chance band that has landed 57.7%+ over 20 legs or more: at 55%+ they had landed 48% to 52%"
+    },
+    {
+     "date": "2026-11-19",
+     "what": "Assists Mores the same way: 56% at 60-65%, while their 55-60 band, at 59%, stayed on"
+    },
+    {
+     "date": "2026-11-29",
+     "what": "A skater ESPN's injury list has out leaves the list and the PrizePicks entry, as NBA players have since Nov 1"
+    },
+    {
+     "date": "2026-12-01",
+     "what": "This season's stats read whole again: from about Nov 16 the NHL's stats API sent only the first 100 of some 800 skaters, so most Mores were priced on last season alone"
+    }
+   ]
+  },
+  {
+   "kind": "soccer_fav",
+   "sport": "soccer",
+   "label": "Soccer favourite to win",
+   "min": 65,
+   "status": "on",
+   "record": {
+    "n": 126,
+    "hit": 98,
+    "hitRate": 77.8,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 65%+"
+    },
+    {
+     "date": "2026-10-22",
+     "what": "Europa League added"
+    },
+    {
+     "date": "2026-11-27",
+     "what": "Bundesliga in for the Europa League, which the books priced only a handful of games in"
+    }
+   ]
+  },
+  {
+   "kind": "ufc_ml",
+   "sport": "ufc",
+   "label": "UFC moneyline favourite",
+   "min": 65,
+   "status": "on",
+   "record": {
+    "n": 4,
+    "hit": 2,
+    "hitRate": 50,
+    "proven": false
+   },
+   "changes": [
+    {
+     "date": "2026-11-20",
+     "what": "On at 65%+, the other moneylines' bar"
+    }
+   ]
+  },
+  {
+   "kind": "lol_ml",
+   "sport": "lol",
+   "label": "LoL series favourite, both teams 8+ maps",
+   "min": 75,
+   "status": "on",
+   "record": {
+    "n": 0,
+    "hit": 0,
+    "hitRate": null,
+    "proven": false
+   },
+   "changes": [
+    {
+     "date": "2026-11-28",
+     "what": "On at 75%+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 (82%) against about 83% shown. 65-75% stays on the LoL tab"
+    }
+   ]
+  },
+  {
+   "kind": "mlb_ml",
+   "sport": "mlb",
+   "label": "MLB moneyline favourite",
+   "min": 65,
+   "status": "on",
+   "record": {
+    "n": 76,
+    "hit": 52,
+    "hitRate": 68.4,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 65%+: MLB favourites there had won 52 of 76 (68%) against 69% stated"
+    }
+   ]
+  },
+  {
+   "kind": "mlb_pp",
+   "sport": "mlb",
+   "label": "MLB PrizePicks under (TB, H+R+RBI)",
+   "min": 70,
+   "status": "on",
+   "record": {
+    "n": 24,
+    "hit": 19,
+    "hitRate": 79.2,
+    "proven": false
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 70%+, total bases and H+R+RBI: 19 of 25 (76%). Strikeout unders (49%) and legs under 70% left off"
+    }
+   ]
+  },
+  {
+   "kind": "nba_blk_more",
+   "sport": "nba",
+   "label": "NBA blocks More (PrizePicks)",
+   "min": 55,
+   "status": "held",
+   "since": "2026-11-24",
+   "record": {
+    "n": 153,
+    "hit": 81,
+    "hitRate": 52.9,
+    "proven": true,
+    "since": {
+     "from": "2026-10-27",
+     "n": 130,
+     "hit": 65,
+     "hitRate": 50
+    }
+   },
+   "changes": [
+    {
+     "date": "2026-10-28",
+     "what": "On at 55%+: blocks Mores had landed 17 of 24 where the model leaned More"
+    },
+    {
+     "date": "2026-11-24",
+     "what": "Held off by hand: 45 of 86 (52%) since Oct 27, under the 54.2% a 6-pick Flex needs"
+    }
+   ]
+  },
+  {
+   "kind": "nba_reb_gap",
+   "sport": "nba",
+   "label": "NBA rebounds Less, PrizePicks above the sharp line",
+   "min": 55,
+   "status": "held",
+   "since": "2026-11-24",
+   "record": {
+    "n": 350,
+    "hit": 183,
+    "hitRate": 52.3,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-30",
+     "what": "On where PrizePicks' line sits above the sharp books': 408 of 727 (56.1%) last season"
+    },
+    {
+     "date": "2026-11-18",
+     "what": "Held whenever its record was under 54.2%"
+    },
+    {
+     "date": "2026-11-24",
+     "what": "Held off by hand: 134 of 261 (51%). The automatic hold let it back on Nov 20, and it went 1 of 6"
+    }
+   ]
+  },
+  {
+   "kind": "nba_pp",
+   "sport": "nba",
+   "label": "NBA PrizePicks under (3PM, AST; PP line not below the book)",
+   "min": 70,
+   "status": "off",
+   "since": "2026-11-01",
+   "record": {
+    "n": 87,
+    "hit": 44,
+    "hitRate": 50.6,
+    "proven": true
+   },
+   "changes": [
+    {
+     "date": "2026-10-09",
+     "what": "On at 70%+: threes, assists and rebounds unders"
+    },
+    {
+     "date": "2026-10-23",
+     "what": "Rebounds unders, and any line below the books', left off: 50% and 45% on their first three nights at PrizePicks' lines"
+    },
+    {
+     "date": "2026-11-01",
+     "what": "Off: listed at 70%+, threes and assists unders had landed 14 of 25"
+    }
+   ]
+  }
+ ],
+ "loggedOnly": [
+  "NBA blocks and steals unders",
+  "NHL points and assists Lesses",
+  "the NBA, NHL and NFL props cards' legs",
+  "soccer props",
+  "NFL passing yards",
+  "UFC fight time, how it ends, strikes and takedowns",
+  "LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%+ over 100 or more"
+ ],
+ "next": {
+  "date": "2026-12-08",
+  "what": "The NBA props card's legs, threes and assists aside, read again: on Picks if they have landed 55%+ over 100 or more legs since the Nov 20 fix, else they wait. Dec 1's read had 80 of 155 (51.6%)"
+ }
+}

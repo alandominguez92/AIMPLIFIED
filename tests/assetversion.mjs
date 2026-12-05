@@ -12,6 +12,12 @@
 // The version is the first ten hex characters of sha256(style.css + app.js), so
 // it cannot be forgotten: change either file and this fails until it is updated,
 // and the failure prints the value to paste in.
+//
+// Track Record too (2026-12-04, design step 6): track-record.html asks for
+// style.css and track-record.js, and its ?v= was still Nov 30's after three
+// commits changed style.css, so a phone that had the page cached could show
+// it with old styles. Since then the hash takes track-record.js as well, and
+// both pages carry the one version on every asset.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -25,7 +31,7 @@ const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) f
 // failed this check and a bump from it would have written the wrong value.
 // The repo stores LF, so for an LF copy this is the same hash as before.
 const h = crypto.createHash('sha256');
-for (const f of ['style.css', 'app.js']) h.update(fs.readFileSync(path.join(BOARD, f), 'utf8').replace(/\r\n/g, '\n'));
+for (const f of ['style.css', 'app.js', 'track-record.js']) h.update(fs.readFileSync(path.join(BOARD, f), 'utf8').replace(/\r\n/g, '\n'));
 const want = h.digest('hex').slice(0, 10);
 
 const html = fs.readFileSync(path.join(BOARD, 'index.html'), 'utf8');
@@ -44,6 +50,18 @@ ok(stale.length === 0, stale.length
 // and the page runs new script against old styles.
 ok(new Set(refs.map((r) => r.v)).size === 1,
   `both are on the same version, so they can never go out of step (${[...new Set(refs.map((r) => r.v))].join(', ')})`);
+
+const trHtml = fs.readFileSync(path.join(BOARD, 'track-record.html'), 'utf8');
+const trRefs = [...trHtml.matchAll(/(style\.css|track-record\.js)\?v=([A-Za-z0-9]+)/g)].map((m) => ({ file: m[1], v: m[2] }));
+console.log(`
+   track-record.html: ${trRefs.map((r) => r.file + '?v=' + r.v).join('  ')}
+`);
+ok(trRefs.length === 2 && trRefs.some((r) => r.file === 'style.css') && trRefs.some((r) => r.file === 'track-record.js'),
+  `Track Record asks for style.css and track-record.js with a version (${trRefs.length})`);
+const trStale = trRefs.filter((r) => r.v !== want);
+ok(trStale.length === 0, trStale.length
+  ? `STALE CACHE BUSTER on Track Record: ${trStale.map((r) => r.file + '?v=' + r.v).join(', ')}. Set both to ?v=${want}`
+  : `and on the same version as the main page (?v=${want})`);
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exitCode = fail ? 1 : 0;

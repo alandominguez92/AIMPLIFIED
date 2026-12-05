@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=f152edc319">
+<link rel="stylesheet" href="style.css?v=5bf7134114">
 </head>
 <body>
 
@@ -43,8 +43,10 @@
     <nav class="nav-links">
       <a href="#liveNow" class="nav-live" id="navLive" hidden><span class="nav-live-dot"></span>Live</a>
       <a href="#slate" hidden>Tonight's Slate</a>
-      <a href="/track-record" hidden>Track Record</a>
     </nav>
+    <!-- Track Record from every tab and on phones (2026-12-04, design step 6); it was an MLB-only
+         nav link, and the nav is hidden on phones. -->
+    <a class="hdr-rec" href="/track-record">Track Record</a>
     <button class="theme-toggle" data-action="toggle-theme" aria-label="Switch between light and dark mode" title="Switch between light and dark mode"></button>
   </div>
 </header>
@@ -434,6 +436,6 @@
   //   full URL      -> a separately-hosted proxy Worker
   window.AIMPLIFIED_API_BASE = "";
 </script>
-<script src="app.js?v=f152edc319"></script>
+<script src="app.js?v=5bf7134114"></script>
 </body>
 </html>

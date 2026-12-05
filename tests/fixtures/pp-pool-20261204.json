@@ -1,0 +1,1908 @@
+{
+ "note": "Each closed day's PrizePicks entry pool, Oct 28 to Dec 3 2026, from the latest saved /api/picks read with every leg graded (readAt); entries and edgeRecord are the newest read's (asOf).",
+ "asOf": "2026-12-04T21:41:54.869Z",
+ "poolSince": "2026-10-28",
+ "entries": [
+  {
+   "key": "p2",
+   "label": "Top 2 Power",
+   "n": 2,
+   "type": "power",
+   "days": 30,
+   "won": 14,
+   "refunds": 1,
+   "units": 12,
+   "roi": 40
+  },
+  {
+   "key": "p2h",
+   "label": "Top 2 Power, 75%+",
+   "n": 2,
+   "type": "power",
+   "days": 3,
+   "won": 3,
+   "refunds": 0,
+   "units": 6,
+   "roi": 200
+  },
+  {
+   "key": "f3",
+   "label": "Top 3 Flex",
+   "n": 3,
+   "type": "flex",
+   "days": 30,
+   "won": 10,
+   "refunds": 0,
+   "units": 10,
+   "roi": 33.3
+  },
+  {
+   "key": "f4",
+   "label": "Top 4 Flex",
+   "n": 4,
+   "type": "flex",
+   "days": 28,
+   "won": 14,
+   "refunds": 0,
+   "units": 12.5,
+   "roi": 44.6
+  },
+  {
+   "key": "f5",
+   "label": "Top 5 Flex",
+   "n": 5,
+   "type": "flex",
+   "days": 24,
+   "won": 10,
+   "refunds": 0,
+   "units": 9.2,
+   "roi": 38.3
+  },
+  {
+   "key": "f6",
+   "label": "Top 6 Flex",
+   "n": 6,
+   "type": "flex",
+   "days": 19,
+   "won": 4,
+   "refunds": 0,
+   "units": 18.8,
+   "roi": 98.9
+  }
+ ],
+ "edgeRecord": {
+  "byDay": {
+   "2026-11-25": {
+    "n": 6,
+    "hit": 4,
+    "units": 1.76,
+    "clvN": 6,
+    "beat": 4,
+    "bets": [
+     {
+      "label": "Knicks ML",
+      "price": -141,
+      "book": "betrivers",
+      "result": "hit",
+      "beat": true
+     },
+     {
+      "label": "Clippers ML",
+      "price": 220,
+      "book": "betmgm",
+      "result": "miss",
+      "beat": false
+     },
+     {
+      "label": "Tyrese Maxey Under 5.5 AST",
+      "price": -109,
+      "book": "DK/FD",
+      "result": "miss",
+      "beat": true
+     },
+     {
+      "label": "76ers ML",
+      "price": 118,
+      "book": "betrivers",
+      "result": "hit",
+      "beat": true
+     },
+     {
+      "label": "Islanders ML",
+      "price": -130,
+      "book": "betmgm",
+      "result": "hit",
+      "beat": false
+     },
+     {
+      "label": "Nets ML",
+      "price": 110,
+      "book": "betrivers",
+      "result": "hit",
+      "beat": true
+     }
+    ]
+   },
+   "2026-11-27": {
+    "n": 2,
+    "hit": 1,
+    "units": -0.07,
+    "clvN": 2,
+    "beat": 2,
+    "bets": [
+     {
+      "label": "Kevin Huerter Under 3.5 AST",
+      "price": -102,
+      "book": "draftkings",
+      "result": "miss",
+      "beat": true
+     },
+     {
+      "label": "Bones Hyland Under 4.5 AST",
+      "price": -107,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": true
+     }
+    ]
+   },
+   "2026-11-28": {
+    "n": 1,
+    "hit": 1,
+    "units": 1.09,
+    "clvN": 1,
+    "beat": 1,
+    "bets": [
+     {
+      "label": "AJ Dybantsa Under 3.5 AST",
+      "price": 109,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": true
+     }
+    ]
+   },
+   "2026-11-29": {
+    "n": 1,
+    "hit": 1,
+    "units": 1.03,
+    "clvN": 1,
+    "beat": 1,
+    "bets": [
+     {
+      "label": "Paul George Under 2.5 3PM",
+      "price": 103,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": true
+     }
+    ]
+   },
+   "2026-11-30": {
+    "n": 2,
+    "hit": 1,
+    "units": -0.07,
+    "clvN": 2,
+    "beat": 0,
+    "bets": [
+     {
+      "label": "Bennett Stirtz Under 1.5 3PM",
+      "price": -107,
+      "book": "draftkings",
+      "result": "miss",
+      "beat": false
+     },
+     {
+      "label": "Kenrich Williams Under 1.5 AST",
+      "price": -107,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": false
+     }
+    ]
+   },
+   "2026-12-01": {
+    "n": 3,
+    "hit": 2,
+    "units": 0.67,
+    "clvN": 3,
+    "beat": 2,
+    "bets": [
+     {
+      "label": "Jusuf Nurkic Under 6.5 AST",
+      "price": -113,
+      "book": "draftkings",
+      "result": "miss",
+      "beat": true
+     },
+     {
+      "label": "Heat ML",
+      "price": -146,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": false
+     },
+     {
+      "label": "Miles McBride Under 1.5 3PM",
+      "price": -102,
+      "book": "draftkings",
+      "result": "hit",
+      "beat": true
+     }
+    ]
+   },
+   "2026-12-02": {
+    "n": 2,
+    "hit": 0,
+    "units": -2,
+    "clvN": 2,
+    "beat": 2,
+    "bets": [
+     {
+      "label": "Hugo Gonzalez Under 0.5 3PM",
+      "price": -109,
+      "book": "draftkings",
+      "result": "miss",
+      "beat": true
+     },
+     {
+      "label": "Paul George Under 2.5 3PM",
+      "price": 115,
+      "book": "draftkings",
+      "result": "miss",
+      "beat": true
+     }
+    ]
+   }
+  },
+  "book": "draftkings",
+  "bookFrom": "2026-11-27",
+  "since": "2026-11-27",
+  "until": "2026-12-02",
+  "n": 11,
+  "hit": 6,
+  "push": 0,
+  "void": 0,
+  "units": 0.65,
+  "kellyUnits": 0.16,
+  "roi": 5.9,
+  "clv": {
+   "n": 11,
+   "beat": 8,
+   "avg": 1.9
+  },
+  "before": {
+   "since": "2026-10-28",
+   "until": "2026-11-25",
+   "n": 126,
+   "hit": 66,
+   "push": 0,
+   "void": 3,
+   "units": 7.76,
+   "kellyUnits": 18.19,
+   "roi": 6.2,
+   "clv": {
+    "n": 126,
+    "beat": 83,
+    "avg": 1.7
+   }
+  },
+  "offCard": {
+   "price": 300,
+   "from": "2026-11-14",
+   "n": 7,
+   "hit": 2,
+   "units": 2.7
+  }
+ },
+ "days": [
+  {
+   "date": "2026-10-28",
+   "readAt": "2026-11-10T08:57:12.580Z",
+   "pool": [
+    {
+     "label": "Kyshawn George Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 66.3,
+     "result": "hit"
+    },
+    {
+     "label": "Artturi Lehkonen Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 64.1,
+     "result": "hit"
+    },
+    {
+     "label": "Fred VanVleet Under 2.5 3PM",
+     "kind": "nba_pp",
+     "p": 59.7,
+     "result": "miss"
+    },
+    {
+     "label": "Alex Tuch Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 58.5,
+     "result": "hit"
+    },
+    {
+     "label": "Austin Reaves Under 7.5 AST",
+     "kind": "nba_pp",
+     "p": 58,
+     "result": "hit"
+    },
+    {
+     "label": "Joel Farabee Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 56.5,
+     "result": "miss"
+    },
+    {
+     "label": "Jack Roslovic Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 56,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-29",
+   "readAt": "2026-11-10T08:57:12.580Z",
+   "pool": [
+    {
+     "label": "Seth Jarvis Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 61.6,
+     "result": "hit"
+    },
+    {
+     "label": "Alex Tuch Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 61.3,
+     "result": "hit"
+    },
+    {
+     "label": "Darius Acuff Jr. Under 2.5 3PM",
+     "kind": "nba_pp",
+     "p": 60.1,
+     "result": "miss"
+    },
+    {
+     "label": "Evgeni Malkin Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 59.5,
+     "result": "hit"
+    },
+    {
+     "label": "Jake Sanderson Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 59.5,
+     "result": "hit"
+    },
+    {
+     "label": "Charlie McAvoy Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 58,
+     "result": "miss"
+    },
+    {
+     "label": "Matthew Schaefer Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 57.6,
+     "result": "hit"
+    },
+    {
+     "label": "Jackson LaCombe Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.9,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-30",
+   "readAt": "2026-11-10T08:57:12.580Z",
+   "pool": [
+    {
+     "label": "Seth Jones Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 59.8,
+     "result": "hit"
+    },
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.3,
+     "result": "hit"
+    },
+    {
+     "label": "Paul Reed Jr Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Collin Murray-Boyles Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Josh Giddey Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Kyrie Irving Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Kris Dunn Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Miles Bridges Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-10-31",
+   "readAt": "2026-11-13T08:02:35.965Z",
+   "pool": [
+    {
+     "label": "Connor McDavid Over 1.5 PTS",
+     "kind": "nhl_more",
+     "p": 70.6,
+     "result": "miss"
+    },
+    {
+     "label": "Evgeni Malkin Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 62,
+     "result": "miss"
+    },
+    {
+     "label": "Roman Josi Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.3,
+     "result": "miss"
+    },
+    {
+     "label": "Jared McCain Under 2.5 3PM",
+     "kind": "nba_pp",
+     "p": 57.4,
+     "result": "hit"
+    },
+    {
+     "label": "Domantas Sabonis Under 14 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-01",
+   "readAt": "2026-11-14T08:46:48.613Z",
+   "pool": [
+    {
+     "label": "Jaguars ML",
+     "kind": "nfl_ml",
+     "p": 80.6,
+     "result": "hit"
+    },
+    {
+     "label": "Patriots ML",
+     "kind": "nfl_ml",
+     "p": 76.3,
+     "result": "hit"
+    },
+    {
+     "label": "Connor McDavid Over 1.5 PTS",
+     "kind": "nhl_more",
+     "p": 68.9,
+     "result": "hit"
+    },
+    {
+     "label": "Patrick Mahomes Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 63,
+     "result": "miss"
+    },
+    {
+     "label": "Alex Tuch Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 61.4,
+     "result": "miss"
+    },
+    {
+     "label": "Leo Carlsson Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.5,
+     "result": "hit"
+    },
+    {
+     "label": "Michael Penix Jr. Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 60.3,
+     "result": "hit"
+    },
+    {
+     "label": "Keon Ellis Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 57.6,
+     "result": "miss"
+    },
+    {
+     "label": "Trevor Zegras Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 57.5,
+     "result": "miss"
+    },
+    {
+     "label": "Keaton Wagler Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "R.J. Barrett Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-02",
+   "readAt": "2026-11-15T08:08:08.440Z",
+   "pool": [
+    {
+     "label": "Kyshawn George Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 65.3,
+     "result": "hit"
+    },
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 64,
+     "result": "hit"
+    },
+    {
+     "label": "P.J. Washington Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 61.8,
+     "result": "miss"
+    },
+    {
+     "label": "Caleb Williams Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 60.8,
+     "result": "hit"
+    },
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 59.9,
+     "result": "hit"
+    },
+    {
+     "label": "Jerami Grant Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 57.7,
+     "result": "hit"
+    },
+    {
+     "label": "Jalen Smith Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.9,
+     "result": "miss"
+    },
+    {
+     "label": "Jabari Smith Jr Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Jaxson Hayes Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Nikola Jokic Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Miles Bridges Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Andrew Wiggins Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-03",
+   "readAt": "2026-11-16T09:10:10.549Z",
+   "pool": [
+    {
+     "label": "Connor McDavid Over 1.5 PTS",
+     "kind": "nhl_more",
+     "p": 68.5,
+     "result": "miss"
+    },
+    {
+     "label": "Nathan MacKinnon Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 64.3,
+     "result": "hit"
+    },
+    {
+     "label": "Roman Josi Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 63.3,
+     "result": "hit"
+    },
+    {
+     "label": "Adam Fox Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 63.2,
+     "result": "hit"
+    },
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "readAt": "2026-11-16T09:10:10.549Z",
+   "pool": [
+    {
+     "label": "Jake Sanderson Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.2,
+     "result": "miss"
+    },
+    {
+     "label": "Seth Jones Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.2,
+     "result": "miss"
+    },
+    {
+     "label": "P.J. Washington Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 58.6,
+     "result": "hit"
+    },
+    {
+     "label": "LeBron James Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Dyson Daniels Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Shai Gilgeous-Alexander Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Jaxson Hayes Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Isaiah Hartenstein Under 11 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Alperen Sengun Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "R.J. Barrett Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Donovan Clingan Under 11 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Bam Adebayo Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-05",
+   "readAt": "2026-11-16T09:10:10.549Z",
+   "pool": [
+    {
+     "label": "Jaguars ML",
+     "kind": "nfl_ml",
+     "p": 77.3,
+     "result": "hit"
+    },
+    {
+     "label": "Seth Jarvis Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 65.3,
+     "result": "miss"
+    },
+    {
+     "label": "Clayton Keller Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.8,
+     "result": "hit"
+    },
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.2,
+     "result": "miss"
+    },
+    {
+     "label": "Artturi Lehkonen Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 62.2,
+     "result": "miss"
+    },
+    {
+     "label": "Jackson LaCombe Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.2,
+     "result": "hit"
+    },
+    {
+     "label": "Andrew Wiggins Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 57.8,
+     "result": "hit"
+    },
+    {
+     "label": "Franz Wagner Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-06",
+   "readAt": "2026-11-19T07:24:11.185Z",
+   "pool": [
+    {
+     "label": "Jackson LaCombe Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.3,
+     "result": "hit"
+    },
+    {
+     "label": "Charlie Coyle Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 58.1,
+     "result": "miss"
+    },
+    {
+     "label": "Joel Embiid Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Cooper Flagg Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Jonathan Kuminga Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Dyson Daniels Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Toumani Camara Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-07",
+   "readAt": "2026-11-19T07:24:11.185Z",
+   "pool": [
+    {
+     "label": "Seth Jones Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 65.1,
+     "result": "hit"
+    },
+    {
+     "label": "Adam Fox Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 64.8,
+     "result": "hit"
+    },
+    {
+     "label": "Clayton Keller Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.8,
+     "result": "hit"
+    },
+    {
+     "label": "Roman Josi Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 59.7,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-08",
+   "readAt": "2026-11-19T07:24:11.185Z",
+   "pool": [
+    {
+     "label": "Chiefs ML",
+     "kind": "nfl_ml",
+     "p": 81.9,
+     "result": "hit"
+    },
+    {
+     "label": "49ers ML",
+     "kind": "nfl_ml",
+     "p": 80.8,
+     "result": "hit"
+    },
+    {
+     "label": "Seahawks ML",
+     "kind": "nfl_ml",
+     "p": 79.1,
+     "result": "hit"
+    },
+    {
+     "label": "J.J. McCarthy Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 69,
+     "result": "hit"
+    },
+    {
+     "label": "Shedeur Sanders Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 67.8,
+     "result": "miss"
+    },
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 67,
+     "result": "hit"
+    },
+    {
+     "label": "Leo Carlsson Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 64.4,
+     "result": "miss"
+    },
+    {
+     "label": "Jayden Daniels Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 61.8,
+     "result": "hit"
+    },
+    {
+     "label": "Baker Mayfield Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 61.5,
+     "result": "hit"
+    },
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.4,
+     "result": "hit"
+    },
+    {
+     "label": "Jack Roslovic Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 59.2,
+     "result": "void"
+    },
+    {
+     "label": "Darryn Peterson Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.3,
+     "result": "miss"
+    },
+    {
+     "label": "VJ Edgecombe Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Day'Ron Sharpe Under 8 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Walker Kessler Under 11 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Paul George Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Zion Williamson Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Giannis Antetokounmpo Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-09",
+   "readAt": "2026-11-22T00:36:32.621Z",
+   "pool": [
+    {
+     "label": "Adam Fox Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 64.8,
+     "result": "miss"
+    },
+    {
+     "label": "Josh Allen Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 60.9,
+     "result": "hit"
+    },
+    {
+     "label": "Tari Eason Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 59,
+     "result": "hit"
+    },
+    {
+     "label": "Macklin Celebrini Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 56.4,
+     "result": "miss"
+    },
+    {
+     "label": "Sion James Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Derik Queen Under 7.5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-10",
+   "readAt": "2026-11-22T00:36:32.621Z",
+   "pool": [
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 66.8,
+     "result": "hit"
+    },
+    {
+     "label": "Roman Josi Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.7,
+     "result": "miss"
+    },
+    {
+     "label": "Jake Sanderson Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 60.8,
+     "result": "miss"
+    },
+    {
+     "label": "Artturi Lehkonen Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 58.9,
+     "result": "hit"
+    },
+    {
+     "label": "Nick Suzuki Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 56.7,
+     "result": "miss"
+    },
+    {
+     "label": "Viktor Arvidsson Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Jaime Jaquez Jr Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Paul George Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Ace Bailey Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Miles Bridges Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Deni Avdija Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Precious Achiuwa Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "readAt": "2026-11-24T09:14:23.258Z",
+   "pool": [
+    {
+     "label": "Clayton Keller Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.9,
+     "result": "hit"
+    },
+    {
+     "label": "Leo Carlsson Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.8,
+     "result": "miss"
+    },
+    {
+     "label": "Ivica Zubac Under 10 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Zion Williamson Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Nikola Jokic Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Collin Murray-Boyles Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "readAt": "2026-11-25T05:42:23.457Z",
+   "pool": [
+    {
+     "label": "Jayden Daniels Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 65.4,
+     "result": "miss"
+    },
+    {
+     "label": "Seth Jones Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 63.3,
+     "result": "hit"
+    },
+    {
+     "label": "Cale Makar Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.5,
+     "result": "miss"
+    },
+    {
+     "label": "Jack Roslovic Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 61,
+     "result": "miss"
+    },
+    {
+     "label": "David Pastrnak Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 59.2,
+     "result": "miss"
+    },
+    {
+     "label": "Dylan Strome Over 0.5 PTS",
+     "kind": "nhl_more",
+     "p": 58.8,
+     "result": "miss"
+    },
+    {
+     "label": "Jack Hughes Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 58.5,
+     "result": "miss"
+    },
+    {
+     "label": "Paul Reed Jr Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Rudy Gobert Under 11 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "readAt": "2026-11-26T09:24:19.458Z",
+   "pool": [
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 63.9,
+     "result": "hit"
+    },
+    {
+     "label": "Donovan Clingan Over 1.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 60,
+     "result": "hit"
+    },
+    {
+     "label": "Wendell Carter Jr Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Kelly Oubre Jr. Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Onyeka Okongwu Under 8 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-14",
+   "readAt": "2026-11-27T10:49:11.638Z",
+   "pool": [
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 66.6,
+     "result": "hit"
+    },
+    {
+     "label": "Jackson LaCombe Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 63.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-15",
+   "readAt": "2026-11-27T22:00:41.553Z",
+   "pool": [
+    {
+     "label": "Jaguars ML",
+     "kind": "nfl_ml",
+     "p": 81.9,
+     "result": "hit"
+    },
+    {
+     "label": "Rams ML",
+     "kind": "nfl_ml",
+     "p": 80.7,
+     "result": "hit"
+    },
+    {
+     "label": "Daniel Jones Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 66.5,
+     "result": "hit"
+    },
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 66.4,
+     "result": "miss"
+    },
+    {
+     "label": "Geno Smith Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 64.4,
+     "result": "hit"
+    },
+    {
+     "label": "Tari Eason Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 61.5,
+     "result": "miss"
+    },
+    {
+     "label": "Kirk Cousins Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 61.3,
+     "result": "miss"
+    },
+    {
+     "label": "Leo Carlsson Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 61.3,
+     "result": "miss"
+    },
+    {
+     "label": "Darryn Peterson Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.8,
+     "result": "hit"
+    },
+    {
+     "label": "Domantas Sabonis Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Dean Wade Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Naz Reid Under 8 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "R.J. Barrett Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Myles Turner Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Macklin Celebrini Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.5,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "readAt": "2026-11-29T09:19:00.860Z",
+   "pool": [
+    {
+     "label": "Jacoby Brissett Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 63,
+     "result": "hit"
+    },
+    {
+     "label": "Derik Queen Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Cameron Boozer Under 9 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "VJ Edgecombe Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Toumani Camara Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Tari Eason Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Miles Bridges Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "readAt": "2026-11-30T22:03:44.938Z",
+   "pool": [
+    {
+     "label": "Mitch Marner Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 65.3,
+     "result": "miss"
+    },
+    {
+     "label": "Moussa Diabate Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 65.1,
+     "result": "hit"
+    },
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 65.1,
+     "result": "miss"
+    },
+    {
+     "label": "Roman Josi Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.4,
+     "result": "miss"
+    },
+    {
+     "label": "Jackson LaCombe Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.2,
+     "result": "hit"
+    },
+    {
+     "label": "David Pastrnak Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.9,
+     "result": "miss"
+    },
+    {
+     "label": "Josh Hart Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "John Collins Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Keyonte George Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-18",
+   "readAt": "2026-12-01T11:38:11.760Z",
+   "pool": [
+    {
+     "label": "Precious Achiuwa Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 61.6,
+     "result": "miss"
+    },
+    {
+     "label": "Derik Queen Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.9,
+     "result": "hit"
+    },
+    {
+     "label": "Yaxel Lendeborg Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.8,
+     "result": "miss"
+    },
+    {
+     "label": "David Pastrnak Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 56.4,
+     "result": "hit"
+    },
+    {
+     "label": "Giannis Antetokounmpo Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "VJ Edgecombe Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Alex Sarr Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    },
+    {
+     "label": "Onyeka Okongwu Under 8 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Jayson Tatum Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "readAt": "2026-12-01T11:38:11.760Z",
+   "pool": [
+    {
+     "label": "Jack Eichel Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.3,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "readAt": "2026-12-01T11:38:11.760Z",
+   "pool": [
+    {
+     "label": "Wendell Carter Jr Under 8 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Kelly Oubre Jr. Under 4 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Jaxson Hayes Under 6 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Naz Reid Under 8.5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Saddiq Bey Under 5 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Nic Claxton Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "push"
+    },
+    {
+     "label": "Domantas Sabonis Under 12 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "miss"
+    },
+    {
+     "label": "Amen Thompson Under 7 REB",
+     "kind": "nba_reb_gap",
+     "p": 56.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "readAt": "2026-12-01T11:38:11.760Z",
+   "pool": [
+    {
+     "label": "Evan Bouchard Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 59.4,
+     "result": "hit"
+    },
+    {
+     "label": "Jack Hughes Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.9,
+     "result": "hit"
+    },
+    {
+     "label": "Mark Scheifele Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.8,
+     "result": "miss"
+    },
+    {
+     "label": "Seth Jones Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.1,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-22",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Broncos ML",
+     "kind": "nfl_ml",
+     "p": 85.5,
+     "result": "hit"
+    },
+    {
+     "label": "Tyler Shough Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 65.5,
+     "result": "hit"
+    },
+    {
+     "label": "J.J. McCarthy Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 65.1,
+     "result": "hit"
+    },
+    {
+     "label": "Jalen Smith Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 62.9,
+     "result": "hit"
+    },
+    {
+     "label": "Jacoby Brissett Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 62.5,
+     "result": "hit"
+    },
+    {
+     "label": "Aaron Rodgers Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 61.8,
+     "result": "hit"
+    },
+    {
+     "label": "Justin Herbert Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 61.8,
+     "result": "miss"
+    },
+    {
+     "label": "Wendell Carter Jr Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 55.8,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Derrick Jones Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 63,
+     "result": "hit"
+    },
+    {
+     "label": "Precious Achiuwa Over 0.5 BLK",
+     "kind": "nba_blk_more",
+     "p": 56.5,
+     "result": "miss"
+    },
+    {
+     "label": "Jack Hughes Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.9,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Jack Eichel Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.3,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Nick Suzuki Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 58.4,
+     "result": "miss"
+    },
+    {
+     "label": "Mikko Rantanen Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.7,
+     "result": "miss"
+    },
+    {
+     "label": "Jack Hughes Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.9,
+     "result": "miss"
+    },
+    {
+     "label": "Mark Scheifele Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.8,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Cowboys ML",
+     "kind": "nfl_ml",
+     "p": 79.6,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Bo Nix Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 66.4,
+     "result": "hit"
+    },
+    {
+     "label": "Mikko Rantanen Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.7,
+     "result": "hit"
+    },
+    {
+     "label": "Macklin Celebrini Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 56.9,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Nick Suzuki Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 58.4,
+     "result": "miss"
+    },
+    {
+     "label": "Mikko Rantanen Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.7,
+     "result": "miss"
+    },
+    {
+     "label": "Macklin Celebrini Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 57.1,
+     "result": "hit"
+    },
+    {
+     "label": "Mark Scheifele Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.8,
+     "result": "miss"
+    },
+    {
+     "label": "Sebastian Aho Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 55.6,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-11-29",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Bengals ML",
+     "kind": "nfl_ml",
+     "p": 79.2,
+     "result": "hit"
+    },
+    {
+     "label": "Kyle McCord Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 69.9,
+     "result": "hit"
+    },
+    {
+     "label": "Cam Ward Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 69.3,
+     "result": "hit"
+    },
+    {
+     "label": "Jacoby Brissett Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 66.8,
+     "result": "hit"
+    },
+    {
+     "label": "Mac Jones Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 65.5,
+     "result": "miss"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.5,
+     "result": "hit"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "readAt": "2026-12-04T21:41:54.869Z",
+   "pool": [
+    {
+     "label": "Matthew Stafford Under 1.5 Pass TDs",
+     "kind": "nfl_ptd",
+     "p": 66.7,
+     "result": "hit"
+    },
+    {
+     "label": "Matthew Tkachuk Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 62.5,
+     "result": "hit"
+    },
+    {
+     "label": "Kirill Kaprizov Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.8,
+     "result": "hit"
+    },
+    {
+     "label": "Cale Makar Over 0.5 AST",
+     "kind": "nhl_more",
+     "p": 60.4,
+     "result": "miss"
+    }
+   ]
+  }
+ ]
+}

@@ -147,34 +147,41 @@ const els = {};
 const $ = (id) => (els[id] = els[id] || { innerHTML: '', textContent: '', hidden: true });
 let P;
 try {
-  P = new Function('$', ['esc', 'num', 'MONTHS', 'day', 'renderRules'].map((n) => lift(tr, n)).join('\n') + '\nreturn { day, renderRules };')($);
+  P = new Function('$', ['esc', 'num', 'plural', 'MONTHS', 'day', 'PLACE', 'kindTone', 'kindRowsHtml', 'renderRules'].map((n) => lift(tr, n)).join('\n') + '\nreturn { day, renderRules };')($);
 } catch (e) { console.log(`  FAIL  the panel lifts out of track-record.js (${e.message})`); console.log(`\n${fail + 1} FAILED`); process.exit(1); }
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 ok(P.day('2026-11-01') === 'Nov 1' && P.day('2026-10-09') === 'Oct 9' && P.day('2026-12-01') === 'Dec 1', 'dates read as written: Nov 1, Oct 9, Dec 1');
 P.renderRules(j);
-const rows = els.trRules.innerHTML.split('<div class="tr-rule ').slice(1).map((r) => text('<div class="tr-rule ' + r));
+// A table since 2026-12-04 (design step 6, tests/trpage.mjs): a row a kind, its name and bar, its
+// rate with a bar against the 6-pick Flex's break-even, its place, its changes folded under it.
+const raw = els.trRules.innerHTML.split('<div class="tr-kind tr-kind-').slice(1).map((r) => '<div class="tr-kind tr-kind-' + r);
+const rows = raw.map(text);
+const htmlOf = (start) => raw[rows.findIndex((r) => r.startsWith(start))];
 console.log('  ' + rows[0]);
 console.log('  ' + rows[7]);
 console.log('  ' + rows[10]);
 ok(els.trRulesSec.hidden === false && rows.length === 13, 'thirteen rows, the section shown');
-ok(/^NFL moneyline favourite on Picks listed at 75%\+ · landed 22 of 27 \(81\.5%\) fewer than 30 graded Oct 9 On at 65%\+ Oct 26 Bar raised to 75%\+/.test(rows[0]),
+ok(/^NFL moneyline favourite listed at 75%\+ · 22 of 27 landed · fewer than 30 graded 81\.5% On Picks 2 changes, dated Oct 9 On at 65%\+ Oct 26 Bar raised to 75%\+/.test(rows[0]),
   'NFL favourites first: on Picks, at 75%+, 22 of 27 with too few graded to judge, then its two changes');
-ok(/^NBA blocks More \(PrizePicks\) held off since Nov 24 listed at 55%\+ · landed 66 of 119 \(55\.5%\) · 50 of 96 \(52\.1%\) since Oct 27 /.test(rows[10]),
+ok(/^NBA blocks More \(PrizePicks\) listed at 55%\+ · 66 of 119 landed · 50 of 96 \(52\.1%\) since Oct 27 55\.5% Held off since Nov 24 2 changes, dated /.test(rows[10]),
   'blocks Mores: held off since Nov 24, their whole record and the run since their rule');
-ok(/^LoL series favourite, both teams 8\+ maps on Picks listed at 75%\+ · record not read just now Nov 28 On at 75%\+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 \(82%\)/.test(rows[7])
+ok(/^LoL series favourite, both teams 8\+ maps listed at 75%\+ · record not read just now — On Picks 1 change, dated Nov 28 On at 75%\+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 \(82%\)/.test(rows[7])
   && rows[6].startsWith('UFC moneyline') && rows[8].startsWith('MLB'), 'LoL between the UFC and MLB: on Picks at 75%+, and the day it came on with the replay behind it');
 const reb = rows.find((r) => r.startsWith('NBA rebounds Less'));
 const nhl = rows.find((r) => r.startsWith('NHL points/assists More'));
-ok(/landed 144 of 282 \(51\.1%\) under 54\.2%/.test(reb) && /landed 195 of 369 \(52\.8%\) under 54\.2%/.test(nhl), "a full record under the 6-pick Flex's 54.2% is marked: rebounds Lesses, the NHL Mores");
+ok(/144 of 282 landed 51\.1%/.test(reb) && /195 of 369 landed .*52\.8%/.test(nhl), 'rebounds Lesses 144 of 282, the NHL Mores 195 of 369');
+ok(/tr-kind-pct tr-kind-lo/.test(htmlOf('NHL points/assists More')) && /tr-kind-pct tr-kind-mu/.test(htmlOf('NBA rebounds Less')),
+  "under the 6-pick Flex's 54.2%: the NHL Mores, on Picks, in coral; rebounds Lesses, held off, in grey");
 ok(/points 114 of 228 \(50\.0%\) · assists 81 of 141 \(57\.4%\)/.test(nhl) && /Nov 14 Points Mores only in a chance band that has landed 57\.7%\+ over 20 legs/.test(nhl),
   'the NHL Mores by stat, and the band rule with its date');
 const ufc = rows.find((r) => r.startsWith('UFC moneyline'));
-ok(/landed 2 of 4 \(50\.0%\) fewer than 30 graded/.test(ufc) && !/under 54\.2%/.test(ufc), 'a thin record, UFC 2 of 4, is said to be thin and not held to the bar');
-ok(/^NBA PrizePicks under .* off Picks since Nov 1 listed at 70%\+ · record not read just now Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[12]), 'threes and assists: off since Nov 1, no record read, three dated changes');
-ok(!/under 54\.2%/.test(rows.find((r) => r.startsWith('NBA moneyline'))), 'a favourite over the bar carries no mark');
+ok(/2 of 4 landed · fewer than 30 graded 50\.0%/.test(ufc) && /tr-kind-pct tr-kind-mu/.test(htmlOf('UFC moneyline')), 'a thin record, UFC 2 of 4, is said to be thin and not held to the bar');
+ok(/^NBA PrizePicks under .* listed at 70%\+ · record not read just now — Off Picks since Nov 1 3 changes, dated Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[12]), 'threes and assists: off since Nov 1, no record read, three dated changes');
+ok(/tr-kind-pct tr-kind-ok/.test(htmlOf('NBA moneyline')), 'a favourite over the bar in teal');
+ok(raw.every((r) => !/tr-kind-bar/.test(r) || /<em style="left:54\.2%"><\/em>/.test(r)), "every bar's tick at the 6-pick Flex's 54.2%");
 const foot = text(els.trRulesFoot.innerHTML);
 console.log('  ' + foot.slice(0, 200) + '…');
-ok(/^Against 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
+ok(/^The tick is 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
   && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 8 : The NBA props card's legs, threes and assists aside, read again: .* Dec 1's read had 80 of 155 \(51\.6%\)\./.test(foot)
   && /; LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
   'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and the Dec 8 re-read');
@@ -182,11 +189,12 @@ P.renderRules(jd);
 ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');
 
 const rulesAt = html.indexOf('id="trRulesSec"'), stripAt = html.indexOf('id="trStrip"');
-ok(rulesAt > 0 && rulesAt < stripAt && /<section class="tr-sec" id="trRulesSec" hidden>/.test(html) && /<h2>What's on Picks, and why<\/h2>/.test(html) && /<h2>MLB batter unders<\/h2>/.test(html),
-  'the panel above the MLB record, hidden until it has drawn, the batter unders under their own heading');
+ok(rulesAt > 0 && rulesAt < stripAt && /<section class="tr-sec" id="trRulesSec" hidden>/.test(html) && /<h2>Each kind of leg<\/h2>/.test(html) && /<span class="tr-mlb-t">MLB batter unders<\/span>/.test(html),
+  'the table above the MLB record, hidden until it has drawn, the batter unders under their own fold');
 ok(/fetch\(API \+ '\/api\/pick-rules'/.test(tr) && !/the one market we post/.test(tr), "its own read; the strip no longer calls batter unders the one market posted");
 const css = fs.readFileSync(BOARD + '/style.css', 'utf8').replace(/\r\n/g, '\n');
-ok(/\.tr-rule-log li \{ display:grid; grid-template-columns:52px minmax\(0,1fr\);/.test(css) && /\.tr-rule \{ padding:12px 14px; \}/.test(css), 'the changes in a date column; tighter on a phone');
+ok(/\.tr-rule-log li \{ display:grid; grid-template-columns:52px minmax\(0,1fr\);/.test(css) && /\.tr-kind \{ grid-template-columns:minmax\(0,1fr\) auto; grid-template-areas:"name place" "rate rate" "log log";/.test(css),
+  'the changes in a date column; on a phone the rate under the name');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

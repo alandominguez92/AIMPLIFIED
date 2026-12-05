@@ -18,7 +18,10 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) fail++; };
 
 // Dots, a checkbox and a play icon: nothing is written on them.
-const TEXTLESS = new Set(['.livecard-dot.live', '.hitter-card .checkbox.selected', '.play', '.calibration-dot']);
+// And Track Record's line keys (2026-12-04, design step 6): a 14x2px stroke in a chip and in the
+// chart's readout, the colour of the chosen size's line, which is --accent so it reads on white.
+const TEXTLESS = new Set(['.livecard-dot.live', '.hitter-card .checkbox.selected', '.play', '.calibration-dot',
+  '.tr-size.on i', '.trc-tip-r.on i', '[data-theme="light"] .tr-size.on i', '[data-theme="light"] .trc-tip-r.on i']);
 const fills = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
   .filter(([, , body]) => /(?:^|;)\s*background(?:-color)?\s*:\s*var\(--accent\)\s*(?:;|$)/.test(body))
   .map(([, sel]) => sel.trim());

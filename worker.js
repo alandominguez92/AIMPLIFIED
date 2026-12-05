@@ -705,7 +705,7 @@ async function handleApi(p, env, ctx, url) {
   // viewer was served "Picks unavailable" until it expired.
   if (p === '/api/picks') { const d = await picksBoard(env); return cors(json(d, d.error || d.recordError ? 5 : 120)); }
   // What's on Picks, and why (2026-11-27), for the Track Record page: no odds read, the kinds' records cached.
-  if (p === '/api/pick-rules') { const d = await pickRules(env); return cors(json(d, d.recordError ? 5 : 600)); }
+  if (p === '/api/pick-rules') { const d = await pickRules(env); return cors(json(d, d.recordError || d.entriesError || d.edgeError ? 5 : 600)); }
   if (p === '/api/mlpicks-export') return mlpicksExport(env, url);
   if (p === '/api/mlb-void-moved') return voidMovedGameRows(env, url);
   if (p === '/api/fair-probe') return fairProbe(env, url);
@@ -6035,6 +6035,8 @@ const REC_SOURCES = {
   'pick-kinds': [['mlpicks', REC_GRADED], ['pppicks', REC_GRADED], ['gmpicks', REC_GRADED], ['nbapp', REC_GRADED], ['nhlpp', REC_GRADED], ['lolseries', REC_GRADED]],
   // edgeBetRecord: the edge bets once graded.
   'edge-bets': [['edgebets', REC_GRADED]],
+  // ppEntryRecord: the PrizePicks entry's pool legs once graded (a day closing is its variant).
+  'pp-entry': [['daypicks', 'R.in_pool = 1 AND R.result IS NOT NULL']],
   // socPropsBoard's record at the default lines.
   'soc-record': [['socprops', REC_GRADED]],
   // nbaPpBoard's record, and the NBA moneylines its byGame split reads.
@@ -10982,8 +10984,11 @@ function histDayEntries(l, tots) {
 // not take, so its units graded entries that could not be placed. The days
 // before keep the list's own (listEntries), and the list's top-two count
 // stays the list's (listTotals).
-function pickHistory(rows, poolRows = [], mlRows = []) {
+// opts.daily (2026-12-04, design step 6): each closed pool day's entries as { date, e: { key: net } },
+// every day since the pool's first rather than the last PICK_HIST_DAYS, for Track Record's chart.
+function pickHistory(rows, poolRows = [], mlRows = [], opts = {}) {
   const byDay = new Map(), poolDay = new Map(), mlDay = new Map();
+  const daily = [];
   for (const r of mlRows) { if (!mlDay.has(r.date)) mlDay.set(r.date, []); mlDay.get(r.date).push({ ...r, p: r.ml_p != null ? r.ml_p : r.p }); }
   const mlSince = mlDay.size ? [...mlDay.keys()].sort()[0] : null, mlTot = histTotals();
   for (const r of rows) { if (!byDay.has(r.date)) byDay.set(r.date, []); byDay.get(r.date).push(r); }
@@ -11005,6 +11010,7 @@ function pickHistory(rows, poolRows = [], mlRows = []) {
       const q = (poolDay.get(date) || []).sort((a, b) => b.p - a.p);
       entries = histDayEntries(q, counted([pooled]));
       pool = q.map(legOut);
+      if (opts.daily && date < openDay) daily.push({ date, e: Object.fromEntries(Object.entries(entries).map(([k, x]) => [k, x.net])) });
     }
     // The moneyline-only entry, on its own units (2026-11-01).
     const m = (mlDay.get(date) || []).sort((a, b) => b.p - a.p);
@@ -11033,7 +11039,20 @@ function pickHistory(rows, poolRows = [], mlRows = []) {
     ...(mlSince ? { mlSince, mlEntries: histTotalsOut(mlTot) } : {}),
     listTotals: histTotalsOut(listAll),
     days: days.reverse().slice(0, PICK_HIST_DAYS),
+    ...(opts.daily ? { daily } : {}),
   };
+}
+// The PrizePicks entry since the pool's first day (2026-12-04, design step 6): each entry size's
+// totals, as /api/picks counts them (the same rows, the same histDayEntries), and every closed
+// day's units, for Track Record's chart. One read of the pool's rows, kept until a pool leg
+// grades or the day closes (a day's legs can all grade before midnight with no write after).
+async function ppEntryRecord(env) {
+  await ensureDayPickSchema(env.DB);
+  return recordCached(env, 'pp-entry', async () => {
+    const rows = (await env.DB.prepare('SELECT date, kind, label, p, first_p, result, pool_p FROM daypicks WHERE in_pool = 1').all()).results || [];
+    const h = pickHistory([], rows, [], { daily: true });
+    return { data: { since: h.poolSince || null, sizes: h.entries, daily: h.daily }, complete: true };
+  }, slateDate());
 }
 
 // The list's own record: legs it showed at first pitch or tip, graded. The
@@ -11219,6 +11238,13 @@ async function pickRules(env, now = Date.now()) {
     };
   }).sort((a, b) => rank[a.status] - rank[b.status] || PICK_SPORT_ORDER.indexOf(a.sport) - PICK_SPORT_ORDER.indexOf(b.sport) || a.i - b.i)
     .map(({ i, ...x }) => x);
+  // Track Record's PrizePicks entry and the edge bets' line (2026-12-04, design step 6), each read
+  // on its own so either failing leaves the kinds standing.
+  try { out.entries = await ppEntryRecord(env); } catch (e) { out.entriesError = String((e && e.message) || e); }
+  try {
+    const er = await edgeBetRecord(env);
+    out.edge = { book: er.book, since: er.since, n: er.n, hit: er.hit, void: er.void, units: er.units, roi: er.roi, clv: { n: er.clv.n, beat: er.clv.beat } };
+  } catch (e) { out.edgeError = String((e && e.message) || e); }
   return out;
 }
 // The minutes of the NBA and NHL players on Picks' card: "nba:<id>" -> [last five's, usual] (the
