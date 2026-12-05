@@ -48,7 +48,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
-  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
+  'injOut', 'sameGameMap', 'pickLegView', 'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'tabMlCardLegs', 'nflPicksProps', 'nflTodayParts'];
 const state = { slip: {}, picks: PK, legView: 'detailed', entrySize: 2, ppLines: {} };
 let F;
 try {
@@ -104,7 +104,7 @@ console.log('        ' + (/<span class="lc-bestml">([^<]*)<\/span>/.exec(cardOf(
 ok(/<span class="lc-bestml">Tomorrow’s best NFL moneyline<\/span>/.test(cardOf(ml, 'Jaguars')) && (ml.match(/lc-bestml/g) || []).length === 1, '"Tomorrow\'s best NFL moneyline" on the Jaguars alone (read Saturday night)');
 console.log('        ' + tagsOf(cardOf(ml, 'Bills')));
 ok(/Same game as Geno Smith/.test(tagsOf(cardOf(ml, 'Bills'))), "the Bills name Geno Smith's Under above them: the same game");
-ok(/<h3 class="pk-gh">Every game’s price<\/h3><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept');
+ok(/<div class="pf-head"><h3 class="pk-gh">Every game’s price<\/h3><div class="pk-view pf-view"[^]*?data-fmt="both"[^]*?<\/div><\/div><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept, its odds / % / both switch beside the heading');
 
 console.log('\n-- 4. the reader\'s choices --');
 state.legView = 'simple';

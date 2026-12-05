@@ -1686,6 +1686,26 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
   .nfd-read { font-size:12.5px }
 }
 
+/* An open row's prices at every book, a line a side, the best one outlined in the price's gold
+   (2026-12-05, the design review's step 7). A border, not a fill: the text gold reads on white. */
+.bk-lines-k { margin-top:14px; }
+.bk-lines { display:flex; flex-direction:column; gap:8px; margin:6px 0 12px; }
+/* .bk-side, not .bk-line: that one is the MLB board's line tag in .odds-books. */
+.bk-side { display:grid; grid-template-columns:minmax(0,10em) minmax(0,1fr); gap:6px 12px; align-items:center; }
+.bk-side-k { font-size:13px; font-weight:600; color:var(--textDim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Columns as wide as the format's longest chip, as many as fit: a book keeps its column on each line. */
+.bk-chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:6px; }
+.bk-lines.pf-both .bk-chips { grid-template-columns:repeat(auto-fill, minmax(156px, 1fr)); }
+.bk-chip.none { color:var(--textFaint); }
+.bk-chip { display:inline-flex; align-items:baseline; gap:6px; padding:4px 8px; border:1px solid var(--borderSoft); border-radius:7px;
+  background:var(--board3); font-family:var(--mono); font-size:13px; color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.bk-chip i { font-style:normal; font-family:var(--sans); font-size:12px; color:var(--textFaint); }
+.bk-chip.best { border:1.5px solid var(--accent); color:var(--accent); font-weight:600; padding:3.5px 7.5px; }
+.bk-chip .bk-best { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+@media (max-width:640px) {
+  .bk-side { grid-template-columns:minmax(0,1fr); }
+}
+
 /* Market cards as the switcher. */
 .nflm { text-align:left; font:inherit; cursor:pointer; display:block; width:100% }
 .nflm .nflm-k, .nflm .nflm-t { display:block }
@@ -3528,6 +3548,15 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-sz:focus-visible { outline:2px solid var(--accentFill); outline-offset:2px; }
 .pk-tnote { margin:8px 0 14px; font-size:13px; line-height:1.45; color:var(--textDim); }
 .pk-gh { margin:22px 0 0; font-family:var(--sans); font-size:13px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--textDim); }
+/* "Every game's price" with its Odds / % / Both switch beside it (2026-12-05, the design review's
+   step 7), the switch under it where the two do not fit; with Both, a price's chance under it. */
+.pf-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin-top:22px; }
+.pf-head .pk-gh { margin:0; }
+.pf-view { gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; width:max-content; }
+.pf-view .pk-vw { border:0; border-radius:0; padding:0 14px; }
+.pf-view .pk-vw + .pk-vw { border-left:1px solid var(--border); }
+.pf-view .pk-vw:focus-visible { outline-offset:-2px; }
+.odds-cell .pf-sub { display:block; margin-top:2px; font-size:12px; font-weight:500; color:var(--textDim); }
 .pk-today .tc-legs.pk-pool { margin-top:10px; gap:12px; }
 .pk-today .pk-record { margin-top:16px; }
 /* The site's own entries, folded under the list. */

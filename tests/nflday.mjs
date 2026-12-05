@@ -48,7 +48,7 @@ const state = { nfl: NFL };
 const noop = () => '';
 const ARGS = { state, el, document: { getElementById: elOf }, gmRecordHtml: noop, propsCardHtml: noop, hotCardHtml: noop, nflTodayParts: () => ({ top: '', ml: (t) => t }),
   miniBar: noop, offerStar: noop, avatarHtml: noop, nflMlLeg: () => ({}), nflDetail: noop };
-const NAMES = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'signed', 'soccerKick', 'kickWhole', 'nbaNick', 'nflNick', 'ptDayOf', 'propDayName', 'propDayTitle',
+const NAMES = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'impliedPct', 'priceFmt', 'priceFmtHtml', 'pricePct', 'priceText', 'priceCellHtml', 'PRICE_BOOKS', 'bookLinesHtml', 'bookPriceMap', 'signed', 'soccerKick', 'kickWhole', 'nbaNick', 'nflNick', 'ptDayOf', 'propDayName', 'propDayTitle',
   'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'NFL_ML_COLS', 'nflTable', 'nflMlBar', 'nflRow',
   'renderNflMoneyline', 'renderNfl', 'dispatchAction'];
 let F = null;

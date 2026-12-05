@@ -56,7 +56,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
-  'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'tabMlCardLegs',
+  'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'tabMlCardLegs',
   'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'sharpTag', 'ppBookLine', 'ppLineTags',
   'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs',
@@ -158,7 +158,7 @@ const ml = parts.ml('<div class="board view-moneyline">TABLE</div>');
 ok(/<h3 class="pk-gh" id="nbaMlH">Moneylines<\/h3>/.test(ml) && cards(ml).map((r) => (/<b>([^<]+)<\/b>/.exec(r) || [])[1]).join(',') === 'Nuggets,Cavaliers,Celtics,76ers', 'the four Picks lists, best first');
 ok(/<span class="lc-bestml">Today’s best NBA moneyline<\/span>/.test(cardOf(ml, 'Nuggets')) && (ml.match(/lc-bestml/g) || []).length === 1, '"Today\'s best NBA moneyline" on the Nuggets alone');
 ok(/Same game as Aaron Gordon/.test(cardOf(ml, 'Nuggets')), 'and the Nuggets name the leg from their game above');
-ok(/<h3 class="pk-gh">Every game’s price<\/h3><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept');
+ok(/<div class="pf-head"><h3 class="pk-gh">Every game’s price<\/h3><div class="pk-view pf-view"[^]*?data-fmt="both"[^]*?<\/div><\/div><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept, its odds / % / both switch beside the heading');
 
 console.log('\n-- 4. the reader\'s choices --');
 state.entrySize = 6;

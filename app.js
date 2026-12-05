@@ -310,6 +310,12 @@
     const v = localStorage.getItem('aimplified_trend_look');
     if (v === 'bars' || v === 'squares') state.trendLook = v;
   } catch (e) {}
+  // "Every game's price" as odds, as the chance each price needs, or both (2026-12-05, the design
+  // review's step 7): the reader's choice, kept. Unset reads as odds.
+  try {
+    const v = localStorage.getItem('aimplified_price_fmt');
+    if (v === 'odds' || v === 'pct' || v === 'both') state.priceFmt = v;
+  } catch (e) {}
   // "Picks of the day" minimized or not (2026-11-16, the owner's ask), kept between visits.
   try { state.podMin = localStorage.getItem('aimplified_pod_min') === '1'; } catch (e) {}
   // The bankroll the Picks tab's stakes are read against (2026-10-28), and
@@ -5058,6 +5064,16 @@
         if (state.sport === 'soccer') renderSoccer();
         break;
       }
+      // Odds, % or both in "Every game's price" (step 7): one choice for every tab's table.
+      case 'price-fmt': {
+        state.priceFmt = target.dataset.fmt === 'pct' || target.dataset.fmt === 'both' ? target.dataset.fmt : 'odds';
+        try { localStorage.setItem('aimplified_price_fmt', state.priceFmt); } catch (err) { /* private mode */ }
+        if (state.sport === 'nhl') renderNhl();
+        if (state.sport === 'nba') renderNba();
+        if (state.sport === 'nfl') renderNfl();
+        if (state.sport === 'soccer') renderSoccer();
+        break;
+      }
       // Bars or squares for a leg's last games (step 3), redrawn as Simple / Detailed is.
       case 'trend-look': {
         state.trendLook = target.dataset.look === 'squares' ? 'squares' : 'bars';
@@ -5739,9 +5755,9 @@
       : (g.pickTeam ? ctxPick(nick(g.pickTeam), (g.pickTeam === g.home ? g.homeFull : g.pickTeam === g.away ? g.awayFull : null) || g.pickTeam) : '—');
     const odds = isMkt
       ? (g.away_price != null
-        ? `<span class="odds-cell mono">${AM(g.away_price)} / ${AM(g.home_price)}</span>`
+        ? `<span class="odds-cell mono">${priceText(g.away_price)} / ${priceText(g.home_price)}</span>`
         : '<span class="odds-blank">no price</span>')
-      : `<span class="odds-cell mono">${AM(g.pickPrice)}<i class="bk-tag">${bkLabel(g.pickBook)}</i></span>`;
+      : priceCellHtml(g.pickPrice, g.pickBook);
     const val = (!isMkt && g.pickValue != null) ? g.pickValue : null;
     // Green only when the fair line actually sits above the price. Value is the
     // one number here that says "this price is better than fair", so it is the
@@ -5810,6 +5826,7 @@
         ${cell('Books', g.books)}
         ${cell('Roof', g.roof || '—')}
       </div>
+      ${bookLinesHtml([{ name: nflNick(g, g.away), prices: bookPriceMap(g.away_books) }, { name: nflNick(g, g.home), prices: bookPriceMap(g.home_books) }])}
       <div class="nfd-foot">Not posted. The moneyline is logged and graded on the site's own record; add either side to your slip above.</div>
     </div>`;
   }
@@ -8456,9 +8473,9 @@
     const pick = isMkt ? '<span class="odds-blank">no sharp book yet</span>'
       : `${ctxPick(nick(side === 'home' ? g.home : g.away), side === 'home' ? g.home : g.away)}${bar}`;
     const odds = typeof price === 'number'
-      ? `<span class="odds-cell mono">${AM(price)}<i class="bk-tag">${bkLabel(book)}</i></span>`
+      ? priceCellHtml(price, book)
       : (g.awayPrice != null || g.homePrice != null
-        ? `<span class="odds-cell mono">${AM(g.awayPrice)} / ${AM(g.homePrice)}</span>` : '<span class="odds-blank">no price</span>');
+        ? `<span class="odds-cell mono">${priceText(g.awayPrice)} / ${priceText(g.homePrice)}</span>` : '<span class="odds-blank">no price</span>');
     const chip = isMkt ? 'MKT' : g.fairSrc === 'pinnacle' ? 'Pinnacle' : 'sharp ' + g.sharpN;
     // Each club's mark beside its name (2026-10-20), kept with the name so a
     // wrapped phone row never strands a logo. The worker sends the path.
@@ -8489,7 +8506,7 @@
     const { nick, leg: legOf } = ML_TABS[sport];
     const cell = (k, v) => `<div class="nfd-c"><span>${esc(k)}</span><b>${v}</b></div>`;
     const sideCell = (team, fair, price, book, value) => cell(nick(team),
-      `${fair != null ? fair + '%' : '—'} fair · ${AM(price)}${book ? ' ' + bkLabel(book) : ''}`
+      `${fair != null ? fair + '%' : '—'} fair · ${priceText(price)}${book ? ' ' + bkLabel(book) : ''}`
       + `<span class="rl-cov">${value == null ? '' : (value > 0 ? '+' : '') + value + '% vs fair'}</span>`);
     const upcoming = Date.parse(g.commence) > Date.now();
     const adds = upcoming
@@ -8506,6 +8523,7 @@
       <div class="nfd-read">${read}</div>
       ${adds ? `<div class="leg-adds">${adds}</div>` : ''}
       <div class="nfd-grid">${sideCell(g.away, g.awayFair, g.awayPrice, g.awayBook, g.awayValue)}${sideCell(g.home, g.homeFair, g.homePrice, g.homeBook, g.homeValue)}</div>
+      ${bookLinesHtml(g.bookPrices ? [{ name: nick(g.away), prices: bookPriceMap(g.bookPrices.away) }, { name: nick(g.home), prices: bookPriceMap(g.bookPrices.home) }] : [])}
       <div class="nfd-foot">Not modelled and not posted. The side the sharp books favour is logged and graded on the site's own record${g.league === 'pre' ? '; preseason rows are kept apart from the regular season' : ''}.</div>
     </div>`;
   }
@@ -8784,9 +8802,53 @@
       + `<h3 class="pk-gh" id="${sport}MlH">Moneylines</h3>`
       + (mls.length ? `<ol class="tc-legs pk-pool">${mls.map((x) => legCardHtml(x, simple, '', false, ctx)).join('')}</ol>`
         : `<div class="tc-wait-note">${state.picks && !state.picks.error ? none : 'The moneylines that clear the bar show once Picks has loaded.'}</div>`)
-      + '<h3 class="pk-gh">Every game’s price</h3>' + table
+      + `<div class="pf-head"><h3 class="pk-gh">Every game’s price</h3>${priceFmtHtml()}</div>` + table
       + '</section>';
   }
+  // "Every game's price" as odds, as the chance each price needs to break even (its implied %), or
+  // both (2026-12-05, the design review's step 7, after Unabated's "Format"). The Value and Fair
+  // columns were already chances; in % the price sits on the same scale as them.
+  function priceFmt() { return state.priceFmt === 'pct' || state.priceFmt === 'both' ? state.priceFmt : 'odds'; }
+  function priceFmtHtml() {
+    const f = priceFmt();
+    return `<div class="pk-view pf-view" role="group" aria-label="Show prices as">${[['odds', 'Odds'], ['pct', '%'], ['both', 'Both']]
+      .map(([v, l]) => `<button type="button" class="pk-vw${v === f ? ' on' : ''}" data-action="price-fmt" data-fmt="${v}" aria-pressed="${v === f}"${v === 'pct' ? ' aria-label="Percent"' : ''}>${l}</button>`).join('')}</div>`;
+  }
+  const pricePct = (p) => (typeof p === 'number' ? `${impliedPct(p).toFixed(1)}%` : '—');
+  // A price in a line of text: -166, 62.4%, or -166 · 62.4%.
+  function priceText(p) {
+    if (typeof p !== 'number') return '—';
+    const f = priceFmt();
+    return f === 'pct' ? pricePct(p) : f === 'both' ? `${AM(p)} · ${pricePct(p)}` : AM(p);
+  }
+  // A row's price cell: the price and its book; with both, the chance on a line of its own under them.
+  function priceCellHtml(p, book) {
+    const f = priceFmt(), tag = book ? `<i class="bk-tag">${esc(bkLabel(book))}</i>` : '';
+    if (f === 'pct') return `<span class="odds-cell mono">${pricePct(p)}${tag}</span>`;
+    return `<span class="odds-cell mono">${AM(p)}${tag}${f === 'both' ? `<span class="pf-sub">${pricePct(p)}</span>` : ''}</span>`;
+  }
+  // An open row's prices at every book its best price is taken from, a line a side, the best one
+  // outlined (the step's other half). The same books in the same places on every line, DraftKings
+  // first, so a book's prices read down a column; a side a book did not quote shows a dash there.
+  // sides: [{ name, prices: { book: americanPrice } }]. Nothing unless two books quoted.
+  const PRICE_BOOKS = ['draftkings', 'fanduel', 'betmgm', 'betrivers', 'williamhill_us'];
+  function bookLinesHtml(sides) {
+    const dec = (p) => (p > 0 ? 1 + p / 100 : 1 + 100 / -p);
+    const has = (s, b) => !!s.prices && typeof s.prices[b] === 'number';
+    const books = PRICE_BOOKS.filter((b) => (sides || []).some((s) => has(s, b)));
+    if (books.length < 2) return '';
+    const lines = sides.filter((s) => books.some((b) => has(s, b))).map((s) => {
+      const top = Math.max(...books.filter((b) => has(s, b)).map((b) => dec(s.prices[b])));
+      return `<div class="bk-side"><span class="bk-side-k" title="${esc(s.name)}">${esc(s.name)}</span><span class="bk-chips">${books.map((b) => {
+        if (!has(s, b)) return `<span class="bk-chip none"><i>${esc(bkLabel(b))}</i>—</span>`;
+        const best = dec(s.prices[b]) === top;
+        return `<span class="bk-chip${best ? ' best' : ''}"${best ? ' title="Best price"' : ''}><i>${esc(bkLabel(b))}</i>${priceText(s.prices[b])}${best ? '<span class="bk-best"> best</span>' : ''}</span>`;
+      }).join('')}</span></div>`;
+    });
+    return `<div class="nfd-k bk-lines-k">Every book · the best price outlined</div><div class="bk-lines pf-${priceFmt()}">${lines.join('')}</div>`;
+  }
+  // Each book's price from a board's [price, hold, link] lists (the NFL's away_books, soccer's books).
+  const bookPriceMap = (books) => Object.fromEntries(Object.entries(books || {}).filter(([, v]) => Array.isArray(v) && typeof v[0] === 'number').map(([b, v]) => [b, v[0]]));
   function nhlRecordHtml(r) { return gmRecordHtml(r, 'Record: logged from Oct 20, graded from the NHL’s finals each morning.'); }
   // A moneyline log's record and its favourites at the bar Picks of the day
   // lists them at (r.bar; 65%+, the NFL's 75%+ from 2026-10-26): the NHL tab's
@@ -10334,7 +10396,7 @@
       ? `<span class="soc-ml">${(g.oneXtwo || []).map((p) => {
           const isLead = lead && p.selection === lead.selection;
           const who = p.selection === 'Draw' ? 'DRW' : (p.selection === g.home ? shortClub(g.home) : shortClub(g.away));
-          return `<i class="${isLead ? 'soc-ml-lead' : ''}"><b>${esc(who)}</b>${p.price == null ? '—' : AM(p.price)}</i>`;
+          return `<i class="${isLead ? 'soc-ml-lead' : ''}"><b>${esc(who)}</b>${p.price == null ? '—' : priceText(p.price)}</i>`;
         }).join('')}</span>`
       : '';
     // Kickoff for the desktop, where the head line's .row-when is hidden (see mlTabRow).
@@ -10349,7 +10411,7 @@
       ? '<span class="odds-blank">fewer than two sharp books</span>'
       : `${ctxPick(lead ? lead.selection : '—')}${bar}`;
     const odds = (!isMkt && lead && lead.price != null)
-      ? `<span class="odds-cell mono">${AM(lead.price)}<i class="bk-tag">${bkLabel(lead.book)}</i></span>`
+      ? priceCellHtml(lead.price, lead.book)
       : '<span class="odds-blank">no price</span>';
     // The star takes the row's lead side; the breakdown offers all three.
     const upcoming = g.commence && Date.parse(g.commence) > Date.now();
@@ -10377,14 +10439,14 @@
     const cell = (k, v) => `<div class="nfd-c"><span>${esc(k)}</span><b>${v}</b></div>`;
     const outcomes = (g.oneXtwo || []).map((p) => cell(
       p.selection,
-      `${p.fair != null ? p.fair + '%' : '—'} fair · ${AM(p.price)}${p.book ? ' ' + bkLabel(p.book) : ''}`
+      `${p.fair != null ? p.fair + '%' : '—'} fair · ${priceText(p.price)}${p.book ? ' ' + bkLabel(p.book) : ''}`
         + `<span class="rl-cov">${p.value == null ? '' : (p.value > 0 ? '+' : '') + p.value + '% vs fair'}</span>`,
     )).join('');
     const t = g.total;
     const totals = t
-      ? cell(`Over ${t.point}`, `${t.overFair != null ? t.overFair + '%' : '—'} fair · ${AM(t.overPrice)}${t.overBook ? ' ' + bkLabel(t.overBook) : ''}`
+      ? cell(`Over ${t.point}`, `${t.overFair != null ? t.overFair + '%' : '—'} fair · ${priceText(t.overPrice)}${t.overBook ? ' ' + bkLabel(t.overBook) : ''}`
           + `<span class="rl-cov">${t.overValue == null ? '' : (t.overValue > 0 ? '+' : '') + t.overValue + '% vs fair'}</span>`)
-        + cell(`Under ${t.point}`, `${t.underFair != null ? t.underFair + '%' : '—'} fair · ${AM(t.underPrice)}${t.underBook ? ' ' + bkLabel(t.underBook) : ''}`
+        + cell(`Under ${t.point}`, `${t.underFair != null ? t.underFair + '%' : '—'} fair · ${priceText(t.underPrice)}${t.underBook ? ' ' + bkLabel(t.underBook) : ''}`
           + `<span class="rl-cov">${t.underValue == null ? '' : (t.underValue > 0 ? '+' : '') + t.underValue + '% vs fair'}</span>`)
       : '';
     const read = g.fairSrc === 'sharp-pool'
@@ -10404,6 +10466,7 @@
       <div class="nfd-read">${read}</div>
       ${adds ? `<div class="leg-adds">${adds}</div>` : ''}
       <div class="nfd-grid">${outcomes}${totals}</div>
+      ${bookLinesHtml((g.oneXtwo || []).map((p) => ({ name: p.selection, prices: bookPriceMap(p.books) })))}
       <div class="nfd-foot">Not modelled and not posted; the board's picks are logged and graded on the site's own record. The draw is a real outcome here, so a "value side" is one of three, not one of two.</div>
     </div>`;
   }

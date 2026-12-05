@@ -56,7 +56,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'ppMoreLineHtml', 'nhlNick',
   'NHL_PROVEN_N', 'nhlMoreRecord', 'propData', 'propVals', 'propTrend', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg', 'nhlPicksMoreIds', 'nhlMoreLegs', 'tabMlCardLegs', 'nhlMlCardLegs', 'sameGameMap', 'pickLegView',
-  'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
+  'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
 const state = { slip: {}, nhlPp: PP, picks: PK, props: null, legView: 'detailed', entrySize: 2 };
 let F;
 try {
@@ -117,7 +117,7 @@ console.log('        ' + caseOf(car).join(' | '));
 ok(/<span class="lc-bestml">Today’s best NHL moneyline<\/span>/.test(car) && !/lc-bestml/.test(cardOf(ml, 'Lightning')), '"Today\'s best NHL moneyline" on the Hurricanes alone');
 ok(caseOf(car).join(' | ') === "+ Legs like this landed 80% (24 of 30), 22.3 over a 2-pick Power's 57.7% | + Its chance is up 1 point since Fri 4:15 PM | - 0.4 points short of the 78.9% its -375 price needs",
   "For: its record, and its chance up a point since it joined the list (its tag until 2026-12-01); against: the 0.4 its price needs more");
-ok(/<h3 class="pk-gh">Every game’s price<\/h3><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept');
+ok(/<div class="pf-head"><h3 class="pk-gh">Every game’s price<\/h3><div class="pk-view pf-view"[^]*?data-fmt="both"[^]*?<\/div><\/div><div class="board view-moneyline">TABLE<\/div><\/section>$/.test(ml), 'and the table of every game under them, kept, its odds / % / both switch beside the heading');
 
 console.log('\n-- 4. the reader\'s choices --');
 state.entrySize = 6;
