@@ -6500,6 +6500,13 @@
   // in place of the star.
   // On a sport tab (2026-11-17, the brief's step 7) ctx names the sport, its same-game tags and its
   // best moneyline; on Picks they are Picks' own.
+  // The pick with its line set large (2026-12-05, the owner's pick from BettingPros, where the line
+  // is the biggest thing on a prop's card): "Under 22.5 PTS", 22.5 bold and bigger, the number to
+  // check against PrizePicks'. A moneyline's "to win" as it was.
+  function legPickHtml(pick) {
+    const m = /^(Under|Over) (\d+(?:\.\d+)?)( .+)?$/.exec(String(pick || ''));
+    return m ? `${m[1]} <b class="lc-ln">${m[2]}</b>${esc(m[3] || '')}` : esc(pick);
+  }
   function legCardHtml(x, compact, foot, best, ctx) {
     if (best) compact = false;
     const cx = ctx || { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null };
@@ -6636,7 +6643,7 @@
         + `<div class="lc-bh"><h3 class="lc-kick" id="${hid}">${esc(kicker)}</h3><span class="lc-meta">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span></div>`
         // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size").
         + `<div class="lc-top">${pickFace(x, 52)}`
-        + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${esc(pick)}</span>` : ''}`
+        + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
         + (more ? `<div class="lc-more">${more}</div>` : '')
@@ -6646,7 +6653,7 @@
     }
     // The sport rides on the game line, not beside the title: on a phone the
     // chip pushed "Inter Miami CF ML" onto two lines.
-    const who = `<b>${esc(name)}</b>${pick ? ` <span class="lc-pick">${esc(pick)}</span>` : ''}`;
+    const who = `<b>${esc(name)}</b>${pick ? ` <span class="lc-pick">${legPickHtml(pick)}</span>` : ''}`;
     return `<li class="lc${opened ? ' lc-opened' : ''}">`
       + `<div class="lc-top"${tap ? ` data-action="leg-open" data-leg="${esc(lg.id)}"` : ''}>${star}${pickFace(x)}`
       + `<div class="lc-what"><span class="lc-name">${tap
@@ -7807,11 +7814,20 @@
     const bk = o.books && typeof o.books.p === 'number' ? o.books : null;
     const bkBox = bk ? `<span class="lgm-w lgm-bk ${trendRateCls(bk.p, 99)}" role="listitem" title="${esc(bk.title)}"><span class="lgm-wk">Books</span><b class="lgm-wr">${Math.round(bk.p)}%</b><span class="lgm-wn">${esc(bk.src)}</span></span>` : '';
     const row = `<span class="lgm-win${bk ? ' has-bk' : ''}" role="list" aria-label="${esc(`How often he went ${under ? 'under' : 'over'} ${t.line}`)}">${ws.map((w) => `<span class="lgm-w ${trendRateCls(w.rate, w.n)}" role="listitem" title="${esc(`${w.title}: ${under ? 'under' : 'over'} ${t.line} in ${w.hit}`)}"><span class="lgm-wk">${esc(w.k)}</span><b class="lgm-wr">${Math.round(w.rate)}%</b><span class="lgm-wn">${w.hit}/${w.n}</span></span>`).join('')}${bkBox}</span>`;
+    // The rates in a sentence over them (2026-12-05, the owner's pick from BettingPros' "The Under hit
+    // 10/15 in the last 15 games at a line of 22.5"): the games the bars show, with the books' chance
+    // beside it, so a run reads against its price -- a run alone beat the price in no replay (Nov 1-3,
+    // Nov 8). In the text's own colors: the boxes under it carry the verdict.
+    const hits = gs.filter((e) => (under ? e.v < t.line : e.v > t.line)).length;
+    const sideW = under ? 'Under' : 'Over', lineW = esc(String(t.line)), kind = o.logged ? ' logged' : '';
+    const said = gs.length === 1 ? `The ${sideW} ${hits ? 'hit' : 'missed'} in the last${kind} game at ${lineW}`
+      : `The ${sideW} hit <b>${hits} of the last ${gs.length}</b>${kind} games at ${lineW}`;
+    const say = `<span class="lgm-say">${said}${bk ? ` <span class="lgm-say-bk">· ${bk.src === 'DK' ? 'DraftKings' : 'sharp books'} ${Math.round(bk.p)}%</span>` : ''}</span>`;
     // Without the teams he played there's no slot for tonight to show which end is latest: it says so.
     const order = gs.some((e) => e.o) ? '' : ', oldest first';
     const cap = `<span class="lgm-cap"><span>${esc(o.stat || (under ? 'Under' : 'Over'))}, last ${gs.length}${o.logged ? ' logged' : ''}${order} <span class="dot">·</span> avg ${esc(String(avg))}</span>`
       + `<span class="lgm-key"><i aria-hidden="true"></i>${esc(o.lineWord || 'PrizePicks')} ${esc(String(t.line))}</span></span>`;
-    return `<span class="lgm">${row}${cap}${trendChartHtml(t, o.opp)}</span>`;
+    return `<span class="lgm">${say}${row}${cap}${trendChartHtml(t, o.opp)}</span>`;
   }
   // Tonight's opponent of a player leg, by the code its season's games carry: the NBA's and the
   // NHL's from his team against the game's nicknames, the NFL's from the game's own codes.

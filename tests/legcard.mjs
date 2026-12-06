@@ -57,7 +57,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -87,7 +87,7 @@ const J = F.legRow(jabari, false);
 console.log('        ' + text(J).slice(0, 160));
 ok(J.startsWith('<li class="lc"><div class="lc-top"><button type="button" class="lc-star" data-action="leg-add"') && J.endsWith('</li>'), 'one card a leg, the star first');
 ok(J.includes(`data-leg="${esc(F.pickLeg(jabari).id)}" aria-pressed="false" aria-label="Add ${esc(jabari.title)} to your slip">☆</button>`), 'the star adds that leg to the slip, and says so to a screen reader');
-ok(/<span class="lc-name"><b>Jabari Smith Jr<\/b> <span class="lc-pick">Over 0\.5 BLK<\/span><\/span>/.test(J), 'the name, and the pick beside it: "Jabari Smith Jr" and "Over 0.5 BLK"');
+ok(/<span class="lc-name"><b>Jabari Smith Jr<\/b> <span class="lc-pick">Over <b class="lc-ln">0\.5<\/b> BLK<\/span><\/span>/.test(J), 'the name, and the pick beside it: "Jabari Smith Jr" and "Over 0.5 BLK"');
 // Coloured by what it says at the entry size picked since 2026-11-30, with whose chance it is
 // under it (tests/verdictcolor.mjs has the rule): his 62.1 is 4.4 over a 2-pick Power's 57.7.
 ok(new RegExp(`<div class="lc-p"><b class="lc-pct v-up" title="4\\.4 over the 57\\.7% a 2-pick power needs a leg">${F.pct0(jabari.p)}</b><span class="lc-pk">model <br>chance</span></div>`).test(J) && F.pct0(jabari.p) === '62%',
@@ -231,7 +231,7 @@ ok(/^<article class="lc lc-best" aria-labelledby="lcBestH"><div class="lc-bh"><h
 ok(/<span class="lc-meta"><b class="tc-team">HOU<\/b> · <span class="pk-sport">NBA<\/span> · Rockets @ Heat · <span class="pk-when">/.test(B), 'the game across the top');
 ok(!/class="lc-star/.test(B) && /<button type="button" class="lc-add" data-action="leg-add" data-leg="[^"]+" aria-pressed="false">Add to slip<\/button><\/article>$/.test(B),
   'no star: a full-width "Add to slip"');
-ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over 0\.5 BLK<\/span>/.test(B) && /<b class="lc-pct v-up"[^>]*>62%<\/b><span class="lc-pk">model <br>chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
+ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over <b class="lc-ln">0\.5<\/b> BLK<\/span>/.test(B) && /<b class="lc-pct v-up"[^>]*>62%<\/b><span class="lc-pk">model <br>chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
 ok(/class="lc-case"/.test(B) && /class="lc-more"/.test(B), 'always open: Simple does not fold it');
 console.log('        ' + caseOf(B).join(' | '));
 ok(line(B, /^\+ Projection/) === '+ Projection 1 blocks, 0.5 above the line', 'projection 1 against a 0.5 line: 0.5 above it, for it');

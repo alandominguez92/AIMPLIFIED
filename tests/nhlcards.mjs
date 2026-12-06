@@ -53,7 +53,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'ppMoreLineHtml', 'nhlNick',
   'NHL_PROVEN_N', 'nhlMoreRecord', 'propData', 'propVals', 'propTrend', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg', 'nhlPicksMoreIds', 'nhlMoreLegs', 'tabMlCardLegs', 'nhlMlCardLegs', 'sameGameMap', 'pickLegView',
   'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'nhlPpCardHtml', 'nhlTodayParts'];
@@ -93,7 +93,7 @@ ok(top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labell
 ok(/data-action="leg-view" data-view="simple"/.test(top) && /<span class="pk-tl" id="nhlSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">2-pick Power<\/span> <span class="pk-szb">needs 57\.7% a leg<\/span><\/span>/.test(top)
   && (top.match(/data-action="entry-size"/g) || []).length === 5, 'Simple / Detailed and the entry size, the same choices as Picks\'');
 const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(top) || [''])[0];
-ok(/aria-labelledby="lcBestH-nhl"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH-nhl">Best NHL leg still open<\/h3>/.test(best) && /<b class="lc-bn">Matthew Tkachuk<\/b><span class="lc-bp">Over 0\.5 assists<\/span>/.test(best),
+ok(/aria-labelledby="lcBestH-nhl"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH-nhl">Best NHL leg still open<\/h3>/.test(best) && /<b class="lc-bn">Matthew Tkachuk<\/b><span class="lc-bp">Over <b class="lc-ln">0\.5<\/b> assists<\/span>/.test(best),
   'the large card: "Best NHL leg still open", Tkachuk\'s assists More');
 console.log('        ' + caseOf(best).join(' | '));
 // For and Against since 2026-12-01 (tests/legcase.mjs): the tiles' facts. His 9h-old read stays a tag.

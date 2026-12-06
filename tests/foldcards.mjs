@@ -60,7 +60,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml'];
 const state = { slip: {} };
 let F, R;
 try {
@@ -84,7 +84,7 @@ const jid = F.pickLeg(jabari).id, nid = F.pickLeg(nuggets).id;
 const JC = F.legRow(jabari, true);
 console.log('        ' + text(JC).slice(0, 120));
 ok(JC.startsWith('<li class="lc"><div class="lc-top" data-action="leg-open" data-leg="' + esc(jid) + '">'), 'the top row is the tap, by the leg’s id');
-ok(JC.includes(`<button type="button" class="lc-nb" data-action="leg-open" data-leg="${esc(jid)}" aria-expanded="false"><b>Jabari Smith Jr</b> <span class="lc-pick">Over 0.5 BLK</span></button>`),
+ok(JC.includes(`<button type="button" class="lc-nb" data-action="leg-open" data-leg="${esc(jid)}" aria-expanded="false"><b>Jabari Smith Jr</b> <span class="lc-pick">Over <b class="lc-ln">0.5</b> BLK</span></button>`),
   'the name is the button, folded: aria-expanded false');
 ok(/<span class="lc-chev" aria-hidden="true">more ▾<\/span>/.test(JC) && tiles(JC) === 0 && !/lc-more|lc-case/.test(JC), 'folded: "more ▾" under the chance, no For or Against, nothing under it');
 ok(/<button type="button" class="lc-star" data-action="leg-add"/.test(JC), 'the star keeps its own action, so a tap on it stars and does not open');
