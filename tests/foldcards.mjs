@@ -145,7 +145,10 @@ ok(/state\.podMin = localStorage\.getItem\('aimplified_pod_min'\) === '1';/.test
 const pmCase = (/case 'pod-min': \{[\s\S]*?break;\n\s+\}/.exec(src) || [''])[0];
 ok(/state\.podMin = !state\.podMin;/.test(pmCase) && /localStorage\.setItem\('aimplified_pod_min', state\.podMin \? '1' : '0'\)/.test(pmCase), 'saved on the tap');
 ok(/pod\.classList\.toggle\('min', state\.podMin\)/.test(pmCase) && !/renderPicks/.test(pmCase), 'folded in place, no redraw');
-ok((rp.match(/recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\)/g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
+// Once, in `after`, which both draws end with (since 2026-12-05, under today's legs).
+ok((rp.match(/recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\)/g) || []).length === 1
+  && /const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
+  && (rp.match(/\+ evBetsHtml\(d\) (\+ siteCard )?\+ after;/g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

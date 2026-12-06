@@ -5977,10 +5977,10 @@
   const PICK_SPORT = { mlb: 'MLB', nba: 'NBA', nhl: 'NHL', nfl: 'NFL', soccer: 'Soccer', ufc: 'UFC', lol: 'LoL' };
   // Placeholder legs while the list loads (2026-10-12): the section was a
   // blank area for the seconds /api/picks takes on first open.
-  // The heading is the recap card's since step 6, so it waits here too.
-  const PICKS_HEAD = '<section class="pk-pod"><div class="pod-h"><h2>Picks of the day</h2></div></section>';
-  const PICKS_SKELETON = PICKS_HEAD
-    + `<div class="nba-pp pk-card pk-skel" aria-busy="true" aria-label="Loading picks of the day">`
+  // The page opens on today's legs (2026-12-05, the owner's "move what landed the previous day
+  // below"), so their heading waits here, in the card the legs will fill.
+  const PICKS_HEAD = '<div class="pk-th"><h2 class="pk-h2">Today’s legs</h2></div>';
+  const PICKS_SKELETON = `<div class="nba-pp pk-card pk-skel" aria-busy="true" aria-label="Loading picks of the day">` + PICKS_HEAD
     + '<div class="pk-skel-row"><span></span><span></span></div>'.repeat(3) + '</div>';
   async function refreshPicks() {
     if (!LIVE_MODE) return;
@@ -6675,8 +6675,10 @@
     // The soccer props strip follows the list in every state: its own feed,
     // and not on the list until it has a record at PrizePicks' lines. Then how
     // the list did, once a day has graded.
-    const after = socBestStripHtml() + pickHistoryHtml(d.record && d.record.history, !!state.daysAll);
-    if (d.error) { grid.innerHTML = PICKS_HEAD + `<div class="nfl-empty">Picks unavailable (${esc(d.error)}).</div>` + after; keepFolds(); return; }
+    // Last night's results under today's (2026-12-05): after the soccer strip, over the history.
+    const soc = socBestStripHtml(), hist = pickHistoryHtml(d.record && d.record.history, !!state.daysAll);
+    if (d.error) { grid.innerHTML = `<section class="nba-pp pk-card">${PICKS_HEAD}<div class="nfl-empty">Picks unavailable (${esc(d.error)}).</div></section>` + soc + hist; keepFolds(); return; }
+    const after = soc + recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin) + hist;
     const legs = (d.legs || []).map(pickAtLine).filter((x) => Date.parse(x.commence) > Date.now());
     if (count) count.textContent = legs.length ? `${legs.length} leg${legs.length === 1 ? '' : 's'}` : '';
     const kinds = d.kinds || {};
@@ -6697,7 +6699,7 @@
         + (rec.voided ? ` · ${rec.voided} void` : '')
       : 'This list keeps its own record from today: each leg on it when its game starts is graded.';
     if (!legs.length) {
-      grid.innerHTML = recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin) + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before.</div>`
+      grid.innerHTML = mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before.</div>`
         + `<div class="tc-sub">${recLine}</div>${rules}</div>` + evBetsHtml(d) + after;
       keepFolds();
       syncSlipSection();
@@ -6834,7 +6836,7 @@
     // the list since the page brief, which leaves the entry to the reader.
     const siteCard = !(ppLegs.length > 1 || mlLegs.length > 1) ? ''
       : '<details class="nba-pp pk-card pk-site" data-keep="site"><summary><span class="tc-title">The site’s own entries today</span><span class="pk-site-k">logged and graded each night</span></summary>'
-        + (ppLegs.length > 1 ? '<h3 class="pk-gh">PrizePicks entry</h3><div class="tc-sub pk-intro">The best leg PrizePicks takes in each of the day’s games, best first. The recap above grades it.</div>'
+        + (ppLegs.length > 1 ? '<h3 class="pk-gh">PrizePicks entry</h3><div class="tc-sub pk-intro">The best leg PrizePicks takes in each of the day’s games, best first. Tomorrow’s Last night card grades it.</div>'
           + ticketHtml(ticketData(d, ppLegs, whole))
           + (ent.length ? `<ul class="pk-entries pk-entries-ev"><li class="pk-eh"><span>As a PrizePicks entry</span><span>chance</span><span>to pay</span><span>edge · ¼ Kelly</span></li>${ent.join('')}</ul>` : '')
           + ppEntryRecordHtml(d.record && d.record.history) : '')
@@ -6846,7 +6848,7 @@
     // The slip beside the legs (step 5), once a leg is starred.
     const slipPanel = slipPanelHtml(d);
     const legsCols = slipPanel ? `<div class="pk-cols">${todayCard}${slipPanel}</div>` : todayCard;
-    grid.innerHTML = recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin) + mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
+    grid.innerHTML = mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
     keepFolds();
     syncSlipSection();
     picksAnimate(grid);
@@ -6883,17 +6885,20 @@
     const sur = w.length > 2 && /^(Jr\.?|Sr\.?|II|III|IV)$/.test(w[w.length - 1]) ? w.slice(-2).join(' ') : w[w.length - 1];
     return `${sur} ${m[2] === 'Under' ? 'U' : 'O'}${m[3]} ${m[4]}`;
   }
-  // "Picks of the day" (2026-11-16, the page brief's step 6), the card the page opens on: last
-  // night's entries side by side, each leg hit or missed, the units, the edge bets' night and their
-  // run against the close since they were first logged, and the full track record a tap away.
-  // Today's legs as their games finish (2026-11-04) fold under it. min (the owner, 2026-11-16):
-  // minimized, each entry on one line -- its count, its dots, its largest entry's units.
+  // "Last night" (2026-11-16, the page brief's step 6, as "Picks of the day"): last night's entries
+  // side by side, each leg hit or missed, the units, the edge bets' night and their run against the
+  // close since they were first logged, and the full track record a tap away. Today's legs as their
+  // games finish (2026-11-04) fold under it. min (the owner, 2026-11-16): minimized, each entry on
+  // one line -- its count, its dots, its largest entry's units. Below today's legs since 2026-12-05
+  // (the owner's "move what landed the previous day below the page"; no other site opens on it), under
+  // the day's bets and the site's own entries, over the list's history.
   // On a phone (2026-11-27, the PrizePicks doc's "collapse the recap after the first visit, so the
   // legs start on the first screen", on the owner's go-ahead) Picks of the day opens in full the
   // first time a night's recap shows on this device, and minimized on every visit after unless
   // Enlarge was tapped on that night. The next night's first look opens in full again. Set once a
   // visit, when the night has graded, so a redraw never folds it under the reader. A wider screen
-  // keeps the reader's own Minimize (aimplified_pod_min), as before.
+  // keeps the reader's own Minimize (aimplified_pod_min), as before. Kept once the card moved below
+  // the legs (2026-12-05): the page stays shorter on the visits after.
   function podSync(st, h, now = Date.now()) {
     const night = ptDayOf(now - 864e5);
     const phone = typeof window !== 'undefined' && window.innerWidth <= 640;
@@ -6914,7 +6919,7 @@
       ? `${edge.book === 'draftkings' ? 'At DraftKings since' : 'Since'} ${shortDay(edge.since)} the edge bets have beaten the close ${edge.clv.beat} of ${edge.clv.n}`
       : bf && bf.clv && bf.clv.n ? `From ${shortDay(bf.since)} to ${shortDay(bf.until)}, at the best book's price, the edge bets beat the close ${bf.clv.beat} of ${bf.clv.n}` : '';
     return `<section class="pk-pod${night && min ? ' min' : ''}" aria-labelledby="pkPodH">`
-      + `<div class="pod-h"><h2 id="pkPodH">Picks of the day</h2><span class="pod-meta">${night ? `Last night · ${esc(shortDay(last))} · ` : ''}logged as shown</span>`
+      + `<div class="pod-h"><h2 id="pkPodH">Last night</h2><span class="pod-meta">${night ? `${esc(shortDay(last))} · ` : ''}logged as shown</span>`
       + (night ? `<button type="button" class="pod-tg" data-action="pod-min" aria-expanded="${!min}">${min ? 'Enlarge' : 'Minimize'}</button>` : '')
       + '</div>'
       + (night || '<p class="pod-none">Last night’s legs show here once they are graded, after midnight PT.</p>')

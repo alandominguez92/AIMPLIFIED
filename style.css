@@ -3774,11 +3774,12 @@ b.tr-kind-mu { color:var(--textDim); }
   .lc-best .lc-pct { font-size:44px; }
 }
 
-/* "Picks of the day" (2026-11-16, the page brief's step 6): last night's entries side by side, each
+/* "Last night" (2026-11-16, the page brief's step 6, as "Picks of the day"; below today's legs and at
+   their heading's size since 2026-12-05): last night's entries side by side, each
    leg a chip, the units under them, the edge bets' line and a link to the full record. */
 .pk-pod { margin:0 0 28px; padding:18px; background:var(--card); border:1px solid var(--border); border-radius:10px; }
 .pod-h { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; }
-.pod-h h2 { margin:0; font-family:var(--sans); font-size:26px; font-weight:800; line-height:1.1; letter-spacing:-.65px; text-transform:uppercase; color:var(--text); }
+.pod-h h2 { margin:0; font-family:var(--sans); font-size:22px; font-weight:800; line-height:1.1; letter-spacing:-.65px; text-transform:uppercase; color:var(--text); }
 .pod-meta { font-family:var(--sans); font-size:13px; color:var(--textDim); font-variant-numeric:tabular-nums; }
 .pod-cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:16px 28px; margin-top:14px; }
 .pod-cols .rc-ent { margin-top:0; }

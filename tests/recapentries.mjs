@@ -56,7 +56,7 @@ ok(!/Today so far/.test(top), "Friday's legs not started: no box for today yet")
 // Its pool had nine legs; an entry is the top six at most (see "past the top six" below).
 // Since 2026-11-16 (the page brief's step 6) last night is the open "Picks of the day" card, each
 // entry a column headed by its name and its count (tests/podcard.mjs); the folded face is gone.
-ok(!/<summary>[^]*Last night/.test(top) && /Last night · Nov 12 · logged as shown/.test(top), 'last night is the card, not a fold');
+ok(!/<summary>[^]*Last night/.test(top) && /<h2 id="pkPodH">Last night<\/h2><span class="pod-meta">Nov 12 · logged as shown/.test(top), 'last night is the card, not a fold');
 ok(/<div class="pod-cols"><div class="rc-ent"><div class="rc-cw"><b>PrizePicks entry<\/b><span class="rc-n">1 of 6<\/span><\/div>[^]*<div class="rc-ent"><div class="rc-cw"><b>Moneyline entry<\/b><span class="rc-n">6 of 6<\/span><\/div>/.test(top),
   'a column an entry: its name and its count, the PrizePicks entry first');
 const body = text(top.slice(top.indexOf('<div class="pod-cols">')));

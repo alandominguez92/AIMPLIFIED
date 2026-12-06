@@ -3,6 +3,9 @@
 // units, the edge bets' night and their run against the close since they were first logged, a
 // link to the full track record; today's legs as they finish fold under it. The page's heading
 // is the card's now, so index.html no longer carries one.
+// Moved below today's legs on 2026-12-05 (the owner's "move what landed the previous day below the
+// page"; no other site opens on it), and named for what it is: "Last night". The page opens on
+// Today's legs, whose heading waits there while the list loads.
 //
 // Read on the Picks payload recorded on Nov 16 at 09:10 UTC (1:10 AM PT): last night is Nov 15,
 // its PrizePicks entry 4 of 6, its moneyline entry 5 of 6, the edge bets 1 of 5.
@@ -57,8 +60,8 @@ const h = F.recapHtml(D.record.history, D.edgeRecord), t = text(h);
 console.log('        ' + t.slice(0, 220));
 
 console.log('\n-- 1. the card --');
-ok(/^<section class="pk-pod" aria-labelledby="pkPodH"><div class="pod-h"><h2 id="pkPodH">Picks of the day<\/h2><span class="pod-meta">Last night · Nov 15 · logged as shown<\/span><button type="button" class="pod-tg" data-action="pod-min" aria-expanded="true">Minimize<\/button><\/div>/.test(h),
-  'PICKS OF THE DAY, "Last night · Nov 15 · logged as shown"');
+ok(/^<section class="pk-pod" aria-labelledby="pkPodH"><div class="pod-h"><h2 id="pkPodH">Last night<\/h2><span class="pod-meta">Nov 15 · logged as shown<\/span><button type="button" class="pod-tg" data-action="pod-min" aria-expanded="true">Minimize<\/button><\/div>/.test(h),
+  'LAST NIGHT, "Nov 15 · logged as shown"');
 const cols = (/<div class="pod-cols">([\s\S]*?)<\/div><ul class="rc-lines pod-lines pod-more">/.exec(h) || [])[1] || '';
 ok((cols.match(/<div class="rc-ent">/g) || []).length === 2, 'two columns: the PrizePicks entry and the moneyline entry');
 ok(/<div class="rc-cw"><b>PrizePicks entry<\/b><span class="rc-n">4 of 6<\/span><\/div>/.test(cols) && /<div class="rc-cw"><b>Moneyline entry<\/b><span class="rc-n">5 of 6<\/span><\/div>/.test(cols),
@@ -84,10 +87,18 @@ ok(/^<section class="pk-pod"/.test(F.recapHtml(null, null)) && /<a href="\/track
 
 console.log('\n-- 3. on the page --');
 const rp = lift('renderPicks');
-ok(/grid\.innerHTML = recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ mlbUnreadHtml\(d\) \+ legsCols/.test(rp), 'the card first, then today’s legs');
-ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own now');
-ok(F.PICKS_HEAD === '<section class="pk-pod"><div class="pod-h"><h2>Picks of the day</h2></div></section>'
-  && /const PICKS_SKELETON = PICKS_HEAD\n/.test(src) && /grid\.innerHTML = PICKS_HEAD \+ `<div class="nfl-empty">Picks unavailable/.test(rp), 'the heading while it loads, and over an error');
+// Today's legs first, the day's bets and the site's own entries under them, then last night's
+// results over the list's history; with no legs, under the empty card and the day's bets.
+ok(/const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
+  && /grid\.innerHTML = mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
+  && /grid\.innerHTML = mlbUnreadHtml\(d\) \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ evBetsHtml\(d\) \+ after;/.test(rp)
+  && (rp.match(/recapHtml\(/g) || []).length === 1, 'today’s legs first; last night under them, the bets and the site’s entries, over the history');
+ok(/Tomorrow’s Last night card grades it\./.test(rp) && !/recap above/.test(rp), 'the site’s entry says where it is graded, not "the recap above"');
+ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own');
+ok(F.PICKS_HEAD === '<div class="pk-th"><h2 class="pk-h2">Today’s legs</h2></div>'
+  && /const PICKS_SKELETON = `<div class="nba-pp pk-card pk-skel"[^`]*` \+ PICKS_HEAD\n/.test(src)
+  && /grid\.innerHTML = `<section class="nba-pp pk-card">\$\{PICKS_HEAD\}<div class="nfl-empty">Picks unavailable/.test(rp)
+  && !/Picks unavailable[^\n]*recapHtml/.test(rp), 'Today’s legs heading while it loads and over an error, with no recap on an error');
 ok(/\.pod-cols \{ display:grid; grid-template-columns:repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\);/.test(css), 'side by side where they fit, stacked on a phone');
 ok(/\.pod-edge a \{ color:var\(--accent\);/.test(css), 'the link in the accent');
 

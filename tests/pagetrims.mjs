@@ -110,7 +110,7 @@ const upTo = (h) => h.slice(0, h.indexOf('<div class="pk-days">'));
 ok(upTo(shut) === upTo(all) && /Top 2 Power/.test(upTo(shut)), 'the totals above them count every day either way');
 const five = F.pickHistoryHtml({ ...H, days: H.days.slice(0, 5) });
 ok(dayDates(five).length === 5 && !/pk-days-more/.test(five), 'with five days or fewer there is no button');
-ok(/const after = socBestStripHtml\(\) \+ pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(src)
+ok(/const soc = socBestStripHtml\(\), hist = pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(src)
   && /case 'days-all': state\.daysAll = !state\.daysAll; renderPicks\(\); break;/.test(src), 'the tap is kept in state too');
 
 console.log('\n-- 4. MLB out of season --');

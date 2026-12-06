@@ -119,7 +119,11 @@ ok(/Top 2 Power refund/.test(text) && /Top 2 Power −1\.00u/.test(text) && /Top
   'each day says what its Power and Flex paid (a 3 of 3 Flex +2.00u, a 2 of 3 the stake back, 0.00u)');
 ok(/1 of 1 landed · 2 still to play/.test(text) && /pk-lr pk-open/.test(html) && /pk-lr pk-void">void/.test(html), 'legs still to play and voids are marked as such');
 ok(card(null) === '' && card({ days: [] }) === '', 'nothing is drawn before a day has graded');
-ok(/const after = socBestStripHtml\(\) \+ pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(app), 'and the Picks tab draws it after the list, in every state');
+// Last in the tail, under last night's results since 2026-12-05 (tests/podcard.mjs); an error has no
+// results, so the strip and the history alone.
+ok(/const soc = socBestStripHtml\(\), hist = pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(app)
+  && /const after = soc \+ recapHtml\([^)]*\) \+ hist;/.test(app) && /Picks unavailable \(\$\{esc\(d\.error\)\}\)\.<\/div><\/section>` \+ soc \+ hist;/.test(app),
+  'and the Picks tab draws it after the list, in every state');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
