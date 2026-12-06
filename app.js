@@ -5592,6 +5592,7 @@
   async function refreshNfl() {
     if (!LIVE_MODE) return;
     boardReadStart('nfl');
+    teamFormFetch('nfl').then((n) => { if (n && state.nfl) renderNfl(); });
     const hot = fetchJson('/api/hot-players?sport=nfl').catch(() => null);
     const props = fetchJson('/api/nfl-props').catch(() => null);
     try {
@@ -5827,6 +5828,7 @@
         ${cell('Roof', g.roof || '—')}
       </div>
       ${bookLinesHtml([{ name: nflNick(g, g.away), prices: bookPriceMap(g.away_books) }, { name: nflNick(g, g.home), prices: bookPriceMap(g.home_books) }])}
+      ${teamFormHtml('nfl', g.awayFull || g.away, g.homeFull || g.home, Date.parse(g.commence || ''), () => mlGameInj('nfl', nflGameKey(`${g.away} @ ${g.home}`, g.commence)))}
       <div class="nfd-foot">Not posted. The moneyline is logged and graded on the site's own record; add either side to your slip above.</div>
     </div>`;
   }
@@ -6004,6 +6006,11 @@
     if (state.sport === 'nba') renderNba();
     if (state.sport === 'nfl') renderNfl();
     if (state.sport === 'soccer') renderSoccer();
+    // Team form for the moneylines and the players' home or away games (2026-12-05), read apart so
+    // the list never waits on it; each league's redraws Picks, and its own tab where that's open.
+    for (const s of TEAM_FORM_SPORTS) {
+      teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl })[s](); });
+    }
     const pp = soc && await soc;
     if (pp && Array.isArray(pp.matches)) {
       state.socProps = socKeepExpected(pp, state.socProps);
@@ -6577,11 +6584,15 @@
     const dkSide = (k, v) => (typeof v !== 'number' ? '' : `<span class="lc-ou${x.spec && x.spec.side === k ? ' on' : ''}"><i>${k[0]}</i> ${esc(AM(v))}</span>`);
     const ou = !dko ? '' : `<span class="lc-ouk" title="DraftKings' own line and its price on each side${dkPp != null ? `. PrizePicks has ${esc(String(dkPp))}` : ''}">DraftKings ${esc(String(dko[0]))}`
       + `${dkPp != null ? ` <span class="lc-oupp">(PP ${esc(String(dkPp))})</span>` : ''}</span>${dkSide('Over', dko[1])}${dkSide('Under', dko[2])}`;
+    // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
+    const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
+    const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null) : '';
     const more = compact ? '' : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
       caseBlock,
+      formBlock,
       ou ? `<div class="lc-line lc-dk">${ou}${typeof x.odds === 'number' ? pickEdgeHtml(x) : ''}</div>`
         : !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
         : !team && x.noDk ? '<div class="lc-line">Not offered at DraftKings</div>' : '',
@@ -7719,18 +7730,23 @@
   // tonight's opponent where he has met them. With his last values only: L5 and the lot. A
   // quarterback's games are the passing-TD log's, only the weeks his line was read (Daniel Jones:
   // 6 of Weeks 3-12), so his box says Logged, never Season.
-  function trendWindows(t, opp, logged) {
+  // Home or Away (2026-12-05, team form): his games where he plays tonight, from his club's schedule
+  // (legVenue). It takes L20's place, so a row stays six boxes with the Books one: at 390 px seven
+  // squeeze "Season" past its box, and the season is most of his last twenty until January.
+  function trendWindows(t, opp, logged, venue) {
     const gs = trendGamesOf(t);
     if (!gs.length || typeof t.line !== 'number') return [];
     const under = t.side !== 'over';
     const won = (e) => (under ? e.v < t.line : e.v > t.line);
     const win = (k, xs, title) => { const hit = xs.filter(won).length; return { k, n: xs.length, hit, rate: Math.round(hit / xs.length * 1000) / 10, title }; };
     const n = gs.length, season = Array.isArray(t.g) && t.g.length > 0;
-    const out = [];
-    for (const w of [5, 10, 20]) if (n > w && (season || w === 5)) out.push(win(`L${w}`, gs.slice(-w), `Last ${w} games`));
     const games = (k) => `${k} game${k === 1 ? '' : 's'}`;
+    const here = venue && season && !logged ? gs.filter((e) => venue.of(e) === (venue.home ? 1 : 0)) : [];
+    const out = [];
+    for (const w of [5, 10, 20]) if (n > w && (season || w === 5) && !(w === 20 && here.length)) out.push(win(`L${w}`, gs.slice(-w), `Last ${w} games`));
     out.push(!season ? win(`L${n}`, gs, `Last ${games(n)}`)
       : logged ? win('Logged', gs, `His ${games(n)} in the log, the weeks his line was read`) : win('Season', gs, `This season, ${games(n)}`));
+    if (here.length) out.push(win(venue.home ? 'Home' : 'Away', here, `${venue.home ? 'At home' : 'On the road'} this season, ${games(here.length)}`));
     const vs = opp && season ? gs.filter((e) => e.o === opp) : [];
     if (vs.length) out.push(win(`v ${opp}`, vs, `Against ${opp} ${logged ? 'in the log' : 'this season'}, ${games(vs.length)}`));
     return out;
@@ -7777,7 +7793,7 @@
   function trendHtml(t, o = {}) {
     if (!t || !Array.isArray(t.vals) || !t.vals.length || typeof t.line !== 'number') return '';
     if (state.trendLook === 'squares') return trendBarsHtml(t);
-    const ws = trendWindows(t, o.opp, o.logged);
+    const ws = trendWindows(t, o.opp, o.logged, o.venue);
     const gs = trendGamesOf(t).slice(-10);
     const avg = Math.round(gs.reduce((a, e) => a + e.v, 0) / gs.length * 10) / 10;
     const under = t.side !== 'over';
@@ -7830,8 +7846,147 @@
         ? { p: Math.round(imp(s.side === 'Over' ? o[1] : o[2]) / (imp(o[1]) + imp(o[2])) * 1000) / 10, src: 'DK', title: `DraftKings' chance at ${line}, its two prices de-vigged` }
         : null;
     return trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
-      logged: !!(x && x.spec && x.spec.market === 'pass_tds'), books });
+      logged: !!(x && x.spec && x.spec.market === 'pass_tds'), books, venue: legVenue(x) });
   };
+  // ---- Team form (2026-12-05, the owner: "yes build team form") ------------------------------------
+  // Each club's season beside a moneyline, as Statz.ai lays a matchup out: the record and the run
+  // it's on, its last five with the scores, its record at home or on the road, the rest before the
+  // game and the season's meetings. From /api/team-form (ESPN's team schedules, free), a league's
+  // every club, read with its tab or Picks. Context, not in the chance: the Nov 8 replay found team
+  // scoring and defence added nothing to the books'. Counted from the games before the one shown,
+  // so a card says the same before the game as after it.
+  const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl'];
+  const TEAM_FORM_TTL = 30 * 60e3;
+  // A league's clubs, read at most every half hour (the route's own cache is as long). True when
+  // a new read came in, for the caller to redraw.
+  async function teamFormFetch(sport) {
+    if (!TEAM_FORM_SPORTS.includes(sport)) return false;
+    const at = state.teamFormAt && state.teamFormAt[sport];
+    if (at && Date.now() - at < TEAM_FORM_TTL) return false;
+    state.teamFormAt = { ...(state.teamFormAt || {}), [sport]: Date.now() };
+    const d = await fetchJson(`/api/team-form?sport=${sport}`).catch(() => null);
+    if (!d || !d.teams || !Object.keys(d.teams).length) return false;
+    state.teamForm = { ...(state.teamForm || {}), [sport]: d };
+    return true;
+  }
+  // A club by any of its names: ESPN's code, the NHL's own (LAK, which ESPN calls LA), a nickname or
+  // the full name (the odds feed's "Los Angeles Clippers", ESPN's "LA Clippers"): by the last word,
+  // which no two clubs of a league share. Null for one the read doesn't have.
+  const tfKey = (s) => String(s || '').trim().split(/\s+/).pop().toLowerCase();
+  function teamFormClub(sport, name) {
+    const d = state.teamForm && state.teamForm[sport];
+    if (!d || !d.teams || !name) return null;
+    if (d.teams[name]) return { code: name, ...d.teams[name] };
+    const nick = (sport === 'nhl' ? NHL_CODE_NICK : sport === 'nba' ? NBA_CODE_NICK : NFL_CODE_NICK)[name] || name;
+    const code = Object.keys(d.teams).find((k) => tfKey(d.teams[k].name) === tfKey(nick));
+    return code ? { code, ...d.teams[code] } : null;
+  }
+  // A club's form before a game starting at t (pure): its record from the games it played before
+  // it (the NHL's W-L-OT, an NFL tie as a third number), the run it's on (an overtime loss counts
+  // as a loss), its last five newest first, its record where it plays this one, the days since its
+  // last game and its meetings with opp this season. games: [start, other club, 1 at home, its
+  // score, theirs, 1 past regulation].
+  function teamFormLine(club, sport, t, opp) {
+    const before = (club.games || []).filter((g) => Date.parse(g[0]) < t - 3600e3);
+    const played = before.filter((g) => typeof g[3] === 'number' && typeof g[4] === 'number');
+    const res = (g) => (g[3] > g[4] ? 'W' : g[3] === g[4] ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L');
+    const rec = (gs) => { const n = { W: 0, L: 0, OT: 0, T: 0 }; for (const g of gs) n[res(g)]++; return sport === 'nhl' ? `${n.W}-${n.L}-${n.OT}` : `${n.W}-${n.L}${n.T ? `-${n.T}` : ''}`; };
+    const way = (g) => (res(g) === 'OT' ? 'L' : res(g));
+    let run = '';
+    if (played.length) {
+      const k = way(played[played.length - 1]);
+      let n = 0;
+      for (let i = played.length - 1; i >= 0 && way(played[i]) === k; i--) n++;
+      run = `${k}${n}`;
+    }
+    const game = (club.games || []).find((g) => Math.abs(Date.parse(g[0]) - t) < 12 * 3600e3);
+    const home = game ? game[2] === 1 : null;
+    const prev = before.length ? before[before.length - 1] : null;
+    const days = prev ? Math.round((Date.parse(ptDayOf(t)) - Date.parse(ptDayOf(Date.parse(prev[0])))) / 86400e3) : null;
+    const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
+    return { rec: rec(played), n: played.length, run, last5: played.slice(-5).reverse().map(show), home,
+      at: home == null ? null : rec(played.filter((g) => g[2] === (home ? 1 : 0))), days, h2h: opp ? played.filter((g) => g[1] === opp).map(show) : [] };
+  }
+  // Rest as each sport says it: the NBA's and the NHL's days off, a back-to-back flagged; the NFL's
+  // week, short (a Thursday game) or off a bye.
+  function teamRestText(sport, d) {
+    if (d == null || d < 1) return null;
+    if (sport === 'nfl') return d >= 13 ? 'Off a bye' : d <= 5 ? `Short week, ${d} days` : `${d} days`;
+    return d === 1 ? 'Back-to-back' : `${d - 1} day${d === 2 ? '' : 's'} off`;
+  }
+  // The block: a column a club, the away side first as the game is written, a row a fact; then the
+  // season's meetings, and each side's injuries where they're known (injOf: a function for
+  // injuryTag's teams, asked once there's a block to put them in).
+  function teamFormHtml(sport, away, home, t, injOf) {
+    if (!state.teamForm || !TEAM_FORM_SPORTS.includes(sport)) return '';
+    const A = teamFormClub(sport, away), H = teamFormClub(sport, home);
+    if (!A || !H || !Number.isFinite(t)) return '';
+    const a = teamFormLine(A, sport, t, H.code), h = teamFormLine(H, sport, t, A.code);
+    if (!a.n && !h.n) return '';
+    const inj = typeof injOf === 'function' ? injOf() : null;
+    const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
+    const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
+    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${esc(g.o)}</span></span>`).join('') : '—');
+    const rest = (f) => { const r = teamRestText(sport, f.days); return r ? `<span class="${r === 'Back-to-back' || /^Short/.test(r) ? 'tf-b2b' : ''}">${esc(r)}</span>` : '—'; };
+    const row = (k, fa, fh, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${k}</th><td>${fa}</td><td>${fh}</td></tr>`;
+    const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : 'l'}">${esc(f.run)}</span>` : ''}`;
+    const at = (f) => (f.at == null ? '—' : `${f.home ? 'Home' : 'Road'} ${esc(f.at)}`);
+    // Each side's outs and doubtfuls as its leg's injury read has them.
+    const sideInj = (c) => (Array.isArray(inj) ? inj.find((x) => tfKey(x.team) === tfKey(c.name)) : null);
+    const injCell = (c) => { const x = sideInj(c); if (!x) return '—'; const l = [...(x.out || []).map((p) => p.n), ...(x.gtd || []).map((p) => `${p.n} (?)`)]; return l.length ? esc(l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '')) : 'None listed'; };
+    // Each meeting as who won and where ("Pistons won 121-113 at home"), not "at Pistons", which
+    // read oddly when the home side won. The score is the winner's first; a tie says so.
+    const met = a.h2h.length
+      ? (() => { const w = a.h2h.filter((g) => g.r === 'W').length, tie = a.h2h.filter((g) => g.r === 'T').length, l = a.h2h.length - w - tie;
+        const lead = (w === l ? `Even ${w}-${l}` : w > l ? `${nm(A)} ${w}-${l}` : `${nm(H)} ${l}-${w}`) + (tie ? `-${tie}` : '');
+        // A score never breaks at its hyphen ("121-" / "113").
+        const sc = (s) => `<span class="tf-s">${esc(s)}</span>`;
+        const one = (g) => { if (g.r === 'T') return `${esc(day(g.d))}: tied ${sc(g.s)}`;
+          const aWon = g.r === 'W', winHome = aWon ? g.h : !g.h;
+          return `${esc(day(g.d))}: ${esc(aWon ? nm(A) : nm(H))} won ${sc(aWon ? g.s : g.s.split('-').reverse().join('-'))} ${winHome ? 'at home' : 'on the road'}${g.ot ? ' in OT' : ''}`; };
+        return `This season: <b>${esc(lead)}</b>. ${a.h2h.map(one).join('; ')}.` })()
+      : 'No meeting yet this season.';
+    return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
+      + `<thead><tr><td></td><th scope="col">${esc(nm(A))}</th><th scope="col">${esc(nm(H))}</th></tr></thead><tbody>`
+      + row('Record', rec(a), rec(h))
+      + row('Venue', at(a), at(h))
+      + row('Rest', rest(a), rest(h))
+      + row('Last 5', games(a), games(h), 'tf-l5')
+      + (Array.isArray(inj) && inj.length ? row('Injuries', injCell(A), injCell(H), 'tf-inj') : '')
+      + `</tbody></table><p class="tf-met">${met}</p></div>`;
+  }
+  // A game's injuries as Picks' moneyline legs for it carry them (injuryTag's teams), for an opened
+  // price row's form block. Null for a game Picks has no moneyline from: the row says nothing then.
+  function mlGameInj(sport, gamePk) {
+    const pk = state.picks;
+    if (!pk || pk.error || gamePk == null) return null;
+    const x = [...(pk.legs || []), ...(pk.mlPool || [])].find((l) => l.kind === `${sport}_ml` && l.spec && String(l.spec.gamePk) === String(gamePk) && l.inj && Array.isArray(l.inj.teams));
+    return x ? x.inj.teams : null;
+  }
+  // Where a player leg's games were played (2026-12-05): his club's schedule says which were at
+  // home, matched by the club he played and the day. His log's day is the game's local one, ESPN's
+  // start UTC, so the start's Pacific day and its Eastern one (five hours back: no game starts in
+  // the hour DST moves) -- not a day either side, which lost the NHL's home-and-home pairs on
+  // consecutive nights. Tonight's from the same schedule. Null without his club's read, or for the
+  // NFL (the passing-TD log's weeks only).
+  function legVenue(x) {
+    if (!state.teamForm) return null;
+    const s = (x && x.spec) || {}, sport = s.sport || (x && x.sport);
+    if (sport !== 'nba' && sport !== 'nhl') return null;
+    const club = s.team ? teamFormClub(sport, s.team) : null;
+    const t = Date.parse((x && x.commence) || '');
+    const game = club && Number.isFinite(t) ? club.games.find((g) => Math.abs(Date.parse(g[0]) - t) < 12 * 3600e3) : null;
+    if (!game) return null;
+    const at = new Map();
+    for (const g of club.games) {
+      if (typeof g[3] !== 'number') continue;
+      const ms = Date.parse(g[0]);
+      for (const k of new Set([ptDayOf(ms).slice(5), new Date(ms - 5 * 3600e3).toISOString().slice(5, 10)].map((d) => `${g[1]}|${d}`))) at.set(k, at.has(k) && at.get(k) !== g[2] ? null : g[2]);
+    }
+    const codes = new Map();
+    const espn = (o) => { if (!codes.has(o)) { const c = teamFormClub(sport, o); codes.set(o, c ? c.code : null); } return codes.get(o); };
+    return { home: game[2] === 1, of: (e) => { const o = e && e.o ? espn(e.o) : null; const v = o && e.d ? at.get(`${o}|${e.d}`) : undefined; return v === 0 || v === 1 ? v : null; } };
+  }
   // Bets with an edge (2026-10-27): prices that beat the sharp line, from the
   // worker's evBets -- best edge first, each with its quarter-Kelly stake and
   // the price it breaks even at, and how old its price is.
@@ -7911,6 +8066,7 @@
   async function refreshNba() {
     if (!LIVE_MODE) return;
     boardReadStart('nba');
+    teamFormFetch('nba').then((n) => { if (n && state.nba) renderNba(); });
     const [d, pp, props] = await Promise.all([
       fetchJson('/api/nba-board').catch(() => null),
       fetchJson('/api/nba-pp').catch(() => null),
@@ -8555,6 +8711,7 @@
       ${adds ? `<div class="leg-adds">${adds}</div>` : ''}
       <div class="nfd-grid">${sideCell(g.away, g.awayFair, g.awayPrice, g.awayBook, g.awayValue)}${sideCell(g.home, g.homeFair, g.homePrice, g.homeBook, g.homeValue)}</div>
       ${bookLinesHtml(g.bookPrices ? [{ name: nick(g.away), prices: bookPriceMap(g.bookPrices.away) }, { name: nick(g.home), prices: bookPriceMap(g.bookPrices.home) }] : [])}
+      ${teamFormHtml(sport, g.away, g.home, Date.parse(g.commence || ''), () => mlGameInj(sport, g.id))}
       <div class="nfd-foot">Not modelled and not posted. The side the sharp books favour is logged and graded on the site's own record${g.league === 'pre' ? '; preseason rows are kept apart from the regular season' : ''}.</div>
     </div>`;
   }
@@ -8634,6 +8791,7 @@
   async function refreshNhl() {
     if (!LIVE_MODE) return;
     boardReadStart('nhl');
+    teamFormFetch('nhl').then((n) => { if (n && state.nhl) renderNhl(); });
     const [d, pp, hot, props] = await Promise.all([
       fetchJson('/api/nhl-board').catch(() => null),
       fetchJson('/api/nhl-pp').catch(() => null),

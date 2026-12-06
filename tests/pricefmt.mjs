@@ -64,7 +64,7 @@ const ARGS = { state, localStorage, offerStar: noop, miniBar: noop, avatarHtml: 
   renderNhl: () => { drawn.nhl++; }, renderNba: () => { drawn.nba++; }, renderNfl: () => { drawn.nfl++; }, renderSoccer: () => { drawn.soccer++; } };
 const NAMES = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'signed', 'num', 'impliedPct', 'r1', 'soccerKick', 'kickWhole', 'nbaNick', 'nhlNick', 'nflNick',
   'ML_TABS', 'CLUB_DROP', 'shortClub', 'priceFmt', 'priceFmtHtml', 'pricePct', 'priceText', 'priceCellHtml', 'PRICE_BOOKS', 'bookLinesHtml', 'bookPriceMap',
-  'mlTabRow', 'mlTabDetail', 'nflRow', 'nflDetail', 'soccerRow', 'soccerDetail', 'dispatchAction'];
+  'mlTabRow', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'mlGameInj', 'legVenue', 'mlTabDetail', 'nflRow', 'nflDetail', 'soccerRow', 'soccerDetail', 'dispatchAction'];
 let F = null;
 try {
   F = new Function(...Object.keys(ARGS), NAMES.map(lift).join('\n')

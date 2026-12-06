@@ -3916,3 +3916,42 @@ b.tr-kind-mu { color:var(--textDim); }
   .lol-pr > :last-child { grid-column:1 / -1; }
   .lol-pn { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
 }
+
+/* Team form (2026-12-05): the two clubs side by side under a moneyline, a row a fact, the away
+   side first as the game is written. Words in Archivo, scores in Plex Mono, 12px and up. */
+/* At most the books grid's width above it: across a whole desktop row the two sides sat ~400px apart. */
+.tf-wrap { margin-top:4px; max-width:640px; }
+.lc-more .tf-wrap { margin:12px 0 4px; }
+.tf { width:100%; border-collapse:collapse; table-layout:fixed; font-family:var(--sans); font-size:13px; font-variant-numeric:tabular-nums; }
+.tf caption { text-align:left; font-size:var(--fsSm); color:var(--textFaint); padding-bottom:6px; }
+.tf thead td, .tf tbody th { width:62px; }
+.tf thead th { text-align:left; font-weight:700; color:var(--text); padding:0 6px 5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tf tbody th { text-align:left; font-weight:600; color:var(--textFaint); padding:6px 6px 6px 0; vertical-align:top; border-top:1px solid var(--borderSoft); }
+.tf td { padding:6px; vertical-align:top; color:var(--text); border-top:1px solid var(--borderSoft); overflow-wrap:anywhere; }
+.tf-run { font-weight:700; margin-left:2px; }
+.tf-run.tf-w, .tf-r.tf-w { color:var(--positive); }
+.tf-run.tf-l, .tf-r.tf-l { color:var(--danger); }
+.tf-r.tf-t { color:var(--textDim); }
+.tf-b2b { color:var(--caution); font-weight:600; }
+.tf-g { display:block; white-space:nowrap; font-family:var(--mono); font-size:12px; line-height:1.7; }
+.tf-r { font-style:normal; font-family:var(--sans); font-weight:700; display:inline-block; min-width:1.3em; }
+.tf-o { color:var(--textFaint); }
+.tf-inj td { color:var(--textDim); }
+.tf-met { margin:6px 0 0; font-size:13px; line-height:1.5; color:var(--textDim); }
+.tf-met b { color:var(--text); }
+.tf-s { white-space:nowrap; }
+.tf thead td { border-top:0; }
+/* A game line runs to about 16 characters of mono ("W 131-116 vUTAH", 117px at 12px): under 390
+   the label column narrows so two of them still fit at 375; under 375 they can't beside a label,
+   so each label takes its own line above the two sides. */
+@media (max-width:389.98px) {
+  .tf thead td, .tf tbody th { width:54px; }
+  .tf td, .tf thead th { padding-left:4px; padding-right:4px; }
+}
+@media (max-width:374.98px) {
+  .tf thead tr, .tf tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .tf thead td { display:none; }
+  .tf thead th { padding-left:0; }
+  .tf tbody th { grid-column:1 / -1; width:auto; padding:6px 0 0; }
+  .tf tbody td { border-top:0; padding:2px 4px 6px 0; }
+}

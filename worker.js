@@ -151,6 +151,7 @@ const API_ROUTES = new Set([
   '/api/fair-probe', '/api/sports-list', '/api/soccer-board', '/api/soccer-props', '/api/nba-board', '/api/nba-pp', '/api/nba-props', '/api/nhl-props', '/api/nfl-props', '/api/prop-lines', '/api/pp-lines', '/api/nba-cause', '/api/hot-players', '/api/nhl-board', '/api/nhl-pp', '/api/soccer-ingest', '/api/nfl-ingest', '/api/nfl-capture', '/api/nfl-board', '/api/nfl-grade', '/api/be-gate', '/api/nfl-props', '/api/usage',
   '/api/mlb-void-moved', '/api/hist-backtest', '/api/hist-props', '/api/links-probe', '/api/feed-health', '/api/d1-reads',
   '/api/ufc-board', '/api/ufc-lines', '/api/ufc-odds-raw', '/api/tabs', '/api/pick-rules', '/api/lol-board', '/api/lol-lines',
+  '/api/team-form',
 ]);
 
 // ---------------------------------------------------------------------------
@@ -723,6 +724,7 @@ async function handleApi(p, env, ctx, url) {
   if (p === '/api/nhl-pp') return cors(json(await nhlPpBoard(env, url), 120));
   if (p === '/api/hot-players') return cors(json(await hotPlayersRoute(env, url), 120));
   if (p === '/api/feed-health') return cors(json(await feedHealthRead(env), 300));
+  if (p === '/api/team-form') return cors(json(await teamFormRoute(env, url), 1800));
   if (p === '/api/tabs') return cors(json(await tabsStatus(env), 60));
   if (p === '/api/d1-reads') return cors(json(await d1ReadsDay(env, url), 120));
   if (p === '/api/pp-lines') return cors(json(await ppLinesDay(env, url), 120));
@@ -10138,6 +10140,89 @@ function nbaLegInjury(l, byDay, roles = null) {
   }
   const i = (g.inj || {})[String(s.playerId)];
   return i ? { status: i.f || i.s, out: nbaInjOut(i), what: i.what, ret: i.ret, upd: i.upd, at } : { status: null, at };
+}
+
+// ---- Team form (2026-12-05) ------------------------------------------------------------------
+// The owner's ask after Statz.ai's team pages ("yes build team form"): each club's season beside its
+// moneyline -- the record, the last five with their scores, at home or on the road, rest, and the
+// season's meetings. Context only, not in the chance: the Nov 8 replay found team scoring and
+// defence added nothing beyond the books'. From ESPN's team schedules (site.api, free, no Odds API
+// credits): the league's clubs from its /teams list, then each club's schedule, TEAM_FORM_LANES at a
+// time. One feed_cache row a league, read again after TEAM_FORM_EVERY_MS; a club whose schedule
+// doesn't answer keeps the games it had. Asked with no user agent: site.api refuses the Worker when
+// it sends one (leagueInjuryTick). The page works the lines out from the games (teamFormLine).
+const TEAM_FORM = { nba: 'basketball/nba', nhl: 'hockey/nhl', nfl: 'football/nfl' };
+const TEAM_FORM_EVERY_MS = 60 * 60e3;
+const TEAM_FORM_LANES = 4;
+const TEAM_FORM_AHEAD_MS = 10 * 86400e3;
+const ESPN_SITE_V2 = 'https://site.api.espn.com/apis/site/v2/sports';
+// The league's clubs (pure): [{ id, ab }] from ESPN's /teams.
+function teamFormClubs(feed) {
+  const lg = ((((feed && feed.sports) || [])[0] || {}).leagues || [])[0] || {};
+  return (lg.teams || []).map((x) => x && x.team).filter((t) => t && t.id && t.abbreviation).map((t) => ({ id: String(t.id), ab: t.abbreviation }));
+}
+// A club's season (pure) from its schedule: its record as ESPN sums it ("15-8", the NHL's
+// "17-10-3"), and its games oldest first, [start, the other club's code, 1 at home, its score,
+// theirs, 1 past regulation]. The regular season and the playoffs. A game to come, scores null,
+// only within TEAM_FORM_AHEAD_MS, as rest before a game is all it's for; a postponed one not at all.
+// codes: ESPN's id -> the /teams list's code. Each club is named by it, as ESPN's own schedules don't
+// agree with its list: Utah is UTAH there and UTA in a schedule, the Mammoth's and the Jazz's alike.
+function teamFormOf(feed, now = Date.now(), codes = null) {
+  const me = feed && feed.team && feed.team.id != null ? String(feed.team.id) : null;
+  if (!me) return null;
+  const codeOf = (t) => (codes && codes.get(String(t.id))) || t.abbreviation;
+  const games = [];
+  for (const e of feed.events || []) {
+    const c = (e.competitions || [])[0], st = e.seasonType || {};
+    if (!c || ![2, 3].includes(Number(st.type != null ? st.type : st.id))) continue;
+    const us = (c.competitors || []).find((x) => x && x.team && String(x.team.id) === me);
+    const them = (c.competitors || []).find((x) => x && x !== us && x.team);
+    const t = Date.parse(e.date || c.date);
+    if (!us || !them || !Number.isFinite(t)) continue;
+    const s = (c.status && c.status.type) || {};
+    const home = us.homeAway === 'home' ? 1 : 0;
+    const sc = (x) => (x.score && typeof x.score.value === 'number' ? x.score.value : null);
+    if (s.completed) {
+      if (sc(us) == null || sc(them) == null) continue;
+      games.push([new Date(t).toISOString(), codeOf(them.team), home, sc(us), sc(them), /OT|SO/.test(String(s.shortDetail || s.detail || '')) ? 1 : 0]);
+    } else if (t < now + TEAM_FORM_AHEAD_MS && t > now - 86400e3 && !/postpon|cancel|suspend/i.test(`${s.name || ''} ${s.description || ''}`)) {
+      games.push([new Date(t).toISOString(), codeOf(them.team), home, null, null, 0]);
+    }
+  }
+  games.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { ab: codeOf(feed.team) || null, name: feed.team.displayName || null, rec: feed.team.recordSummary || null, games };
+}
+async function teamFormLoad(env, sport, now = Date.now()) {
+  const path = TEAM_FORM[sport];
+  if (!path || !env || !env.DB) return null;
+  const key = `team_form:${sport}`;
+  const c = await loadFeedCache(env.DB, key);
+  const had = c.present && c.data && c.data.teams ? c.data : null;
+  if (had && now - (had.at || 0) < TEAM_FORM_EVERY_MS) return had;
+  const get = async (u) => { try { const r = await fetch(u, { headers: { accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const clubs = teamFormClubs(await get(`${ESPN_SITE_V2}/${path}/teams`));
+  // ESPN didn't answer: what was read stands.
+  if (!clubs.length) return had;
+  const teams = {}, todo = clubs.slice(), codes = new Map(clubs.map((cl) => [cl.id, cl.ab]));
+  let read = 0;
+  await Promise.all(Array.from({ length: TEAM_FORM_LANES }, async () => {
+    while (todo.length) {
+      const cl = todo.shift();
+      const f = teamFormOf(await get(`${ESPN_SITE_V2}/${path}/teams/${cl.id}/schedule`), now, codes);
+      if (f) { teams[cl.ab] = f; read++; } else if (had && had.teams[cl.ab]) teams[cl.ab] = had.teams[cl.ab];
+    }
+  }));
+  if (!read) return had;
+  const out = { at: now, teams };
+  await saveFeedCache(env.DB, key, out);
+  return out;
+}
+// GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code. Free.
+async function teamFormRoute(env, url) {
+  const sport = String(url.searchParams.get('sport') || '').toLowerCase();
+  if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl or nfl' };
+  const d = await teamFormLoad(env, sport);
+  return { sport, at: d && d.at ? new Date(d.at).toISOString() : null, teams: (d && d.teams) || {} };
 }
 
 // ESPN's injury list for a whole league, the NFL's and the NHL's (2026-11-29, the owner's "show if

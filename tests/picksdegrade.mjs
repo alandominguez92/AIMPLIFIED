@@ -83,8 +83,10 @@ for (let i = app.indexOf('{', at); i < app.length; i++) { if (app[i] === '{') de
 const state = { sport: 'nba', picks: null };
 let answer = null;
 // The NHL and NBA tabs redraw when Picks arrives (step 7, 2026-11-17): this one is on the NBA tab.
-const refresh = new Function('state', 'LIVE_MODE', 'fetchJson', 'renderPicks', 'renderTopCard', 'socSavedLoad', 'renderNhl', 'renderNba',
-  app.slice(at, end) + '\nreturn refreshPicks;')(state, true, async () => { if (answer instanceof Error) throw answer; return answer; }, () => {}, () => {}, async () => {}, () => {}, () => {});
+// Team form (2026-12-05) is read beside the list and never in its place: tests/teamform.mjs.
+const refresh = new Function('state', 'LIVE_MODE', 'fetchJson', 'renderPicks', 'renderTopCard', 'socSavedLoad', 'renderNhl', 'renderNba', 'TEAM_FORM_SPORTS', 'teamFormFetch',
+  app.slice(at, end) + '\nreturn refreshPicks;')(state, true, async () => { if (answer instanceof Error) throw answer; return answer; }, () => {}, () => {}, async () => {}, () => {}, () => {},
+  ['nba', 'nhl', 'nfl'], async () => false);
 answer = { legs: [{ title: 'Lakers ML' }], record: {} };
 await refresh();
 const good = state.picks;

@@ -74,6 +74,8 @@ const HELPERS = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'priceFmt', 'p
   'mlTabRow', 'renderNba', 'nflMlBar', 'nflRow', 'soccerRow'];
 const ARGS = { state, document: doc, LIVE_MODE: true, fetchJson,
   renderNhl: () => { drawn.nhl++; }, renderSoccer: () => { drawn.soccer++; }, renderNfl: () => { drawn.nfl++; }, renderSlip: noop,
+  // Team form (2026-12-05) is read beside the boards, never in their count: tests/teamform.mjs.
+  teamFormFetch: () => Promise.resolve(false),
   propSavedLoad: noop, socSavedLoad: noop, propsCardHtml: noop, nbaPpCardHtml: noop, nbaHotCardHtml: noop, nbaTodayParts: () => ({ top: '', ml: (t) => t }),
   offerStar: noop, miniBar: noop, avatarHtml: noop, shortClub: (n) => n,
   nbaMlLeg: () => ({}), nhlMlLeg: () => ({}), nflMlLeg: () => ({}), soccerMlLeg: () => ({}), mlTabDetail: noop, nflDetail: noop, soccerDetail: noop };
