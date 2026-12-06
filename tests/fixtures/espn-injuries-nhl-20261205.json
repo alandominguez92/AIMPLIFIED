@@ -1,0 +1,3072 @@
+{
+ "_note": "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries, read 2026-12-05 ~10 PM PT; each entry trimmed to what leagueInjuriesOf reads",
+ "injuries": [
+  {
+   "displayName": "Anaheim Ducks",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-01T18:15Z",
+     "athlete": {
+      "displayName": "A.J. Greer",
+      "lastName": "Greer",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "ANA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3648015"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3648015.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Boston Bruins",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-01T19:48Z",
+     "athlete": {
+      "displayName": "Elias Lindholm",
+      "lastName": "Lindholm",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "BOS"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3041994"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3041994.png"
+      }
+     },
+     "details": {
+      "type": "Wrist",
+      "detail": "Surgery",
+      "returnDate": "2027-04-01",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Buffalo Sabres",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T22:30Z",
+     "athlete": {
+      "displayName": "Mattias Samuelsson",
+      "lastName": "Samuelsson",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "BUF"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4378656"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4378656.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2027-01-04",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-28T04:27Z",
+     "athlete": {
+      "displayName": "Noah Ostlund",
+      "lastName": "Ostlund",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "BUF"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080160"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080160.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2027-01-02",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-27T19:25Z",
+     "athlete": {
+      "displayName": "Tyson Kozak",
+      "lastName": "Kozak",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "BUF"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4895527"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4895527.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Calgary Flames",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T20:12Z",
+     "athlete": {
+      "displayName": "Brennan Othmann",
+      "lastName": "Othmann",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "CGY"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874733"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874733.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-01T16:59Z",
+     "athlete": {
+      "displayName": "Jonathan Huberdeau",
+      "lastName": "Huberdeau",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "CGY"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2562606"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2562606.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "detail": "Surgery",
+      "returnDate": "2026-12-15",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-08T16:17Z",
+     "athlete": {
+      "displayName": "Kevin Bahl",
+      "lastName": "Bahl",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "CGY"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4378686"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4378686.png"
+      }
+     },
+     "details": {
+      "type": "Achilles",
+      "detail": "Surgery",
+      "returnDate": "2027-09-15",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Carolina Hurricanes",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T15:49Z",
+     "athlete": {
+      "displayName": "Andrei Svechnikov",
+      "lastName": "Svechnikov",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "CAR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4352683"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4352683.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T15:46Z",
+     "athlete": {
+      "displayName": "Nikolaj Ehlers",
+      "lastName": "Ehlers",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "CAR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3114741"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3114741.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Chicago Blackhawks",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T04:05Z",
+     "athlete": {
+      "displayName": "Kevin Korchinski",
+      "lastName": "Korchinski",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "CHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080148"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080148.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-27T18:55Z",
+     "athlete": {
+      "displayName": "Patrick Kane",
+      "lastName": "Kane",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "CHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3735"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3735.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-24T02:56Z",
+     "athlete": {
+      "displayName": "Connor Bedard",
+      "lastName": "Bedard",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "CHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5149125"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5149125.png"
+      }
+     },
+     "details": {
+      "type": "Shoulder",
+      "returnDate": "2027-03-23",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-21T19:21Z",
+     "athlete": {
+      "displayName": "Bowen Byram",
+      "lastName": "Byram",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "CHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4565225"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4565225.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Colorado Avalanche",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T23:39Z",
+     "athlete": {
+      "displayName": "Fedor Svechkov",
+      "lastName": "Svechkov",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "COL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874736"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874736.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T22:05Z",
+     "athlete": {
+      "displayName": "Mackenzie Blackwood",
+      "lastName": "Blackwood",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "COL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3904177"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3904177.png"
+      }
+     },
+     "details": {
+      "type": "Ankle",
+      "returnDate": "2026-12-14",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-01T17:38Z",
+     "athlete": {
+      "displayName": "Zachary L'Heureux",
+      "lastName": "L'Heureux",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "COL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874744"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874744.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-27",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-28T18:52Z",
+     "athlete": {
+      "displayName": "Nathan MacKinnon",
+      "lastName": "MacKinnon",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "COL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3041969"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3041969.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2027-02-13",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Dallas Stars",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-02T17:01Z",
+     "athlete": {
+      "displayName": "Radek Faksa",
+      "lastName": "Faksa",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "DAL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2976842"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2976842.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-17",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-14T15:14Z",
+     "athlete": {
+      "displayName": "Kyle Capobianco",
+      "lastName": "Capobianco",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "DAL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3939716"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3939716.png"
+      }
+     },
+     "details": {
+      "type": "Leg",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-14T15:10Z",
+     "athlete": {
+      "displayName": "Lian Bichsel",
+      "lastName": "Bichsel",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "DAL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080162"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080162.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Detroit Red Wings",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T18:01Z",
+     "athlete": {
+      "displayName": "William Wallinder",
+      "lastName": "Wallinder",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "DET"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4697436"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4697436.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T17:56Z",
+     "athlete": {
+      "displayName": "Simon Edvinsson",
+      "lastName": "Edvinsson",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "DET"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874720"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874720.png"
+      }
+     },
+     "details": {
+      "type": "Not Injury Related",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T03:26Z",
+     "athlete": {
+      "displayName": "Mason Appleton",
+      "lastName": "Appleton",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "DET"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3942043"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3942043.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-04T17:29Z",
+     "athlete": {
+      "displayName": "Michael Rasmussen",
+      "lastName": "Rasmussen",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "DET"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4233576"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4233576.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-23T02:02Z",
+     "athlete": {
+      "displayName": "Sam Montembeault",
+      "lastName": "Montembeault",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "DET"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3942714"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3942714.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Edmonton Oilers",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T16:23Z",
+     "athlete": {
+      "displayName": "Zach Hyman",
+      "lastName": "Hyman",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "EDM"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5509"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5509.png"
+      }
+     },
+     "details": {
+      "type": "Impaired Vision",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-28T22:36Z",
+     "athlete": {
+      "displayName": "Filip Hallander",
+      "lastName": "Hallander",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "EDM"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4588331"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4588331.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "detail": "Sprain",
+      "returnDate": "2026-12-17",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-10-01T14:11Z",
+     "athlete": {
+      "displayName": "Alec Regula",
+      "lastName": "Regula",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "EDM"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4331611"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4331611.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-20",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T17:53Z",
+     "athlete": {
+      "displayName": "Frederik Andersen",
+      "lastName": "Andersen",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "EDM"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2517899"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2517899.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "returnDate": "2027-01-30",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T17:52Z",
+     "athlete": {
+      "displayName": "Mattias Janmark",
+      "lastName": "Janmark",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "EDM"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3042085"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3042085.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "detail": "Surgery",
+      "returnDate": "2026-12-27",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Florida Panthers",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-11-28T21:05Z",
+     "athlete": {
+      "displayName": "Garnet Hathaway",
+      "lastName": "Hathaway",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "FLA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3149633"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3149633.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-19",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Los Angeles Kings",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-23T22:00Z",
+     "athlete": {
+      "displayName": "Erik Gustafsson",
+      "lastName": "Gustafsson",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "LA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3891922"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3891922.png"
+      }
+     },
+     "details": {
+      "type": "Hand",
+      "detail": "Fracture",
+      "returnDate": "2026-12-20",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-24T19:49Z",
+     "athlete": {
+      "displayName": "Jakub Dvorak",
+      "lastName": "Dvorak",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "LA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5149241"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5149241.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-30",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Minnesota Wild",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-06T00:32Z",
+     "athlete": {
+      "displayName": "Yakov Trenin",
+      "lastName": "Trenin",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "MIN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3904188"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3904188.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T17:50Z",
+     "athlete": {
+      "displayName": "Olli Maatta",
+      "lastName": "Maatta",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "MIN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2976850"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2976850.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-03T16:14Z",
+     "athlete": {
+      "displayName": "Danila Yurov",
+      "lastName": "Yurov",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "MIN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080172"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080172.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-18",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Montreal Canadiens",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T17:46Z",
+     "athlete": {
+      "displayName": "Zack Bolduc",
+      "lastName": "Bolduc",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "MTL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874734"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874734.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-04T17:38Z",
+     "athlete": {
+      "displayName": "Kaiden Guhle",
+      "lastName": "Guhle",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "MTL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4697399"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4697399.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-24T14:59Z",
+     "athlete": {
+      "displayName": "Mike Matheson",
+      "lastName": "Matheson",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "MTL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2976851"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2976851.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "New Jersey Devils",
+   "injuries": [
+    {
+     "status": "Day-To-Day",
+     "date": "2026-12-05T23:25Z",
+     "athlete": {
+      "displayName": "Brett Pesce",
+      "lastName": "Pesce",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "NJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3025535"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3025535.png"
+      }
+     },
+     "details": {
+      "type": "Neck",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "Day-To-Day"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T19:20Z",
+     "athlete": {
+      "displayName": "Amadeus Lombardi",
+      "lastName": "Lombardi",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "NJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5173500"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5173500.png"
+      }
+     },
+     "details": {
+      "type": "Concussion",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-04T17:07Z",
+     "athlete": {
+      "displayName": "Jesper Bratt",
+      "lastName": "Bratt",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "NJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4268771"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4268771.png"
+      }
+     },
+     "details": {
+      "type": "Face",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-04T17:06Z",
+     "athlete": {
+      "displayName": "Johnathan Kovacevic",
+      "lastName": "Kovacevic",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "NJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4587933"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4587933.png"
+      }
+     },
+     "details": {
+      "type": "Ankle",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-26",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "New York Islanders",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-04T14:51Z",
+     "athlete": {
+      "displayName": "Ryan Pulock",
+      "lastName": "Pulock",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "NYI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3042019"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3042019.png"
+      }
+     },
+     "details": {
+      "type": "Shoulder",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-30T00:38Z",
+     "athlete": {
+      "displayName": "Anthony Duclair",
+      "lastName": "Duclair",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "NYI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3042086"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3042086.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-30",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-27T15:49Z",
+     "athlete": {
+      "displayName": "Kyle Palmieri",
+      "lastName": "Palmieri",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "NYI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5517"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5517.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "returnDate": "2027-09-15",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "New York Rangers",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T23:32Z",
+     "athlete": {
+      "displayName": "Adam Fox",
+      "lastName": "Fox",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4197146"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4197146.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T21:53Z",
+     "athlete": {
+      "displayName": "Pavel Dorofeyev",
+      "lastName": "Dorofeyev",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4587588"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4587588.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-27",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-26T19:38Z",
+     "athlete": {
+      "displayName": "Gabe Perreault",
+      "lastName": "Perreault",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5149204"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5149204.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-31",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-21T16:18Z",
+     "athlete": {
+      "displayName": "Alberts Smits",
+      "lastName": "Smits",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5334662"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5334662.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2027-01-30",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T16:39Z",
+     "athlete": {
+      "displayName": "Aidan Thompson",
+      "lastName": "Thompson",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5136624"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5136624.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-31",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T01:35Z",
+     "athlete": {
+      "displayName": "Adam Sykora",
+      "lastName": "Sykora",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "NYR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080232"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080232.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2027-01-25",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Ottawa Senators",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-06T03:14Z",
+     "athlete": {
+      "displayName": "Warren Foegele",
+      "lastName": "Foegele",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "OTT"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3151036"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3151036.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-02T17:56Z",
+     "athlete": {
+      "displayName": "William Eklund",
+      "lastName": "Eklund",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "OTT"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4874721"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4874721.png"
+      }
+     },
+     "details": {
+      "type": "Ankle",
+      "returnDate": "2026-12-27",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Philadelphia Flyers",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T22:20Z",
+     "athlete": {
+      "displayName": "Dan Vladar",
+      "lastName": "Vladar",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "PHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3942459"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3942459.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-14",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T17:23Z",
+     "athlete": {
+      "displayName": "Noel Acciari",
+      "lastName": "Acciari",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "PHI"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3096237"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3096237.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Pittsburgh Penguins",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-04T16:08Z",
+     "athlete": {
+      "displayName": "Elmer Soderblom",
+      "lastName": "Soderblom",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "PIT"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5075840"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5075840.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-15",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-26T03:11Z",
+     "athlete": {
+      "displayName": "Egor Chinakhov",
+      "lastName": "Chinakhov",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "PIT"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4697404"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4697404.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "San Jose Sharks",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-15T23:51Z",
+     "athlete": {
+      "displayName": "Igor Chernyshov",
+      "lastName": "Chernyshov",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "SJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5216907"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5216907.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-15T23:51Z",
+     "athlete": {
+      "displayName": "Quentin Musty",
+      "lastName": "Musty",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "SJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5149209"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5149209.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2027-01-01",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-28T22:10Z",
+     "athlete": {
+      "displayName": "Kyle Keyser",
+      "lastName": "Keyser",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "SJ"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4329962"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4329962.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-29",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Seattle Kraken",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-02T19:01Z",
+     "athlete": {
+      "displayName": "Berkly Catton",
+      "lastName": "Catton",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "SEA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5216877"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5216877.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "detail": "Surgery",
+      "returnDate": "2027-05-01",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-30T19:10Z",
+     "athlete": {
+      "displayName": "Bobby McMann",
+      "lastName": "McMann",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "SEA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5048894"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5048894.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-28T17:09Z",
+     "athlete": {
+      "displayName": "Philipp Grubauer",
+      "lastName": "Grubauer",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "SEA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5657"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5657.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "St. Louis Blues",
+   "injuries": [
+    {
+     "status": "Day-To-Day",
+     "date": "2026-12-05T15:31Z",
+     "athlete": {
+      "displayName": "Pavel Buchnevich",
+      "lastName": "Buchnevich",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "STL"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3042081"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3042081.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-06",
+      "fantasyStatus": {
+       "abbreviation": "Day-To-Day"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Tampa Bay Lightning",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-06T03:11Z",
+     "athlete": {
+      "displayName": "Emil Lilleberg",
+      "lastName": "Lilleberg",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5146599"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5146599.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T17:08Z",
+     "athlete": {
+      "displayName": "Sam O'Reilly",
+      "lastName": "O'Reilly",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5216901"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5216901.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T17:00Z",
+     "athlete": {
+      "displayName": "Nikita Kucherov",
+      "lastName": "Kucherov",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/2563060"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/2563060.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T16:56Z",
+     "athlete": {
+      "displayName": "Victor Hedman",
+      "lastName": "Hedman",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5157"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5157.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-05T16:55Z",
+     "athlete": {
+      "displayName": "Anthony Cirelli",
+      "lastName": "Cirelli",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3941973"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3941973.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-05T16:12Z",
+     "athlete": {
+      "displayName": "Brandon Hagel",
+      "lastName": "Hagel",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4065019"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4065019.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-02T20:50Z",
+     "athlete": {
+      "displayName": "Erik Cernak",
+      "lastName": "Cernak",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3904178"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3904178.png"
+      }
+     },
+     "details": {
+      "type": "Illness",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-27T19:34Z",
+     "athlete": {
+      "displayName": "Pontus Holmberg",
+      "lastName": "Holmberg",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4588205"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4588205.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-26",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-24T15:34Z",
+     "athlete": {
+      "displayName": "Conor Geekie",
+      "lastName": "Geekie",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "TB"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080155"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080155.png"
+      }
+     },
+     "details": {
+      "type": "Shoulder",
+      "returnDate": "2027-03-30",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Toronto Maple Leafs",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T23:44Z",
+     "athlete": {
+      "displayName": "Gavin McKenna",
+      "lastName": "McKenna",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5342529"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5342529.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-09",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-30T16:35Z",
+     "athlete": {
+      "displayName": "Chris Tanev",
+      "lastName": "Tanev",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5592"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5592.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2027-01-09",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-21T15:10Z",
+     "athlete": {
+      "displayName": "Cole McWard",
+      "lastName": "McWard",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5136696"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5136696.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-13",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-10-23T02:22Z",
+     "athlete": {
+      "displayName": "Marshall Rifai",
+      "lastName": "Rifai",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4419778"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4419778.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-19",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T14:55Z",
+     "athlete": {
+      "displayName": "Cade Webber",
+      "lastName": "Webber",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4781709"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4781709.png"
+      }
+     },
+     "details": {
+      "type": "Elbow",
+      "returnDate": "2026-12-26",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T14:24Z",
+     "athlete": {
+      "displayName": "Elvis Merzlikins",
+      "lastName": "Merzlikins",
+      "position": {
+       "abbreviation": "G"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3151038"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3151038.png"
+      }
+     },
+     "details": {
+      "type": "Shoulder",
+      "detail": "Surgery",
+      "returnDate": "2027-04-03",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T04:30Z",
+     "athlete": {
+      "displayName": "William Villeneuve",
+      "lastName": "Villeneuve",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "TOR"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4697767"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4697767.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "detail": "Surgery",
+      "returnDate": "2026-12-30",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Utah Mammoth",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T20:31Z",
+     "athlete": {
+      "displayName": "Kailer Yamamoto",
+      "lastName": "Yamamoto",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4233648"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4233648.png"
+      }
+     },
+     "details": {
+      "type": "Illness",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-02T17:35Z",
+     "athlete": {
+      "displayName": "Nate Schmidt",
+      "lastName": "Schmidt",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3024798"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3024798.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-30T23:23Z",
+     "athlete": {
+      "displayName": "Mikhail Sergachev",
+      "lastName": "Sergachev",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4024868"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4024868.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-14",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-25T22:58Z",
+     "athlete": {
+      "displayName": "Michael Carcone",
+      "lastName": "Carcone",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4031645"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4031645.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "detail": "Surgery",
+      "returnDate": "2027-03-21",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-23T18:57Z",
+     "athlete": {
+      "displayName": "John Marino",
+      "lastName": "Marino",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3941974"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3941974.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-17T22:14Z",
+     "athlete": {
+      "displayName": "Nick Schmaltz",
+      "lastName": "Schmaltz",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3114770"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3114770.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-28T21:02Z",
+     "athlete": {
+      "displayName": "Maveric Lamoureux",
+      "lastName": "Lamoureux",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "UTA"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5080177"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5080177.png"
+      }
+     },
+     "details": {
+      "type": "Shoulder",
+      "returnDate": "2027-02-12",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Vancouver Canucks",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-06T02:36Z",
+     "athlete": {
+      "displayName": "Jake DeBrusk",
+      "lastName": "DeBrusk",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3900240"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3900240.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-03T18:39Z",
+     "athlete": {
+      "displayName": "Zeev Buium",
+      "lastName": "Buium",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5206642"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5206642.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-12",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-03T18:32Z",
+     "athlete": {
+      "displayName": "Filip Chytil",
+      "lastName": "Chytil",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4233643"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4233643.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-26",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-03T18:29Z",
+     "athlete": {
+      "displayName": "Elias Pettersson",
+      "lastName": "Pettersson",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4233566"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4233566.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-13T22:59Z",
+     "athlete": {
+      "displayName": "Guillaume Brisebois",
+      "lastName": "Brisebois",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3942866"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3942866.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-09-29T17:03Z",
+     "athlete": {
+      "displayName": "Mackenzie MacEachern",
+      "lastName": "MacEachern",
+      "position": {
+       "abbreviation": "LW"
+      },
+      "team": {
+       "abbreviation": "VAN"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3069342"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3069342.png"
+      }
+     },
+     "details": {
+      "type": "Undisclosed",
+      "returnDate": "2026-12-30",
+      "fantasyStatus": {
+       "abbreviation": "IR-NR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Vegas Golden Knights",
+   "injuries": [
+    {
+     "status": "Out",
+     "date": "2026-12-05T23:32Z",
+     "athlete": {
+      "displayName": "Nic Dowd",
+      "lastName": "Dowd",
+      "position": {
+       "abbreviation": "C"
+      },
+      "team": {
+       "abbreviation": "VGK"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/3025616"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/3025616.png"
+      }
+     },
+     "details": {
+      "type": "Lower Body",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    },
+    {
+     "status": "Out",
+     "date": "2026-12-04T21:08Z",
+     "athlete": {
+      "displayName": "Mark Stone",
+      "lastName": "Stone",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "VGK"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/5545"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/5545.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-08",
+      "fantasyStatus": {
+       "abbreviation": "OUT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Washington Capitals",
+   "injuries": [
+    {
+     "status": "Injured Reserve",
+     "date": "2026-12-01T16:33Z",
+     "athlete": {
+      "displayName": "Rasmus Sandin",
+      "lastName": "Sandin",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "WSH"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4352803"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4352803.png"
+      }
+     },
+     "details": {
+      "type": "Knee",
+      "detail": "Surgery",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR-LT"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-30T15:11Z",
+     "athlete": {
+      "displayName": "Jakob Chychrun",
+      "lastName": "Chychrun",
+      "position": {
+       "abbreviation": "D"
+      },
+      "team": {
+       "abbreviation": "WSH"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4024950"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4024950.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "returnDate": "2026-12-07",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    },
+    {
+     "status": "Injured Reserve",
+     "date": "2026-11-27T15:11Z",
+     "athlete": {
+      "displayName": "Jordan Kyrou",
+      "lastName": "Kyrou",
+      "position": {
+       "abbreviation": "RW"
+      },
+      "team": {
+       "abbreviation": "WSH"
+      },
+      "links": [
+       {
+        "href": "https://www.espn.com/nhl/player/_/id/4062251"
+       }
+      ],
+      "headshot": {
+       "href": "https://a.espncdn.com/i/headshots/nhl/players/full/4062251.png"
+      }
+     },
+     "details": {
+      "type": "Upper Body",
+      "detail": "Not Specified",
+      "returnDate": "2026-12-10",
+      "fantasyStatus": {
+       "abbreviation": "IR"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "displayName": "Winnipeg Jets",
+   "injuries": []
+  }
+ ]
+}

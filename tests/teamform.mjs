@@ -30,6 +30,12 @@ const SCHED = { nba: { BOS: read('espn-sched-nba-bos-20261205.json'), DET: read(
   nhl: { FLA: read('espn-sched-nhl-fla-20261205.json'), MTL: read('espn-sched-nhl-mtl-20261205.json') },
   nfl: { GB: read('espn-sched-nfl-gb-20261205.json'), LAR: read('espn-sched-nfl-lar-20261205.json') } };
 const NBA_LEGS = read('nba-pp-bosdet-20261205.json').legs, NHL_LEGS = read('nhl-pp-flamtl-20261205.json').legs;
+// Injuries on every game (2026-12-05, later that night): ESPN's NHL and NFL league lists as
+// leagueInjuryTick reads them, and the Celtics at Hawks game feed (Dec 7) as nbaInjuryTick does,
+// read at ~10 PM Pacific and trimmed to the fields their parsers read. The Celtics at Pistons
+// feed, read after that game, had no injuries left in it: ESPN drops a finished game's report.
+const INJ = { nhl: read('espn-injuries-nhl-20261205.json'), nfl: read('espn-injuries-nfl-20261205.json') };
+const NBA_GAME = read('espn-nba-game-injuries-bosatl-20261205.json');
 const RealDate = Date;
 let NOW = RealDate.parse('2026-12-06T05:45:00Z');
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
@@ -49,7 +55,8 @@ const wlift = (name) => { const fn = worker.indexOf(`\nfunction ${name}(`) >= 0 
   for (let i = at + 1; i < worker.length; i++) { const c = worker[i]; if ('{(['.includes(c)) d++; else if ('})]'.includes(c)) d--; else if (c === ';' && d === 0) return worker.slice(at + 1, i + 1); } };
 let W;
 try {
-  W = new Function(['TEAM_FORM', 'TEAM_FORM_AHEAD_MS', 'teamFormClubs', 'teamFormOf'].map(wlift).join('\n') + '\nreturn { teamFormClubs, teamFormOf };')();
+  W = new Function(['TEAM_FORM', 'TEAM_FORM_AHEAD_MS', 'teamFormClubs', 'teamFormOf', 'espnAthleteId', 'leagueInjuriesOf', 'nbaInjuriesOf'].map(wlift).join('\n')
+    + '\nreturn { teamFormClubs, teamFormOf, leagueInjuriesOf, nbaInjuriesOf };')();
 } catch (e) { console.log(`  FAIL  team form lifts out of worker.js (${e.message})`); process.exit(1); }
 
 console.log('-- ESPN\'s lists and schedules --');
@@ -103,7 +110,8 @@ console.log('\n-- /api/team-form --');
 const r1 = await get('/api/team-form?sport=nba');
 ok(same(Object.keys(r1.body.teams).sort(), ['BOS', 'DET']) && same(r1.body.teams.BOS, form.nba.BOS) && r1.body.at === new RealDate(NOW).toISOString(),
   'the two clubs ESPN answered for, as teamFormOf keeps them; the 28 it refused are left out');
-ok(asked.length === 31 && asked.every((a) => !a.ua) && /max-age=1800/.test(r1.cc), `one list and 30 schedules asked, no user agent (site.api refuses the Worker with one); kept 30 minutes at the edge`);
+ok(asked.length === 31 && asked.every((a) => !a.ua) && /max-age=900/.test(r1.cc), `one list and 30 schedules asked, no user agent (site.api refuses the Worker with one); kept 15 minutes at the edge (its injuries move faster than its records)`);
+ok(r1.body.inj === null, 'no injury list read yet: none given');
 NOW += 40 * 60e3;
 await get('/api/team-form?sport=nba');
 ok(asked.length === 31, 'forty minutes on, nothing asked again: the read is an hour old at most');
@@ -120,6 +128,36 @@ for (const s of ['nba', 'nhl', 'nfl']) viaEdge[s] = (await get(`/api/team-form?s
 ok(viaEdge.nba.sport === 'nba' && viaEdge.nhl.sport === 'nhl' && viaEdge.nfl.sport === 'nfl' && viaEdge.nhl.teams.FLA && viaEdge.nfl.teams.GB && !viaEdge.nhl.teams.BOS,
   `through the edge cache each sport is its own: ${['nba', 'nhl', 'nfl'].map((s) => viaEdge[s].sport).join(', ')}`);
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+
+console.log('\n-- each club\'s injuries --');
+// The rows the ticks keep, as they keep them: { at, teams } a league, and the NBA's day of games,
+// each with its report. Nothing is fetched for them by the route.
+const keep = (key, data) => sq.prepare('INSERT OR REPLACE INTO feed_cache (key, data, updated_at, claimed_until) VALUES (?,?,?,0)').run(key, JSON.stringify(data), NOW);
+NOW = RealDate.parse('2026-12-07T18:00:00Z');                    // 10 AM Pacific, Dec 7: the Celtics at the Hawks tonight
+const listAt = NOW - 10 * 60e3;
+for (const s of ['nhl', 'nfl']) keep(`${s}_inj`, { at: listAt, teams: W.leagueInjuriesOf(INJ[s]) });
+const comp = NBA_GAME.gamepackageJSON.header.competitions[0], side = (h) => comp.competitors.find((c) => c.homeAway === h).team;
+keep('nba_inj:2026-12-07', { sbAt: listAt, games: [{ id: NBA_GAME.gamepackageJSON.header.id, home: side('home').displayName, away: side('away').displayName,
+  homeAb: side('home').abbreviation, awayAb: side('away').abbreviation, commence: comp.date, at: listAt, inj: W.nbaInjuriesOf(NBA_GAME) }] });
+const before = asked.length;
+const ij = {};
+for (const s of ['nba', 'nhl', 'nfl']) ij[s] = (await get(`/api/team-form?sport=${s}`)).body.inj;
+ok(asked.every((a, i) => i < before || /\/teams(\/\d+\/schedule)?$/.test(a.url)), 'the injuries come from the kept reads: nothing else is asked');
+// The fixture's own count of a club's listed players, ESPN's "Active" left out (as leagueInjuriesOf does).
+const listed = (s, name) => (INJ[s].injuries.find((t) => t.displayName === name) || { injuries: [] }).injuries.filter((i) => i.status && !/^active$/i.test(i.status)).length;
+const named = (r, name) => r.teams.find((t) => t.team === name);
+const flaI = named(ij.nhl, 'Florida Panthers'), gbI = named(ij.nfl, 'Green Bay Packers');
+ok(ij.nhl.league === true && ij.nhl.teams.length === INJ.nhl.injuries.length && ij.nhl.at === new RealDate(listAt).toISOString()
+  && flaI && flaI.out.length + flaI.gtd.length === listed('nhl', 'Florida Panthers') && flaI.out.every((p) => /^(out|injured reserve|suspension)$/i.test(p.s)),
+  `NHL: the whole league's list, ${ij.nhl.teams.length} clubs named; the Panthers ${flaI && flaI.out.length} out, ${flaI && flaI.gtd.length} who may play`);
+ok(ij.nfl.league === true && gbI && gbI.out.length + gbI.gtd.length === listed('nfl', 'Green Bay Packers') && gbI.gtd.every((p) => !/^(injured reserve|suspension)$/i.test(p.s)),
+  `NFL: the Packers ${gbI && gbI.out.length} out, ${gbI && gbI.gtd.length} questionable or doubtful`);
+const hawks = named(ij.nba, 'Atlanta Hawks'), celts = named(ij.nba, 'Boston Celtics');
+ok(ij.nba.league === false && ij.nba.teams.length === 2 && hawks && hawks.out.length + hawks.gtd.length === NBA_GAME.gamepackageJSON.injuries.find((t) => t.team.displayName === 'Atlanta Hawks').injuries.length
+  && celts && same([celts.out, celts.gtd], [[], []]),
+  `NBA: tonight's report for both sides, the Hawks' ${hawks && hawks.out.length + hawks.gtd.length} and the Celtics' none; the clubs with no report read aren't listed`);
+NOW = RealDate.parse('2026-12-09T18:00:00Z');
+ok((await get('/api/team-form?sport=nba')).body.inj === null, 'two days on, that report is no longer today\'s or tomorrow\'s: none');
 NOW = RealDate.parse('2026-12-06T05:45:00Z');
 
 // ---- the page -----------------------------------------------------------------------------------
@@ -144,8 +182,8 @@ const state = { entrySize: 2 };
 let P;
 try {
   P = new Function('state', ['esc', 'ptDayOf', 'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'PP_BREAK_EVEN', 'TEAM_FORM_SPORTS', 'tfKey',
-    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
-    + '\nreturn { teamFormClub, teamFormLine, teamRestText, teamFormHtml, mlGameInj, legVenue, trendWindows, trendHtml };')(state);
+    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
+    + '\nreturn { teamFormClub, teamFormLine, teamRestText, teamFormHtml, teamFormInjOf, mlGameInj, legVenue, trendWindows, trendHtml };')(state);
 } catch (e) { console.log(`  FAIL  team form lifts out of app.js (${e.message})`); process.exit(1); }
 // The page's read: the clubs whose schedules are recorded, and every other club by name with no games.
 const tf = (s) => { const teams = {}; for (const c of TEAMS[s].sports[0].leagues[0].teams) teams[c.team.abbreviation] = { ab: c.team.abbreviation, name: c.team.displayName, rec: null, games: [] };
@@ -206,6 +244,25 @@ ok(met0 === 'This season: Pistons 1-0. Oct 20: Pistons won 121-113 at home.'
   && met1 === 'This season: Even 1-1. Oct 20: Pistons won 121-113 at home; Dec 5: Celtics won 117-103 on the road.',
   'the meetings: the winner, the winner\'s score first, at home or on the road');
 ok(P.teamFormHtml('nba', 'Boston Celtics', 'Detroit Pistons', GAME, () => null).indexOf('Injuries') < 0, 'no injuries known: no row');
+// Every game's injuries (2026-12-05): a price row Picks has no moneyline from reads each club's
+// list from the route, as the route gave it above.
+state.teamForm.nba.inj = ij.nba; state.teamForm.nhl.inj = ij.nhl; state.teamForm.nfl.inj = ij.nfl;
+const cellsOf = (h, k) => { const m = h.match(new RegExp(`<th scope="row">${k}</th><td>([\\s\\S]*?)</td><td>([\\s\\S]*?)</td>`)); return m ? [m[1].replace(/<[^>]+>/g, ''), m[2].replace(/<[^>]+>/g, '')] : null; };
+const injText = (x) => { const l = [...x.out.map((p) => p.n), ...x.gtd.map((p) => `${p.n} (?)`)]; return l.length ? l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '') : 'None listed'; };
+const atl = P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), () => null);
+ok(same(cellsOf(atl, 'Injuries'), ['None listed', injText(hawks)]), `the NBA, with no Picks moneyline: each side's report, ${JSON.stringify(cellsOf(atl, 'Injuries'))}`);
+ok(same(cellsOf(P.teamFormHtml('nba', 'Boston Celtics', 'Detroit Pistons', GAME, () => null), 'Injuries'), ['None listed', '—']),
+  'a club whose report isn\'t read (the Pistons, no game in those two days) is unknown, not "none"');
+ok(same(cellsOf(P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), () => [{ team: 'Hawks', out: [{ n: 'Picks' }], gtd: [] }]), 'Injuries'), ['—', 'Picks']),
+  "Picks' moneyline leg's list comes first where there is one");
+const mtlI = named(ij.nhl, 'Montreal Canadiens') || named(ij.nhl, 'Montréal Canadiens');
+const fm = P.teamFormHtml('nhl', 'Florida Panthers', 'Montréal Canadiens', RealDate.parse('2026-12-05T18:10:00Z'), () => null);
+ok(same(cellsOf(fm, 'Injuries'), [injText(flaI), mtlI ? injText(mtlI) : 'None listed']), `the NHL's from its league list: ${JSON.stringify(cellsOf(fm, 'Injuries'))}`);
+const unnamed = ij.nhl.teams.length < 32 && TEAMS.nhl.sports[0].leagues[0].teams.map((t) => t.team.displayName).find((n) => !named(ij.nhl, n));
+ok(unnamed && same(P.teamFormInjOf('nhl', { name: unnamed }, { name: 'Florida Panthers' })[0], { team: unnamed, out: [], gtd: [] }),
+  `a club the league list doesn't name has nobody listed (${unnamed})`);
+ok(P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), null).indexOf('Injuries') < 0, 'an open moneyline card still leaves them to its tags');
+state.teamForm.nba.inj = state.teamForm.nhl.inj = state.teamForm.nfl.inj = undefined;
 let asked2 = 0;
 ok(P.teamFormHtml('soccer', 'A', 'B', GAME, () => { asked2++; return []; }) === '' && P.teamFormHtml('nba', 'Nobodies', 'Pistons', GAME, () => { asked2++; return []; }) === '' && asked2 === 0,
   'a sport or a club it has no read of: nothing, and its injuries never looked up');

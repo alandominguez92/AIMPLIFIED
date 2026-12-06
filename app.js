@@ -7856,8 +7856,9 @@
   // scoring and defence added nothing to the books'. Counted from the games before the one shown,
   // so a card says the same before the game as after it.
   const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl'];
-  const TEAM_FORM_TTL = 30 * 60e3;
-  // A league's clubs, read at most every half hour (the route's own cache is as long). True when
+  const TEAM_FORM_TTL = 15 * 60e3;
+  // A league's clubs, read at most every quarter hour (the route's own cache is as long: its injuries
+  // move faster than its records). True when
   // a new read came in, for the caller to redraw.
   async function teamFormFetch(sport) {
     if (!TEAM_FORM_SPORTS.includes(sport)) return false;
@@ -7925,7 +7926,9 @@
     if (!A || !H || !Number.isFinite(t)) return '';
     const a = teamFormLine(A, sport, t, H.code), h = teamFormLine(H, sport, t, A.code);
     if (!a.n && !h.n) return '';
-    const inj = typeof injOf === 'function' ? injOf() : null;
+    // A price row's injuries: Picks' moneyline leg's where it has one, else each club's from the read.
+    // An open moneyline card passes none: its tags above already say them.
+    const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H)) : null;
     const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
     const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
     const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${esc(g.o)}</span></span>`).join('') : '—');
@@ -7964,6 +7967,17 @@
     if (!pk || pk.error || gamePk == null) return null;
     const x = [...(pk.legs || []), ...(pk.mlPool || [])].find((l) => l.kind === `${sport}_ml` && l.spec && String(l.spec.gamePk) === String(gamePk) && l.inj && Array.isArray(l.inj.teams));
     return x ? x.inj.teams : null;
+  }
+  // Each side's injuries from the team-form read (2026-12-05, the owner's "injuries on every game"),
+  // for a price row Picks has no moneyline from. The NFL's and the NHL's come from the league's whole
+  // list, so a club it doesn't name has nobody listed; the NBA's from each game's report, so a club
+  // without one is unknown. Null when neither side is known: the row says nothing then.
+  function teamFormInjOf(sport, A, H) {
+    const r = state.teamForm && state.teamForm[sport] && state.teamForm[sport].inj;
+    if (!r || !Array.isArray(r.teams)) return null;
+    const of = (c) => r.teams.find((x) => tfKey(x.team) === tfKey(c.name)) || (r.league ? { team: c.name, out: [], gtd: [] } : null);
+    const l = [of(A), of(H)].filter(Boolean);
+    return l.length ? l : null;
   }
   // Where a player leg's games were played (2026-12-05): his club's schedule says which were at
   // home, matched by the club he played and the day. His log's day is the game's local one, ESPN's

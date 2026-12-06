@@ -724,7 +724,7 @@ async function handleApi(p, env, ctx, url) {
   if (p === '/api/nhl-pp') return cors(json(await nhlPpBoard(env, url), 120));
   if (p === '/api/hot-players') return cors(json(await hotPlayersRoute(env, url), 120));
   if (p === '/api/feed-health') return cors(json(await feedHealthRead(env), 300));
-  if (p === '/api/team-form') return cors(json(await teamFormRoute(env, url), 1800));
+  if (p === '/api/team-form') return cors(json(await teamFormRoute(env, url), 900));
   if (p === '/api/tabs') return cors(json(await tabsStatus(env), 60));
   if (p === '/api/d1-reads') return cors(json(await d1ReadsDay(env, url), 120));
   if (p === '/api/pp-lines') return cors(json(await ppLinesDay(env, url), 120));
@@ -10217,12 +10217,52 @@ async function teamFormLoad(env, sport, now = Date.now()) {
   await saveFeedCache(env.DB, key, out);
   return out;
 }
-// GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code. Free.
+// Each club's injuries for the team form block (2026-12-05, the owner's "injuries on every game"):
+// until now an opened price row listed them only where Picks had that game's moneyline. From the
+// reads already kept, nothing fetched here: the NFL's and the NHL's league lists (leagueInjuryTick),
+// where a club the list doesn't name has nobody on it (league: true), and the NBA's game reports for
+// today and tomorrow, Pacific (nbaInjuryTick), where a club without a report read is unknown. Each
+// side as a Picks moneyline lists it (nbaLegInjury, leagueLegInjury), by ESPN's full name: ESPN's
+// codes differ by feed (Utah is UTA in the NHL list, UTAH in the clubs list). Null before a read.
+async function teamFormInj(db, sport, now = Date.now()) {
+  const iso = (t) => new Date(t).toISOString();
+  if (LEAGUE_INJ[sport]) {
+    const rep = await leagueInjuryLoad(db, sport).catch(() => null);
+    if (!rep) return null;
+    const who = (i) => ({ n: i.ln || lastWord(i.name), what: i.what, pos: i.pos, s: i.s });
+    return { at: iso(rep.at), league: true, teams: (rep.teams || []).map((t) => {
+      const all = Object.values(t.inj || {}).sort((a, b) => String(b.upd || '').localeCompare(String(a.upd || '')))
+        .sort((a, b) => leagueInjRank(sport, a) - leagueInjRank(sport, b));
+      return { team: t.team, out: all.filter(leagueInjOut).map(who), gtd: all.filter((i) => !leagueInjOut(i)).map(who) };
+    }) };
+  }
+  if (sport !== 'nba') return null;
+  const days = [ptDateOf(now), ptDateOf(now + 86400e3)];
+  const byDay = await nbaInjuryDays(db, days).catch(() => new Map());
+  const games = days.flatMap((d) => (byDay.get(d) || []).filter((g) => g.at).map((g) => ({ d, g })))
+    .sort((a, b) => Date.parse(a.g.commence) - Date.parse(b.g.commence));
+  if (!games.length) return null;
+  const roles = await nbaRolesLoad(db).catch(() => null);
+  const teams = [], seen = new Set();
+  let at = 0;
+  for (const { d, g } of games) {
+    // The game as a moneyline leg on it would be, so each side reads as Picks shows it.
+    const r = nbaLegInjury({ teams: { home: g.home, away: g.away }, spec: { sport: 'nba', market: 'ml', side: 'away', date: d } }, byDay, roles);
+    if (!r) continue;
+    at = Math.max(at, g.at);
+    // A club's soonest game: tonight's report, not tomorrow's, on a back-to-back.
+    [g.away, g.home].forEach((nm, i) => { if (nm && !seen.has(nm)) { seen.add(nm); teams.push({ team: nm, out: r.teams[i].out, gtd: r.teams[i].gtd }); } });
+  }
+  return teams.length ? { at: iso(at), league: false, teams } : null;
+}
+// GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code, and
+// each club's injuries (teamFormInj). Free. Its query is in KEYED_BY_QUERY.
 async function teamFormRoute(env, url) {
   const sport = String(url.searchParams.get('sport') || '').toLowerCase();
   if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl or nfl' };
   const d = await teamFormLoad(env, sport);
-  return { sport, at: d && d.at ? new Date(d.at).toISOString() : null, teams: (d && d.teams) || {} };
+  const inj = env && env.DB ? await teamFormInj(env.DB, sport).catch(() => null) : null;
+  return { sport, at: d && d.at ? new Date(d.at).toISOString() : null, teams: (d && d.teams) || {}, inj };
 }
 
 // ESPN's injury list for a whole league, the NFL's and the NHL's (2026-11-29, the owner's "show if

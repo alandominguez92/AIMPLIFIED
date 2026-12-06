@@ -1,0 +1,129 @@
+{
+ "_note": "https://cdn.espn.com/core/nba/game?xhr=1&gameId=401937079, read 2026-12-05 ~10 PM PT (Celtics at Hawks, Dec 7 PT); the header's teams and the injuries, as nbaInjuriesOf reads them",
+ "gamepackageJSON": {
+  "header": {
+   "id": "401937079",
+   "competitions": [
+    {
+     "date": "2026-12-08T05:00Z",
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "displayName": "Atlanta Hawks",
+        "abbreviation": "ATL"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "displayName": "Boston Celtics",
+        "abbreviation": "BOS"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "injuries": [
+   {
+    "team": {
+     "displayName": "Atlanta Hawks",
+     "abbreviation": "ATL"
+    },
+    "injuries": [
+     {
+      "status": "Day-To-Day",
+      "date": "2026-12-05T07:00Z",
+      "athlete": {
+       "id": "4397020",
+       "displayName": "Luguentz Dort",
+       "lastName": "Dort"
+      },
+      "details": {
+       "type": "Shoulder",
+       "detail": "Bruise",
+       "returnDate": "2026-12-08",
+       "fantasyStatus": {
+        "abbreviation": "GTD"
+       }
+      }
+     },
+     {
+      "status": "Out",
+      "date": "2026-11-17T21:16Z",
+      "athlete": {
+       "id": "4873201",
+       "displayName": "Asa Newell",
+       "lastName": "Newell"
+      },
+      "details": {
+       "type": "Toe",
+       "returnDate": "2027-03-17",
+       "fantasyStatus": {
+        "abbreviation": "OUT"
+       }
+      }
+     },
+     {
+      "status": "Out",
+      "date": "2026-11-17T21:08Z",
+      "athlete": {
+       "id": "2490149",
+       "displayName": "CJ McCollum",
+       "lastName": "McCollum"
+      },
+      "details": {
+       "type": "Calf",
+       "detail": "Strain",
+       "returnDate": "2026-12-19",
+       "fantasyStatus": {
+        "abbreviation": "OUT"
+       }
+      }
+     },
+     {
+      "status": "Out",
+      "date": "2026-11-13T00:06Z",
+      "athlete": {
+       "id": "4712863",
+       "displayName": "Mouhamed Gueye",
+       "lastName": "Gueye"
+      },
+      "details": {
+       "type": "Foot",
+       "detail": "Fracture",
+       "returnDate": "2026-12-19",
+       "fantasyStatus": {
+        "abbreviation": "OUT"
+       }
+      }
+     },
+     {
+      "status": "Out",
+      "date": "2026-09-21T19:50Z",
+      "athlete": {
+       "id": "5105571",
+       "displayName": "Henri Veesaar",
+       "lastName": "Veesaar"
+      },
+      "details": {
+       "type": "Knee",
+       "returnDate": "2027-07-01",
+       "fantasyStatus": {
+        "abbreviation": "OFS"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "team": {
+     "displayName": "Boston Celtics",
+     "abbreviation": "BOS"
+    },
+    "injuries": []
+   }
+  ]
+ }
+}
