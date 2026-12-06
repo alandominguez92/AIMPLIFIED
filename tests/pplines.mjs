@@ -131,7 +131,7 @@ ok(d.moves.length === 1, 'not a move of PrizePicks\' own');
 ok(calls.filter((c) => !c.check).length === 4, 'no odds call of its own: the four reads the game had anyway (first, two re-reads, pre-tip)');
 ok((await hit('/api/pp-lines')).error && (await hit('/api/pp-lines?day=2026-1-1')).error, 'a day has to be named');
 ok((await hit(`/api/pp-lines?day=2020-01-01`)).n === 0, 'a day with nothing is empty');
-ok(/\|\| p === '\/api\/pp-lines';/.test(src), "and each day is cached by its own address, not all as one");
+ok(/const KEYED_BY_QUERY = [^;]*p === '\/api\/pp-lines'/.test(src), "and each day is cached by its own address, not all as one");
 // A failure here must not lose the read it follows.
 ok(/await logPpLines\(env\.DB, 'nba', read, [^\n]*\)\.catch\(\(\) => \{\}\);/.test(src), 'a failure in the log does not stop the read');
 

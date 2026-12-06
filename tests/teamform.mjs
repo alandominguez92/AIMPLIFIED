@@ -111,6 +111,15 @@ NOW += 25 * 60e3;
 const r3 = await get('/api/team-form?sport=nba');
 ok(asked.length === 62 && Object.keys(r3.body.teams).length === 2, 'past the hour, read again');
 ok((await get('/api/team-form?sport=mlb')).body.error && (await get('/api/team-form?sport=nhl')).body.teams.FLA, 'the NBA, NHL and NFL only');
+// The edge cache as Cloudflare keeps it, by the key the Worker builds. On Dec 5 the route wasn't
+// keyed by its query: live, ?sport=nhl and ?sport=nfl answered with the NBA's read, HIT.
+const edge = new Map();
+globalThis.caches = { default: { match: async (k) => (edge.has(k.url) ? edge.get(k.url).clone() : undefined), put: async (k, r) => { edge.set(k.url, r); } } };
+const viaEdge = {};
+for (const s of ['nba', 'nhl', 'nfl']) viaEdge[s] = (await get(`/api/team-form?sport=${s}`)).body;
+ok(viaEdge.nba.sport === 'nba' && viaEdge.nhl.sport === 'nhl' && viaEdge.nfl.sport === 'nfl' && viaEdge.nhl.teams.FLA && viaEdge.nfl.teams.GB && !viaEdge.nhl.teams.BOS,
+  `through the edge cache each sport is its own: ${['nba', 'nhl', 'nfl'].map((s) => viaEdge[s].sport).join(', ')}`);
+globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 NOW = RealDate.parse('2026-12-06T05:45:00Z');
 
 // ---- the page -----------------------------------------------------------------------------------
@@ -245,6 +254,13 @@ ok(/const formBlock = tfAway && tfHome \? teamFormHtml\(/.test(lift('legCardHtml
 ok(/venue: legVenue\(x\)/.test(lift('legTrendHtml')), "a player leg's row asks for his venue");
 ok(/for \(const s of TEAM_FORM_SPORTS\) \{\n\s+teamFormFetch\(s\)/.test(lift('refreshPicks')) && /teamFormFetch\('nba'\)/.test(lift('refreshNba')) && /teamFormFetch\('nhl'\)/.test(lift('refreshNhl')) && /teamFormFetch\('nfl'\)/.test(lift('refreshNfl')),
   'read with Picks and with each tab, apart from the lists');
+// The page keeps an answer only for the sport it asked: a phone that cached Dec 5's NBA body for
+// ?sport=nhl shows no form for half an hour, not the Celtics' as the Bruins'.
+const fetchOf = (st, body) => new Function('state', 'TEAM_FORM_SPORTS', 'TEAM_FORM_TTL', 'fetchJson', 'async ' + lift('teamFormFetch') + '\nreturn teamFormFetch;')(st, ['nba', 'nhl', 'nfl'], 30 * 60e3, async () => body);
+const wrongSt = {}, rightSt = {};
+const kept = await fetchOf(wrongSt, { sport: 'nba', at: 'x', teams: { BOS: {} } })('nhl');
+const keptRight = await fetchOf(rightSt, { sport: 'nhl', at: 'x', teams: { FLA: {} } })('nhl');
+ok(kept === false && !(wrongSt.teamForm && wrongSt.teamForm.nhl) && keptRight === true && rightSt.teamForm.nhl.teams.FLA, "an answer for another sport isn't kept; the right one is");
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

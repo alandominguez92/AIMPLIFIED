@@ -7865,7 +7865,9 @@
     if (at && Date.now() - at < TEAM_FORM_TTL) return false;
     state.teamFormAt = { ...(state.teamFormAt || {}), [sport]: Date.now() };
     const d = await fetchJson(`/api/team-form?sport=${sport}`).catch(() => null);
-    if (!d || !d.teams || !Object.keys(d.teams).length) return false;
+    // Only the sport asked for: on Dec 5 the edge cache answered every ?sport= with the NBA's
+    // (the route wasn't keyed by its query), and NHL codes like BOS and DAL found NBA clubs.
+    if (!d || d.sport !== sport || !d.teams || !Object.keys(d.teams).length) return false;
     state.teamForm = { ...(state.teamForm || {}), [sport]: d };
     return true;
   }
