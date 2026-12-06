@@ -4166,6 +4166,8 @@ async function ensureGamePickSchema(db) {
   await addColumns(db, 'gmpicks', [['link', 'TEXT']]);
   // Every book's price of the side and its hold (bookPricesOf), as last read.
   await addColumns(db, 'gmpicks', [['book_prices', 'TEXT']]);
+  // A passing-TD under's DraftKings line both ways, as last read (2026-12-05): [line, over, under].
+  await addColumns(db, 'gmpicks', [['dk_ou', 'TEXT']]);
 }
 
 // entries: { game_id, league, commence, side, pick, home, away, win_prob,
@@ -4184,19 +4186,19 @@ async function logGamePicks(db, sport, date, entries) {
     const at = new Date().toISOString();
     stmts.push(db.prepare(
       `INSERT OR IGNORE INTO gmpicks (sport,date,game_id,market,league,week,commence,side,point,pick,home,away,win_prob,implied,edge,entry_price,close_price,book,fair_src,sharp_n,model_ver,
-         entry_win_prob,entry_edge,entry_at,close_at,book_fairs,link,book_prices)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+         entry_win_prob,entry_edge,entry_at,close_at,book_fairs,link,book_prices,dk_ou)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     ).bind(sport, date, String(e.game_id), market, e.league || null, e.week == null ? null : e.week,
       e.commence || null, e.side || null,
       e.point == null ? null : e.point, e.pick || null,
       e.home || null, e.away || null, e.win_prob, e.implied == null ? null : e.implied, e.edge == null ? null : e.edge,
       e.price, e.price, e.book || null, e.fair_src || null, e.sharp_n == null ? null : e.sharp_n, GM_MODEL_VER,
-      e.win_prob, e.edge == null ? null : e.edge, at, at, e.book_fairs || null, e.link || null, e.book_prices || null));
+      e.win_prob, e.edge == null ? null : e.edge, at, at, e.book_fairs || null, e.link || null, e.book_prices || null, e.dk_ou || null));
     // Close refreshes only while the same side is still the board's lead, so a
     // flip later in the week cannot overwrite the entry side's closing number.
     stmts.push(db.prepare(
-      'UPDATE gmpicks SET close_price=?, edge=?, win_prob=?, implied=?, close_at=?, book_fairs=COALESCE(?, book_fairs), link=?, book_prices=COALESCE(?, book_prices) WHERE sport=? AND date=? AND game_id=? AND market=? AND side=?'
-    ).bind(e.price, e.edge == null ? null : e.edge, e.win_prob, e.implied == null ? null : e.implied, at, e.book_fairs || null, e.link || null, e.book_prices || null,
+      'UPDATE gmpicks SET close_price=?, edge=?, win_prob=?, implied=?, close_at=?, book_fairs=COALESCE(?, book_fairs), link=?, book_prices=COALESCE(?, book_prices), dk_ou=COALESCE(?, dk_ou) WHERE sport=? AND date=? AND game_id=? AND market=? AND side=?'
+    ).bind(e.price, e.edge == null ? null : e.edge, e.win_prob, e.implied == null ? null : e.implied, at, e.book_fairs || null, e.link || null, e.book_prices || null, e.dk_ou || null,
       sport, date, String(e.game_id), market, e.side || null));
     // A row whose side has lost the board's lead (2026-10-28) keeps its own
     // side's read too, from the same capture's quotes for every side. Its close
@@ -4661,6 +4663,7 @@ function passTdEntries(rows, week, seasonType) {
       if (price == null || amProb(q.under) < amProb(price)) { price = q.under; book = bk; }
     }
     if (price == null) continue;
+    const dkOu = g.books[EDGE_BOOK];
     out.push({
       game_id: `${g.event_id}|${g.player}`,
       market: 'pass_tds', league: seasonType || 'REG', week,
@@ -4676,6 +4679,8 @@ function passTdEntries(rows, week, seasonType) {
       // The under's link at its best book, and every book's under (2026-10-29).
       link: g.books[book].link || null,
       book_prices: bookPricesJson(bookPricesOf(['over', 'under'].map((sd) => Object.fromEntries(Object.entries(g.books).map(([bk, q]) => [bk, q[sd]]))), 1, Object.fromEntries(Object.entries(g.books).map(([bk, q]) => [bk, q.link])))),
+      // DraftKings' over and under at the line (2026-12-05), as the NBA and NHL legs keep theirs (dkOuJson).
+      dk_ou: dkOu && typeof dkOu.over === 'number' && typeof dkOu.under === 'number' ? JSON.stringify([NFL_PASS_TD_LINE, dkOu.over, dkOu.under]) : null,
     });
   }
   return out;
@@ -10375,7 +10380,7 @@ async function picksCandidates(env, now) {
       const pp = ptdPP.get(r.game_id);
       if (pp != null && pp !== r.point) continue;
       const away = NFL_ABBR[r.away] || r.away, home = NFL_ABBR[r.home] || r.home;
-      legs.push({ ...base, gameKey: 'nfl:' + event, legId: `nfl:ptd:${event}:${player}`,
+      legs.push({ ...base, gameKey: 'nfl:' + event, legId: `nfl:ptd:${event}:${player}`, dkOu: parseJsonOr(r.dk_ou),
         title: `${player} Under ${r.point} Pass TDs`, sub: `${nflNick(r.away)} @ ${nflNick(r.home)}${pp == null ? ` · check PrizePicks has ${r.point}` : ''}`,
         spec: { sport: 'nfl', date: day, gamePk: `${away} @ ${home}|${day}`, player, team: null, market: 'pass_tds', side: 'Under', logo: null,
           book: { line: r.point, price, under: null }, pp: { line: r.point, under: round1(r.win_prob) } } });
@@ -10438,7 +10443,7 @@ async function picksCandidates(env, now) {
         market: r.market, side: 'Under', book: { line: r.book_line != null ? r.book_line : null, price: typeof r.book_under === 'number' ? r.book_under : null, under: null },
         pp: { line: r.point, under: p } },
       // The sharp books' chance of the under at the line shown (2026-10-25).
-      sharp: r.sharp_under == null ? null : r.sharp_under });
+      sharp: r.sharp_under == null ? null : r.sharp_under, dkOu: parseJsonOr(r.dk_ou) });
   }
 
   // The kinds' records, read once and only when a held leg is up for it: the rebounds Less
@@ -10467,7 +10472,7 @@ async function picksCandidates(env, now) {
       spec: { sport: 'nba', date: ptDateOf(Date.parse(r.commence)), gamePk: r.game_id, playerId: r.player_id || null, player: r.player, team: r.team || null,
         market: r.market, side: 'Under', book: { line: r.book_line != null ? r.book_line : null, price: typeof r.book_under === 'number' ? r.book_under : null, under: null },
         pp: { line: r.point, under: REB_GAP_P } },
-      sharp: r.sharp_under == null ? null : r.sharp_under });
+      sharp: r.sharp_under == null ? null : r.sharp_under, dkOu: parseJsonOr(r.dk_ou) });
   }
 
   // The PrizePicks Mores (2026-10-28): NBA blocks, rotation players, and the
@@ -10478,7 +10483,7 @@ async function picksCandidates(env, now) {
   // More read 45.8 with the sharp books' 42.5 in it.
   const moreLeg = (sport, r, p, mk) => ({ kind: sport === 'nba' ? 'nba_blk_more' : 'nhl_more', gameKey: `${sport}:${r.game_id}`, p, readAt: r.close_at || r.captured_at || null,
     teams: { home: r.home, away: r.away },
-    modelP: round1(100 - r.model_under), proj: r.proj, commence: r.commence, odds: null,
+    modelP: round1(100 - r.model_under), proj: r.proj, commence: r.commence, odds: null, dkOu: parseJsonOr(r.dk_ou),
     legId: `${sport}pp:${r.game_id}:${r.player}:${r.market}:over`, title: `${r.player} Over ${r.point} ${mk}`,
     sub: sport === 'nhl' ? `${nhlNick(r.away)} @ ${nhlNick(r.home)}` : `${lastWord(r.away)} @ ${lastWord(r.home)}`,
     src: { date: r.date, game_id: r.game_id, player_key: r.player, market: r.market, team: r.team },
@@ -11356,6 +11361,8 @@ async function picksBoard(env) {
       // Not quoted at DraftKings: no price and no button, and the page says so.
       ...(at.dk === false ? { noDk: true } : {}),
       ...(l.books ? { books: l.books } : {}),
+      // A prop's line at DraftKings and its price both ways (2026-12-05): [line, over, under].
+      ...(Array.isArray(l.dkOu) ? { dkOu: l.dkOu } : {}),
       // When PrizePicks' line shown was read (2026-10-31): it moves between reads.
       ...(l.readAt ? { readAt: l.readAt } : {}),
       // ESPN's injury report on him, once his game's has been read (2026-11-01).
@@ -14458,6 +14465,7 @@ async function ensureNhlPpSchema(db) {
   )`).run();
   await addColumns(db, 'nhlpp', PP_CLOSE_COLS);   // the pre-tip read, as the NBA log keeps it
   await addColumns(db, 'nhlpp', [['book_unders', 'TEXT']]);   // every book's line and under (bookUndersJson)
+  await addColumns(db, 'nhlpp', [['dk_ou', 'TEXT']]);   // DraftKings' own line both ways, as last read (dkOuJson)
   // The hourly grader's `result IS NULL AND date < today` went through the key,
   // which is every day before today: the whole log, to find last night's
   // legs. Only the open rows, as nbapp_ungraded does for the NBA.
@@ -14560,7 +14568,7 @@ function nhlPpLegs(ev, pri, cur) {
         proj: Math.round(proj * 100) / 100, model_under: round1(negBinomCdf(Math.ceil(o.point) - 1, proj, 1) * 100),
         gp_cur: c ? c.gp : 0, prior_gp: p ? p.gp : 0, toi_proj: round1(toi), book_line: bl.line, book_under: bl.price,
         // Every book's own line and no-vig under, as the NBA log keeps (2026-10-27).
-        book_unders: bookUndersJson(ev, m.key, name, nhlName) });
+        book_unders: bookUndersJson(ev, m.key, name, nhlName), dk_ou: dkOuJson(ev, m.key, name, nhlName) });
     }
   }
   return out;
@@ -14574,15 +14582,15 @@ async function logNhlPp(db, legs, close) {
     return db.prepare('UPDATE nhlpp SET close_point=NULL, close_under=NULL, close_book_line=NULL, close_book_under=NULL WHERE date=? AND game_id=? AND close_point IS NOT NULL').bind(day, gid);
   }) : [];
   const stmts = clear.concat(legs.map((l) => db.prepare(
-    `INSERT OR IGNORE INTO nhlpp (date, game_id, player, market, commence, home, away, team, player_id, point, proj, model_under, gp_cur, prior_gp, toi_proj, book_line, book_under, captured_at, book_unders)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    `INSERT OR IGNORE INTO nhlpp (date, game_id, player, market, commence, home, away, team, player_id, point, proj, model_under, gp_cur, prior_gp, toi_proj, book_line, book_under, captured_at, dk_ou, book_unders)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(ptDateOf(Date.parse(l.commence)), l.game_id, l.player, l.market, l.commence, l.home, l.away, l.team, l.player_id,
-    l.point, l.proj, l.model_under, l.gp_cur, l.prior_gp, l.toi_proj, l.book_line, l.book_under, stamp, l.book_unders || null)));
+    l.point, l.proj, l.model_under, l.gp_cur, l.prior_gp, l.toi_proj, l.book_line, l.book_under, stamp, l.dk_ou || null, l.book_unders || null)));
   // The pre-tip read fills each leg's close_ columns (logNbaPp's rule), and
-  // book_unders as last read.
+  // book_unders and DraftKings' line both ways as last read.
   if (close) for (const l of legs) stmts.push(db.prepare(
-    'UPDATE nhlpp SET close_point=?, close_under=?, close_book_line=?, close_book_under=?, close_at=?, book_unders=COALESCE(?, book_unders) WHERE date=? AND game_id=? AND player=? AND market=?'
-  ).bind(l.point, l.model_under, l.book_line, l.book_under, stamp, l.book_unders || null, ptDateOf(Date.parse(l.commence)), l.game_id, l.player, l.market));
+    'UPDATE nhlpp SET close_point=?, close_under=?, close_book_line=?, close_book_under=?, close_at=?, book_unders=COALESCE(?, book_unders), dk_ou=? WHERE date=? AND game_id=? AND player=? AND market=?'
+  ).bind(l.point, l.model_under, l.book_line, l.book_under, stamp, l.book_unders || null, l.dk_ou || null, ptDateOf(Date.parse(l.commence)), l.game_id, l.player, l.market));
   // A leg first read without this season's row (the 100-row copy, about Nov 16 to Dec 1: see
   // nhlStatsRows) takes this season's club, games, rate and minutes from the next read that has
   // it (2026-12-01, the user's call): Picks and the card name his club, and ESPN's injury list is
@@ -14782,6 +14790,7 @@ async function nhlPpBoard(env, url) {
       toi_proj: r.toi_proj, game: `${r.away} @ ${r.home}`, game_id: r.game_id, commence: r.commence, player_id: r.player_id,
       book_line: r.book_line, book_under: r.book_under, vsBook: r.book_line != null && r.point != null ? round1(r.point - r.book_line) : null,
       first_point: r.first_point, first_under: r.first_under, first_at: r.captured_at, close_at: r.close_at,
+      dk_ou: parseJsonOr(r.dk_ou),
     })).sort((a, b) => b.model_under - a.model_under);
     const graded = (await env.DB.prepare("SELECT market, model_under, point, book_line, result, close_point, close_under, close_result FROM nhlpp WHERE result IN ('under','over','push')").all()).results || [];
     const gap = (g) => (g.book_line != null && g.point != null ? round1(g.point - g.book_line) : null);
@@ -15125,6 +15134,8 @@ async function ensureNbaSchema(db) {
   // Every book's own line and no-vig under there (2026-10-27): bookUndersJson.
   // And the sharp books' chance of the under at Pick6's line (pickemEdges until 2026-11-27; still logged).
   await addColumns(db, 'nbapp', [['book_unders', 'TEXT'], ['p6_sharp_under', 'REAL']]);
+  // DraftKings' own line both ways, as last read (2026-12-05): dkOuJson.
+  await addColumns(db, 'nbapp', [['dk_ou', 'TEXT']]);
 }
 const PP_CLOSE_COLS = [['close_point', 'REAL'], ['close_under', 'REAL'], ['close_book_line', 'REAL'], ['close_book_under', 'INTEGER'],
   ['close_at', 'TEXT'], ['close_result', 'TEXT']];
@@ -15387,19 +15398,34 @@ function bookUndersJson(ev, mk, name, nameOf = nbaName) {
   const out = {};
   for (const b of (ev.bookmakers || [])) {
     const m = !DFS_BOOKS.has(b.key) && (b.markets || []).find((x) => x.key === mk);
-    if (!m) continue;
-    const mine = (m.outcomes || []).filter((o) => nameOf(o.description) === name && o.point != null && typeof o.price === 'number');
-    let best = null;
-    for (const p of new Set(mine.map((o) => o.point))) {
-      const u = mine.find((o) => o.point === p && o.name === 'Under'), ov = mine.find((o) => o.point === p && o.name === 'Over');
-      if (!u || !ov) continue;
-      const f = shinDevig(u.price, ov.price);
-      if (f == null || !(f > 0 && f < 1)) continue;
-      if (!best || Math.abs(f - 0.5) < Math.abs(best[1] - 0.5)) best = [p, f];
-    }
-    if (best) out[b.key] = [best[0], round1(best[1] * 100)];
+    const best = m && propMainLine(m, name, nameOf);
+    if (best) out[b.key] = [best.point, round1(best.fair * 100)];
   }
   return Object.keys(out).length ? JSON.stringify(out) : null;
+}
+// One book's main line on a player's prop: the number it quotes both ways nearest an even price,
+// with both prices and the under's no-vig chance there. Null where it quotes none both ways.
+function propMainLine(m, name, nameOf) {
+  const mine = (m.outcomes || []).filter((o) => nameOf(o.description) === name && o.point != null && typeof o.price === 'number');
+  let best = null;
+  for (const p of new Set(mine.map((o) => o.point))) {
+    const u = mine.find((o) => o.point === p && o.name === 'Under'), ov = mine.find((o) => o.point === p && o.name === 'Over');
+    if (!u || !ov) continue;
+    const f = shinDevig(u.price, ov.price);
+    if (f == null || !(f > 0 && f < 1)) continue;
+    if (!best || Math.abs(f - 0.5) < Math.abs(best.fair - 0.5)) best = { point: p, over: ov.price, under: u.price, fair: f };
+  }
+  return best;
+}
+// DraftKings' own line on a leg's prop and its price both ways, as [line, over, under] (2026-12-05,
+// the owner: "i mostly use prizepicks and draftkings second. yes show next to it"), for the leg
+// cards' "DraftKings 7.5 · O +104 · U −137". Its main line, as bookUndersJson finds each book's; the
+// read carries DraftKings already, so it costs no credits. Null where DraftKings has no such line.
+function dkOuJson(ev, mk, name, nameOf = nbaName) {
+  const b = (ev.bookmakers || []).find((x) => x.key === EDGE_BOOK);
+  const m = b && (b.markets || []).find((x) => x.key === mk);
+  const best = m && propMainLine(m, name, nameOf);
+  return best ? JSON.stringify([best.point, best.over, best.under]) : null;
 }
 
 // Pure: one event's odds in, log rows out.
@@ -15470,6 +15496,7 @@ function nbaPpLegs(ev, pri, recent) {
         sharp_under: sh ? sh.under : null, sharp_n: sh ? sh.n : null, sharp_src: sh ? sh.src : null,
         p6_sharp_under: sh6 ? sh6.under : null,
         book_unders: bookUndersJson(ev, m.key, name),
+        dk_ou: dkOuJson(ev, m.key, name),
         // His games this season against this line (2026-10-25): context, not
         // a forecast -- recent form regresses, which is why the projection
         // blends it with last season.
@@ -15540,21 +15567,23 @@ async function logNbaPp(db, lg, legs, close) {
     const day = ptDateOf(Date.parse(l.commence));
     stmts.push(db.prepare(
       `INSERT OR IGNORE INTO nbapp (date, game_id, player, market, league, commence, home, away, team, player_id, point, proj, model_under, n_recent, prior_gp, min_proj, book_line, book_under, model_ver, captured_at, ud_line, p6_line,
-         sharp_under, sharp_n, sharp_src, l10_n, l10_under, book_unders, p6_sharp_under)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+         sharp_under, sharp_n, sharp_src, l10_n, l10_under, book_unders, p6_sharp_under, dk_ou)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     ).bind(day, l.game_id, l.player, l.market, lg, l.commence, l.home, l.away, l.team, l.player_id,
       l.point, l.proj, l.model_under, l.n_recent, l.prior_gp, l.min_proj, l.book_line, l.book_under, NBA_PP_VER, stamp,
       l.ud_line == null ? null : l.ud_line, l.p6_line == null ? null : l.p6_line,
       l.sharp_under == null ? null : l.sharp_under, l.sharp_n == null ? null : l.sharp_n, l.sharp_src || null,
       l.l10_n == null ? null : l.l10_n, l.l10_under == null ? null : l.l10_under, l.book_unders || null,
-      l.p6_sharp_under == null ? null : l.p6_sharp_under));
+      l.p6_sharp_under == null ? null : l.p6_sharp_under, l.dk_ou || null));
     // book_unders as last read: the pre-tip read's lines are the sharper ones.
-    // p6_line and its sharp chance likewise, a pair read together.
+    // p6_line and its sharp chance likewise, a pair read together. DraftKings'
+    // line both ways as this read has it, none where it has none now: a price
+    // it no longer offers isn't one to bet at.
     if (close) stmts.push(db.prepare(
-      'UPDATE nbapp SET close_point=?, close_under=?, close_book_line=?, close_book_under=?, close_at=?, ud_line=?, p6_line=?, close_sharp_under=?, l10_n=?, l10_under=?, book_unders=COALESCE(?, book_unders), p6_sharp_under=? WHERE date=? AND game_id=? AND player=? AND market=?'
+      'UPDATE nbapp SET close_point=?, close_under=?, close_book_line=?, close_book_under=?, close_at=?, ud_line=?, p6_line=?, close_sharp_under=?, l10_n=?, l10_under=?, book_unders=COALESCE(?, book_unders), dk_ou=?, p6_sharp_under=? WHERE date=? AND game_id=? AND player=? AND market=?'
     ).bind(l.point, l.model_under, l.book_line, l.book_under, stamp, l.ud_line == null ? null : l.ud_line, l.p6_line == null ? null : l.p6_line,
       l.sharp_under == null ? null : l.sharp_under, l.l10_n == null ? null : l.l10_n, l.l10_under == null ? null : l.l10_under, l.book_unders || null,
-      l.p6_sharp_under == null ? null : l.p6_sharp_under, day, l.game_id, l.player, l.market));
+      l.dk_ou || null, l.p6_sharp_under == null ? null : l.p6_sharp_under, day, l.game_id, l.player, l.market));
   }
   for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
   return legs.length;
@@ -17076,6 +17105,8 @@ async function nbaPpBoard(env) {
       // Every book's main line and under, as last read (2026-10-30): where
       // PrizePicks' number sits against the sharp books'.
       bookUnders: r.book_unders || null,
+      // DraftKings' line both ways, as last read (2026-12-05): [line, over, under].
+      dk_ou: parseJsonOr(r.dk_ou),
     })).sort((a, b) => b.model_under - a.model_under);
     // The record is kept over the players the card shows. A bench player's 0.5
     // line tops any ranking by the model's chance, and he is the one who sits.

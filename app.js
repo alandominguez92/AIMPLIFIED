@@ -6568,12 +6568,22 @@
     // market) are For and Against now (legCase, the design review's step 4), each fact once. What
     // the chance shown is, the sharp tile's note, went to the big number's title (chanceNote).
     const caseBlock = lcase ? legCaseHtml(x, lcase) : '';
+    // A prop's line at DraftKings and its price both ways (2026-12-05, the owner: "i mostly use
+    // prizepicks and draftkings second. yes show next to it"): "DraftKings 7.5  O +104  U −137", the
+    // pick's side in bold, PrizePicks' number beside DraftKings' where the two differ, the edge at its
+    // price after it. From the read that set the leg's line; legs read before Dec 5 have none.
+    const dko = !team && Array.isArray(x.dkOu) && typeof x.dkOu[0] === 'number' && (typeof x.dkOu[1] === 'number' || typeof x.dkOu[2] === 'number') ? x.dkOu : null;
+    const dkPp = dko && x.spec && x.spec.pp && typeof x.spec.pp.line === 'number' && x.spec.pp.line !== dko[0] ? x.spec.pp.line : null;
+    const dkSide = (k, v) => (typeof v !== 'number' ? '' : `<span class="lc-ou${x.spec && x.spec.side === k ? ' on' : ''}"><i>${k[0]}</i> ${esc(AM(v))}</span>`);
+    const ou = !dko ? '' : `<span class="lc-ouk" title="DraftKings' own line and its price on each side${dkPp != null ? `. PrizePicks has ${esc(String(dkPp))}` : ''}">DraftKings ${esc(String(dko[0]))}`
+      + `${dkPp != null ? ` <span class="lc-oupp">(PP ${esc(String(dkPp))})</span>` : ''}</span>${dkSide('Over', dko[1])}${dkSide('Under', dko[2])}`;
     const more = compact ? '' : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
       caseBlock,
-      !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
+      ou ? `<div class="lc-line lc-dk">${ou}${typeof x.odds === 'number' ? pickEdgeHtml(x) : ''}</div>`
+        : !team && typeof x.odds === 'number' ? `<div class="lc-line">${esc(AM(x.odds))}${pickEdgeHtml(x)}</div>`
         : !team && x.noDk ? '<div class="lc-line">Not offered at DraftKings</div>' : '',
       priceSparkHtml(x.hist),
       team ? '' : betLinkHtml(legLink(x)),
@@ -7771,7 +7781,11 @@
     const gs = trendGamesOf(t).slice(-10);
     const avg = Math.round(gs.reduce((a, e) => a + e.v, 0) / gs.length * 10) / 10;
     const under = t.side !== 'over';
-    const row = `<span class="lgm-win" role="list" aria-label="${esc(`How often he went ${under ? 'under' : 'over'} ${t.line}`)}">${ws.map((w) => `<span class="lgm-w ${trendRateCls(w.rate, w.n)}" role="listitem" title="${esc(`${w.title}: ${under ? 'under' : 'over'} ${t.line} in ${w.hit}`)}"><span class="lgm-wk">${esc(w.k)}</span><b class="lgm-wr">${Math.round(w.rate)}%</b><span class="lgm-wn">${w.hit}/${w.n}</span></span>`).join('')}</span>`;
+    // The books' chance of the same side at the same line, last (2026-12-05, the owner's "yes show
+    // next to it"): what the market makes of what his games say, colored against the bar as they are.
+    const bk = o.books && typeof o.books.p === 'number' ? o.books : null;
+    const bkBox = bk ? `<span class="lgm-w lgm-bk ${trendRateCls(bk.p, 99)}" role="listitem" title="${esc(bk.title)}"><span class="lgm-wk">Books</span><b class="lgm-wr">${Math.round(bk.p)}%</b><span class="lgm-wn">${esc(bk.src)}</span></span>` : '';
+    const row = `<span class="lgm-win${bk ? ' has-bk' : ''}" role="list" aria-label="${esc(`How often he went ${under ? 'under' : 'over'} ${t.line}`)}">${ws.map((w) => `<span class="lgm-w ${trendRateCls(w.rate, w.n)}" role="listitem" title="${esc(`${w.title}: ${under ? 'under' : 'over'} ${t.line} in ${w.hit}`)}"><span class="lgm-wk">${esc(w.k)}</span><b class="lgm-wr">${Math.round(w.rate)}%</b><span class="lgm-wn">${w.hit}/${w.n}</span></span>`).join('')}${bkBox}</span>`;
     // Without the teams he played there's no slot for tonight to show which end is latest: it says so.
     const order = gs.some((e) => e.o) ? '' : ', oldest first';
     const cap = `<span class="lgm-cap"><span>${esc(o.stat || (under ? 'Under' : 'Over'))}, last ${gs.length}${o.logged ? ' logged' : ''}${order} <span class="dot">·</span> avg ${esc(String(avg))}</span>`
@@ -7801,9 +7815,23 @@
     const st = PROP_STATS[s.sport || (x && x.sport)];
     return s.market === 'pass_tds' ? 'Passing TDs' : st && st[s.market] ? st[s.market][0] : '';
   }
-  // A Picks or tab leg's block, at its line, against tonight's opponent.
-  const legTrendHtml = (x) => trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
-    logged: !!(x && x.spec && x.spec.market === 'pass_tds') });
+  // A Picks or tab leg's block, at its line, against tonight's opponent. Its Books box (2026-12-05):
+  // the books' chance of the leg's side at its line -- the sharp books' de-vigged where they priced it
+  // (an NBA leg's sharp, a passing-TD under's chance), else DraftKings' own, its two prices
+  // de-vigged, where its line is the one shown. None on a moneyline, or where neither is at the line.
+  const legTrendHtml = (x) => {
+    const s = (x && x.spec) || {}, line = s.pp && typeof s.pp.line === 'number' ? s.pp.line : null;
+    const o = x && Array.isArray(x.dkOu) ? x.dkOu : null;
+    const imp = (a) => (a > 0 ? 100 / (a + 100) : -a / (-a + 100));
+    const books = !x || line == null ? null
+      : typeof x.sharp === 'number' ? { p: x.sharp, src: 'sharp', title: "The sharp books' chance at this line, de-vigged" }
+      : x.kind === 'nfl_ptd' && typeof x.p === 'number' ? { p: x.p, src: 'sharp', title: "The sharp books' chance at this line, de-vigged" }
+      : o && o[0] === line && typeof o[1] === 'number' && typeof o[2] === 'number'
+        ? { p: Math.round(imp(s.side === 'Over' ? o[1] : o[2]) / (imp(o[1]) + imp(o[2])) * 1000) / 10, src: 'DK', title: `DraftKings' chance at ${line}, its two prices de-vigged` }
+        : null;
+    return trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
+      logged: !!(x && x.spec && x.spec.market === 'pass_tds'), books });
+  };
   // Bets with an edge (2026-10-27): prices that beat the sharp line, from the
   // worker's evBets -- best edge first, each with its quarter-Kelly stake and
   // the price it breaks even at, and how old its price is.
@@ -7959,7 +7987,8 @@
   // sharp chance since 2026-11-16 and puts the model's here (nbaModelBit).
   function ppBookLine(x, mid) {
     const parts = [];
-    if (x.book_line != null) parts.push(`book u${esc(String(x.book_line))}${x.book_under != null ? ' ' + esc(AM(x.book_under)) : ''}`);
+    // With DraftKings' line both ways read (2026-12-05), the open card says it in full instead.
+    if (x.book_line != null && !Array.isArray(x.dk_ou)) parts.push(`book u${esc(String(x.book_line))}${x.book_under != null ? ' ' + esc(AM(x.book_under)) : ''}`);
     const sh = mid !== undefined ? mid : sharpTag(x.sharp_under, x.sharp_src);
     if (sh) parts.push(sh);
     if (x.l10_n > 0) parts.push(`<span title="His games this season against this line">season: under ${x.l10_under} of ${x.l10_n}</span>`);
@@ -8105,7 +8134,7 @@
       // The slip takes it with the model's chance in its spec, as the entry log reads it.
       proj: x.proj, spec: { ...leg.spec, playerId: x.player_id || null }, record: nbaUnderRecord(r, x),
       // How old the read is comes with ppLineTags: only rebounds and assists lines move between reads.
-      readAt: null,
+      readAt: null, dkOu: Array.isArray(x.dk_ou) ? x.dk_ou : null,
       // A player ESPN lists, and only him: on a tab of a few rows "no injury listed" would be on them all.
       vsBook: x.vsBook, inj: x.inj && x.inj.status ? x.inj : null, injUnread: true,
       trend, lineSet: x.lineSet || null, lineStep: moves,
@@ -8135,7 +8164,8 @@
     return { kind: 'nba_blk_more', sport: 'nba', legId: leg.id, title: leg.title, sub: nbaGameSub(x), commence: x.commence, offPicks,
       p: sh == null ? model : r1(NBA_MORE_MODEL_W * model + (1 - NBA_MORE_MODEL_W) * sh), modelP: model, sharp: sh, proj: x.proj, spec: leg.spec,
       record: a && a.n ? { n: a.n, hit: a.hit, hitRate: typeof a.hitRate === 'number' ? a.hitRate : r1(a.hit / a.n * 100), proven: a.n >= NBA_PROVEN_N, ...(m.since && m.since.n ? { since: m.since } : {}) } : null,
-      readAt: null, inj: x.inj && x.inj.status ? x.inj : null, injUnread: true, trend: propTrend('nba', x, 'over') };
+      readAt: null, inj: x.inj && x.inj.status ? x.inj : null, injUnread: true, trend: propTrend('nba', x, 'over'),
+      dkOu: Array.isArray(x.dk_ou) ? x.dk_ou : null };
   }
   // Picks' NBA props still to come (its list and its PrizePicks pool), at the line set on them, best
   // first; null before Picks has loaded.
@@ -8667,7 +8697,7 @@
       // ESPN, so the card says nothing rather than "no starter listed".
       goalies, goaliesUnread: !goalies, trend: nhlTrend(x), offPicks: x.offPicks || null,
       // A skater ESPN lists, and only him (2026-11-29), as the NBA card's rows.
-      inj: x.inj && x.inj.status ? x.inj : null, injUnread: true };
+      inj: x.inj && x.inj.status ? x.inj : null, injUnread: true, dkOu: Array.isArray(x.dk_ou) ? x.dk_ou : null };
   }
   // The NHL Mores Picks lists (its pool, the best PrizePicks takes in each game), by leg id.
   function nhlPicksMoreIds(now = Date.now()) {

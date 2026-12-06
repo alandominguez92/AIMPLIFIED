@@ -3041,6 +3041,17 @@ b.tr-kind-mu { color:var(--textDim); }
 .lgm-w.even { border-color:var(--border); }
 .lgm-w.thin { border:1px dashed var(--border); }
 .lgm-w.thin .lgm-wr { color:var(--textDim); }
+/* The books' chance beside his rates (2026-12-05): set off by a gap and its own outline, so it
+   doesn't read as another window of his games. A row of six holds a sixth each at most; under a
+   375 phone six don't fit at the 12px floor ("Season" is 44px), so they go three to a line. */
+.lgm-w.lgm-bk { margin-left:4px; border-style:solid; border-color:var(--accent); }
+.lgm-w.lgm-bk .lgm-wn { font-family:var(--sans); }
+.lgm-win:has(> :nth-child(6)) .lgm-w { max-width:calc((100% - 29px) / 6); }
+@media (max-width:374.98px) {
+  .lgm-win:has(> :nth-child(6)) { flex-wrap:wrap; row-gap:5px; }
+  .lgm-win:has(> :nth-child(6)) .lgm-w { flex:1 1 calc((100% - 10px) / 3); max-width:calc((100% - 10px) / 3); }
+  .lgm-win:has(> :nth-child(6)) .lgm-bk { margin-left:0; }
+}
 .lgm-cap { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; margin-bottom:6px;
   font-family:var(--sans); font-size:13px; color:var(--textDim); font-variant-numeric:tabular-nums; }
 .lgm-key { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
@@ -3512,6 +3523,15 @@ b.tr-kind-mu { color:var(--textDim); }
 .lc-more { display:grid; gap:6px; margin-top:10px; }
 .lc-more:empty { display:none; }
 .lc-line { font-family:var(--mono); font-size:12px; line-height:1.5; color:var(--textFaint); }
+/* A prop's line at DraftKings both ways (2026-12-05): "DraftKings 7.5  O +104  U −137", the pick's
+   side in the text color and bold, the other dim. The edge, where there is one, runs on after it. */
+.lc-dk { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; }
+.lc-ouk { font-family:var(--sans); font-size:13px; font-weight:600; color:var(--textDim); }
+.lc-oupp { font-weight:400; color:var(--textFaint); }
+.lc-ou { font-family:var(--mono); font-size:13px; color:var(--textFaint); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.lc-ou.on { color:var(--text); font-weight:600; }
+.lc-ou i { font-style:normal; font-family:var(--sans); }   /* "O", not a mono zero */
+.lc-dk .pk-edge { flex-basis:100%; }
 /* His last games filled where they went his way, as the design draws them. */
 .lc .tb-boxes i.h { background:var(--positive); border-color:var(--positive); color:var(--field); }
 [data-theme="light"] .pk-card .tc-legs li.lc { box-shadow:var(--lift); }

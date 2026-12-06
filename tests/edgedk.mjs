@@ -116,7 +116,7 @@ const RAW = read('odds-nba-pp-raw-20261027.json'), ev = RAW.payload;
 let L;
 try {
   L = new Function(['NBA_SHARP', 'NBA_PROP_SHARP', 'amProb', 'shinDevig', 'poissonCdf', 'negBinomCdf', 'round1', 'normName', 'NFL_NAME_SUFFIX', 'nflBaseName',
-    'nbaBaseName', 'NBA_NAME_ALIAS', 'NBA_ALIAS', 'nbaName', 'nbaSharpUnder', 'NBA_DISP', 'DFS_BOOKS', 'bookUndersJson', 'NBA_PP_MARKETS', 'NBA_PRIOR_K', 'nbaPpLegs'].map(wlift).join('\n')
+    'nbaBaseName', 'NBA_NAME_ALIAS', 'NBA_ALIAS', 'nbaName', 'nbaSharpUnder', 'NBA_DISP', 'DFS_BOOKS', 'EDGE_BOOK', 'propMainLine', 'bookUndersJson', 'dkOuJson', 'NBA_PP_MARKETS', 'NBA_PRIOR_K', 'nbaPpLegs'].map(wlift).join('\n')
     + '\nreturn { nbaPpLegs, nbaName };')();
 } catch (e) { console.log(`  FAIL  nbaPpLegs lifts out of worker.js (${e.message})`); process.exit(1); }
 const byName = new Map();

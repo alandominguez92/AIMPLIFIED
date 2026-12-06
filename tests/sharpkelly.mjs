@@ -51,7 +51,7 @@ const lift = (name, from) => {
 const names = ['amProb', 'shinDevig', 'round1', 'median', 'sharpFair', 'bookFairsJson', 'bookPricesOf', 'bookPricesJson', 'h2hGames', 'h2hEntries',
   'NFL_PASS_TD_LINE', 'NFL_PASS_TD_BASE', 'PTD_SHARP', 'PTD_EXEC', 'passTdEntries',
   'NBA_SHARP', 'NBA_PROP_SHARP', 'poissonCdf', 'negBinomCdf', 'normName', 'NFL_NAME_SUFFIX', 'nflBaseName', 'nbaBaseName',
-  'NBA_NAME_ALIAS', 'NBA_ALIAS', 'nbaName', 'nhlName', 'nbaSharpUnder', 'DFS_BOOKS', 'bookUndersJson', 'NBA_DISP',
+  'NBA_NAME_ALIAS', 'NBA_ALIAS', 'nbaName', 'nhlName', 'nbaSharpUnder', 'DFS_BOOKS', 'EDGE_BOOK', 'propMainLine', 'bookUndersJson', 'NBA_DISP',
   'PP_POWER', 'PP_FLEX', 'KELLY_FRACTION', 'KELLY_PRIOR_N', 'PROP_STAKE_CAP', 'ENTRY_STAKE_CAP', 'capStake', 'decOf', 'amOfChance', 'kellyChance', 'legStake', 'entryStake'];
 let W;
 try {
