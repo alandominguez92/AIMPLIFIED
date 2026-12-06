@@ -36,6 +36,9 @@ const NBA_LEGS = read('nba-pp-bosdet-20261205.json').legs, NHL_LEGS = read('nhl-
 // feed, read after that game, had no injuries left in it: ESPN drops a finished game's report.
 const INJ = { nhl: read('espn-injuries-nhl-20261205.json'), nfl: read('espn-injuries-nfl-20261205.json') };
 const NBA_GAME = read('espn-nba-game-injuries-bosatl-20261205.json');
+// A back-to-back (the owner's "fix the back-to-back", same night): the Pistons at the Pacers Dec 13
+// and the Nets at the Pistons Dec 14, both feeds read then, the same way.
+const NBA_B2B = read('espn-nba-game-injuries-det-b2b-20261205.json').games;
 const RealDate = Date;
 let NOW = RealDate.parse('2026-12-06T05:45:00Z');
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
@@ -154,10 +157,26 @@ ok(ij.nfl.league === true && gbI && gbI.out.length + gbI.gtd.length === listed('
   `NFL: the Packers ${gbI && gbI.out.length} out, ${gbI && gbI.gtd.length} questionable or doubtful`);
 const hawks = named(ij.nba, 'Atlanta Hawks'), celts = named(ij.nba, 'Boston Celtics');
 ok(ij.nba.league === false && ij.nba.teams.length === 2 && hawks && hawks.out.length + hawks.gtd.length === NBA_GAME.gamepackageJSON.injuries.find((t) => t.team.displayName === 'Atlanta Hawks').injuries.length
-  && celts && same([celts.out, celts.gtd], [[], []]),
-  `NBA: tonight's report for both sides, the Hawks' ${hawks && hawks.out.length + hawks.gtd.length} and the Celtics' none; the clubs with no report read aren't listed`);
+  && celts && same([celts.out, celts.gtd], [[], []]) && hawks.t === comp.date && celts.t === comp.date,
+  `NBA: tonight's report for both sides, the Hawks' ${hawks && hawks.out.length + hawks.gtd.length} and the Celtics' none, with the game's start; the clubs with no report read aren't listed`);
 NOW = RealDate.parse('2026-12-09T18:00:00Z');
 ok((await get('/api/team-form?sport=nba')).body.inj === null, 'two days on, that report is no longer today\'s or tomorrow\'s: none');
+// The back-to-back: on the morning of the first night both nights' reports are read (today's and
+// tomorrow's), and the Pistons are listed once a night, each with that game's start -- not once,
+// with tonight's list standing in for tomorrow's.
+NOW = RealDate.parse('2026-12-13T18:00:00Z');                    // 10 AM Pacific, Dec 13
+const b2bRow = (gp) => { const c = gp.header.competitions[0], s = (h) => c.competitors.find((x) => x.homeAway === h).team;
+  return { id: gp.header.id, home: s('home').displayName, away: s('away').displayName, homeAb: s('home').abbreviation, awayAb: s('away').abbreviation,
+    commence: c.date, at: NOW - 10 * 60e3, inj: W.nbaInjuriesOf({ gamepackageJSON: gp }) }; };
+const [night1, night2] = ['401910100', '401910105'].map((id) => b2bRow(NBA_B2B[id].gamepackageJSON));
+keep('nba_inj:2026-12-13', { sbAt: NOW, games: [night1] });
+keep('nba_inj:2026-12-14', { sbAt: NOW, games: [night2] });
+ij.b2b = (await get('/api/team-form?sport=nba')).body.inj;
+const pistons = ij.b2b.teams.filter((x) => x.team === 'Detroit Pistons');
+ok(night1.commence === '2026-12-13T22:00Z' && night2.commence === '2026-12-15T00:00Z' && pistons.length === 2
+  && same(pistons.map((x) => x.t), [night1.commence, night2.commence]) && pistons.every((x) => x.out.length + x.gtd.length === 5)
+  && same(ij.b2b.teams.map((x) => `${x.team} ${x.t}`), [`Detroit Pistons ${night1.commence}`, `Indiana Pacers ${night1.commence}`, `Brooklyn Nets ${night2.commence}`, `Detroit Pistons ${night2.commence}`]),
+  `a back-to-back: the Pistons once a night, each night's own report and start (${pistons.map((x) => x.t).join(', ')})`);
 NOW = RealDate.parse('2026-12-06T05:45:00Z');
 
 // ---- the page -----------------------------------------------------------------------------------
@@ -251,8 +270,9 @@ const cellsOf = (h, k) => { const m = h.match(new RegExp(`<th scope="row">${k}</
 const injText = (x) => { const l = [...x.out.map((p) => p.n), ...x.gtd.map((p) => `${p.n} (?)`)]; return l.length ? l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '') : 'None listed'; };
 const atl = P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), () => null);
 ok(same(cellsOf(atl, 'Injuries'), ['None listed', injText(hawks)]), `the NBA, with no Picks moneyline: each side's report, ${JSON.stringify(cellsOf(atl, 'Injuries'))}`);
-ok(same(cellsOf(P.teamFormHtml('nba', 'Boston Celtics', 'Detroit Pistons', GAME, () => null), 'Injuries'), ['None listed', '—']),
-  'a club whose report isn\'t read (the Pistons, no game in those two days) is unknown, not "none"');
+ok(P.teamFormHtml('nba', 'Boston Celtics', 'Detroit Pistons', GAME, () => null).indexOf('Injuries') < 0
+  && P.teamFormInjOf('nba', { name: 'Boston Celtics' }, { name: 'Detroit Pistons' }, GAME) === null,
+  'a game whose report isn\'t read is unknown, not "none": the Celtics\' list is for their game at the Hawks, not this one');
 ok(same(cellsOf(P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), () => [{ team: 'Hawks', out: [{ n: 'Picks' }], gtd: [] }]), 'Injuries'), ['—', 'Picks']),
   "Picks' moneyline leg's list comes first where there is one");
 const mtlI = named(ij.nhl, 'Montreal Canadiens') || named(ij.nhl, 'Montréal Canadiens');
@@ -262,6 +282,17 @@ const unnamed = ij.nhl.teams.length < 32 && TEAMS.nhl.sports[0].leagues[0].teams
 ok(unnamed && same(P.teamFormInjOf('nhl', { name: unnamed }, { name: 'Florida Panthers' })[0], { team: unnamed, out: [], gtd: [] }),
   `a club the league list doesn't name has nobody listed (${unnamed})`);
 ok(P.teamFormHtml('nba', 'Boston Celtics', 'Atlanta Hawks', RealDate.parse(comp.date), null).indexOf('Injuries') < 0, 'an open moneyline card still leaves them to its tags');
+// The back-to-back: each night's row reads that night's report, matched by its start (the odds
+// feed's a few minutes off ESPN's), and a night past the two read is unknown.
+state.teamForm.nba.inj = ij.b2b;
+const DET = { name: 'Detroit Pistons' }, IND = { name: 'Indiana Pacers' }, BKN = { name: 'Brooklyn Nets' };
+const t1 = RealDate.parse(night1.commence) + 10 * 60e3, t2 = RealDate.parse(night2.commence) + 10 * 60e3;
+const n1 = P.teamFormInjOf('nba', DET, IND, t1), n2 = P.teamFormInjOf('nba', BKN, DET, t2);
+ok(n1 && n2 && same(n1.map((x) => `${x.team} ${x.t}`), [`Detroit Pistons ${night1.commence}`, `Indiana Pacers ${night1.commence}`])
+  && same(n2.map((x) => `${x.team} ${x.t}`), [`Brooklyn Nets ${night2.commence}`, `Detroit Pistons ${night2.commence}`]),
+  'a back-to-back: the first night\'s row has the first night\'s report, the second night\'s its own');
+ok(P.teamFormInjOf('nba', DET, BKN, t2 + 2 * 86400e3) === null && P.teamFormInjOf('nba', DET, IND, NaN) === null,
+  'a night with no report read, or a row with no start: unknown, not the nearest night\'s');
 state.teamForm.nba.inj = state.teamForm.nhl.inj = state.teamForm.nfl.inj = undefined;
 let asked2 = 0;
 ok(P.teamFormHtml('soccer', 'A', 'B', GAME, () => { asked2++; return []; }) === '' && P.teamFormHtml('nba', 'Nobodies', 'Pistons', GAME, () => { asked2++; return []; }) === '' && asked2 === 0,

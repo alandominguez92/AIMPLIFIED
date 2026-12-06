@@ -10221,7 +10221,8 @@ async function teamFormLoad(env, sport, now = Date.now()) {
 // until now an opened price row listed them only where Picks had that game's moneyline. From the
 // reads already kept, nothing fetched here: the NFL's and the NHL's league lists (leagueInjuryTick),
 // where a club the list doesn't name has nobody on it (league: true), and the NBA's game reports for
-// today and tomorrow, Pacific (nbaInjuryTick), where a club without a report read is unknown. Each
+// today and tomorrow, Pacific (nbaInjuryTick), each side of each game with that game's start (t),
+// where a game without a report read is unknown. Each
 // side as a Picks moneyline lists it (nbaLegInjury, leagueLegInjury), by ESPN's full name: ESPN's
 // codes differ by feed (Utah is UTA in the NHL list, UTAH in the clubs list). Null before a read.
 async function teamFormInj(db, sport, now = Date.now()) {
@@ -10243,15 +10244,17 @@ async function teamFormInj(db, sport, now = Date.now()) {
     .sort((a, b) => Date.parse(a.g.commence) - Date.parse(b.g.commence));
   if (!games.length) return null;
   const roles = await nbaRolesLoad(db).catch(() => null);
-  const teams = [], seen = new Set();
+  const teams = [];
   let at = 0;
   for (const { d, g } of games) {
     // The game as a moneyline leg on it would be, so each side reads as Picks shows it.
     const r = nbaLegInjury({ teams: { home: g.home, away: g.away }, spec: { sport: 'nba', market: 'ml', side: 'away', date: d } }, byDay, roles);
     if (!r) continue;
     at = Math.max(at, g.at);
-    // A club's soonest game: tonight's report, not tomorrow's, on a back-to-back.
-    [g.away, g.home].forEach((nm, i) => { if (nm && !seen.has(nm)) { seen.add(nm); teams.push({ team: nm, out: r.teams[i].out, gtd: r.teams[i].gtd }); } });
+    // Each game's own report, its start with it (t): a club on a back-to-back is listed once a night,
+    // so the second night's row reads that game's report, a rest included, not tonight's
+    // (2026-12-05, the owner's "fix the back-to-back"; teamFormInjOf matches a row by its start).
+    [g.away, g.home].forEach((nm, i) => { if (nm) teams.push({ team: nm, out: r.teams[i].out, gtd: r.teams[i].gtd, t: g.commence }); });
   }
   return teams.length ? { at: iso(at), league: false, teams } : null;
 }

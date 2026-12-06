@@ -7928,7 +7928,7 @@
     if (!a.n && !h.n) return '';
     // A price row's injuries: Picks' moneyline leg's where it has one, else each club's from the read.
     // An open moneyline card passes none: its tags above already say them.
-    const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H)) : null;
+    const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H, t)) : null;
     const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
     const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
     const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${esc(g.o)}</span></span>`).join('') : '—');
@@ -7970,12 +7970,16 @@
   }
   // Each side's injuries from the team-form read (2026-12-05, the owner's "injuries on every game"),
   // for a price row Picks has no moneyline from. The NFL's and the NHL's come from the league's whole
-  // list, so a club it doesn't name has nobody listed; the NBA's from each game's report, so a club
+  // list, so a club it doesn't name has nobody listed; the NBA's from each game's own report, so a game
   // without one is unknown. Null when neither side is known: the row says nothing then.
-  function teamFormInjOf(sport, A, H) {
+  function teamFormInjOf(sport, A, H, t) {
     const r = state.teamForm && state.teamForm[sport] && state.teamForm[sport].inj;
     if (!r || !Array.isArray(r.teams)) return null;
-    const of = (c) => r.teams.find((x) => tfKey(x.team) === tfKey(c.name)) || (r.league ? { team: c.name, out: [], gtd: [] } : null);
+    // An NBA list is one game's (x.t its start): the row's own game's, its start within 12 hours of
+    // the row's (the odds feed's and ESPN's differ by minutes; a back-to-back's nights by a day), so
+    // the second night reads its own report, not the first night's (2026-12-05).
+    const mine = (x) => r.league || (Number.isFinite(t) && Math.abs(Date.parse(x.t) - t) < 12 * 3600e3);
+    const of = (c) => r.teams.find((x) => tfKey(x.team) === tfKey(c.name) && mine(x)) || (r.league ? { team: c.name, out: [], gtd: [] } : null);
     const l = [of(A), of(H)].filter(Boolean);
     return l.length ? l : null;
   }

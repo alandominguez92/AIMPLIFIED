@@ -1,0 +1,360 @@
+{
+ "_note": "cdn.espn.com/core/nba/game?xhr=1&gameId=ID for the Pistons' back-to-back, Dec 13 at the Pacers (401910100) and Dec 14 v the Nets (401910105), read 2026-12-05 ~10:30 PM PT; the header's teams and the injuries",
+ "games": {
+  "401910100": {
+   "gamepackageJSON": {
+    "header": {
+     "id": "401910100",
+     "competitions": [
+      {
+       "date": "2026-12-13T22:00Z",
+       "competitors": [
+        {
+         "homeAway": "home",
+         "team": {
+          "displayName": "Indiana Pacers",
+          "abbreviation": "IND"
+         }
+        },
+        {
+         "homeAway": "away",
+         "team": {
+          "displayName": "Detroit Pistons",
+          "abbreviation": "DET"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "injuries": [
+     {
+      "team": {
+       "displayName": "Indiana Pacers",
+       "abbreviation": "IND"
+      },
+      "injuries": [
+       {
+        "status": "Out",
+        "date": "2026-12-04T18:42Z",
+        "athlete": {
+         "id": "4592829",
+         "displayName": "Quenton Jackson",
+         "lastName": "Jackson"
+        },
+        "details": {
+         "type": "Foot",
+         "detail": "Fracture",
+         "returnDate": "2027-02-26",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Day-To-Day",
+        "date": "2026-12-03T05:38Z",
+        "athlete": {
+         "id": "2530530",
+         "displayName": "T.J. McConnell",
+         "lastName": "McConnell"
+        },
+        "details": {
+         "type": "Hamstring",
+         "returnDate": "2026-12-07",
+         "fantasyStatus": {
+          "abbreviation": "GTD"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-02T18:24Z",
+        "athlete": {
+         "id": "4396993",
+         "displayName": "Tyrese Haliburton",
+         "lastName": "Haliburton"
+        },
+        "details": {
+         "type": "Hamstring",
+         "returnDate": "2026-12-07",
+         "fantasyStatus": {
+          "abbreviation": "GTD"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-10-28T21:41Z",
+        "athlete": {
+         "id": "4433076",
+         "displayName": "Ben Sheppard",
+         "lastName": "Sheppard"
+        },
+        "details": {
+         "type": "Knee",
+         "returnDate": "2027-01-02",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "team": {
+       "displayName": "Detroit Pistons",
+       "abbreviation": "DET"
+      },
+      "injuries": [
+       {
+        "status": "Day-To-Day",
+        "date": "2026-12-06T04:12Z",
+        "athlete": {
+         "id": "4278562",
+         "displayName": "Paul Reed",
+         "lastName": "Reed"
+        },
+        "details": {
+         "type": "Ankle",
+         "returnDate": "2026-12-10",
+         "fantasyStatus": {
+          "abbreviation": "GTD"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-06T02:03Z",
+        "athlete": {
+         "id": "2596112",
+         "displayName": "Javonte Green",
+         "lastName": "Green"
+        },
+        "details": {
+         "type": "Groin",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-04T22:19Z",
+        "athlete": {
+         "id": "4432166",
+         "displayName": "Cade Cunningham",
+         "lastName": "Cunningham"
+        },
+        "details": {
+         "type": "Knee",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-02T20:03Z",
+        "athlete": {
+         "id": "4433621",
+         "displayName": "Jalen Duren",
+         "lastName": "Duren"
+        },
+        "details": {
+         "type": "Ankle",
+         "detail": "Sprain",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-11-24T18:33Z",
+        "athlete": {
+         "id": "2990962",
+         "displayName": "Taurean Prince",
+         "lastName": "Prince"
+        },
+        "details": {
+         "type": "Knee",
+         "detail": "Surgery",
+         "returnDate": "2026-12-26",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "401910105": {
+   "gamepackageJSON": {
+    "header": {
+     "id": "401910105",
+     "competitions": [
+      {
+       "date": "2026-12-15T00:00Z",
+       "competitors": [
+        {
+         "homeAway": "home",
+         "team": {
+          "displayName": "Detroit Pistons",
+          "abbreviation": "DET"
+         }
+        },
+        {
+         "homeAway": "away",
+         "team": {
+          "displayName": "Brooklyn Nets",
+          "abbreviation": "BKN"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "injuries": [
+     {
+      "team": {
+       "displayName": "Detroit Pistons",
+       "abbreviation": "DET"
+      },
+      "injuries": [
+       {
+        "status": "Day-To-Day",
+        "date": "2026-12-06T04:12Z",
+        "athlete": {
+         "id": "4278562",
+         "displayName": "Paul Reed",
+         "lastName": "Reed"
+        },
+        "details": {
+         "type": "Ankle",
+         "returnDate": "2026-12-10",
+         "fantasyStatus": {
+          "abbreviation": "GTD"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-06T02:03Z",
+        "athlete": {
+         "id": "2596112",
+         "displayName": "Javonte Green",
+         "lastName": "Green"
+        },
+        "details": {
+         "type": "Groin",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-04T22:19Z",
+        "athlete": {
+         "id": "4432166",
+         "displayName": "Cade Cunningham",
+         "lastName": "Cunningham"
+        },
+        "details": {
+         "type": "Knee",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-12-02T20:03Z",
+        "athlete": {
+         "id": "4433621",
+         "displayName": "Jalen Duren",
+         "lastName": "Duren"
+        },
+        "details": {
+         "type": "Ankle",
+         "detail": "Sprain",
+         "returnDate": "2026-12-13",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-11-24T18:33Z",
+        "athlete": {
+         "id": "2990962",
+         "displayName": "Taurean Prince",
+         "lastName": "Prince"
+        },
+        "details": {
+         "type": "Knee",
+         "detail": "Surgery",
+         "returnDate": "2026-12-26",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "team": {
+       "displayName": "Brooklyn Nets",
+       "abbreviation": "BKN"
+      },
+      "injuries": [
+       {
+        "status": "Out",
+        "date": "2026-11-30T23:18Z",
+        "athlete": {
+         "id": "3150844",
+         "displayName": "Moritz Wagner",
+         "lastName": "Wagner"
+        },
+        "details": {
+         "type": "Knee",
+         "detail": "Soreness",
+         "returnDate": "2026-12-07",
+         "fantasyStatus": {
+          "abbreviation": "GTD"
+         }
+        }
+       },
+       {
+        "status": "Out",
+        "date": "2026-11-23T15:22Z",
+        "athlete": {
+         "id": "5279130",
+         "displayName": "Nolan Traore",
+         "lastName": "Traore"
+        },
+        "details": {
+         "type": "Hamstring",
+         "detail": "Strain",
+         "returnDate": "2027-01-27",
+         "fantasyStatus": {
+          "abbreviation": "OUT"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
