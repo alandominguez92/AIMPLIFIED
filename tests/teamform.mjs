@@ -201,7 +201,7 @@ const state = { entrySize: 2 };
 let P;
 try {
   P = new Function('state', ['esc', 'ptDayOf', 'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'PP_BREAK_EVEN', 'TEAM_FORM_SPORTS', 'tfKey',
-    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
+    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
     + '\nreturn { teamFormClub, teamFormLine, teamRestText, teamFormHtml, teamFormInjOf, mlGameInj, legVenue, trendWindows, trendHtml };')(state);
 } catch (e) { console.log(`  FAIL  team form lifts out of app.js (${e.message})`); process.exit(1); }
 // The page's read: the clubs whose schedules are recorded, and every other club by name with no games.

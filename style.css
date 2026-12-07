@@ -3950,6 +3950,9 @@ b.tr-kind-mu { color:var(--textDim); }
 .tf-met { margin:6px 0 0; font-size:13px; line-height:1.5; color:var(--textDim); }
 .tf-met b { color:var(--text); }
 .tf-s { white-space:nowrap; }
+/* Scored / Allowed a game (2026-12-06): the season's, then the last five's, dimmer, kept on one line
+   ("· L5 115.2") so it wraps whole under the season's where a side is narrow. */
+.tf-l5v { color:var(--textFaint); white-space:nowrap; }
 .tf thead td { border-top:0; }
 /* A game line runs to about 16 characters of mono ("W 131-116 vUTAH", 117px at 12px): under 390
    the label column narrows so two of them still fit at 375; under 375 they can't beside a label,

@@ -7928,8 +7928,26 @@
     const prev = before.length ? before[before.length - 1] : null;
     const days = prev ? Math.round((Date.parse(ptDayOf(t)) - Date.parse(ptDayOf(Date.parse(prev[0])))) / 86400e3) : null;
     const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
-    return { rec: rec(played), n: played.length, run, last5: played.slice(-5).reverse().map(show), home,
-      at: home == null ? null : rec(played.filter((g) => g[2] === (home ? 1 : 0))), days, h2h: opp ? played.filter((g) => g[1] === opp).map(show) : [] };
+    // Points (the NHL's goals) for and against a game, the season's and the last five's
+    // (2026-12-06, the owner's "yes, add both after the NFL build").
+    const avg = (gs, i) => (gs.length ? gs.reduce((s, g) => s + g[i], 0) / gs.length : null), l5 = played.slice(-5);
+    return { rec: rec(played), n: played.length, run, last5: l5.slice().reverse().map(show), home,
+      at: home == null ? null : rec(played.filter((g) => g[2] === (home ? 1 : 0))), days, h2h: opp ? played.filter((g) => g[1] === opp).map(show) : [],
+      pf: avg(played, 3), pa: avg(played, 4), pf5: avg(l5, 3), pa5: avg(l5, 4) };
+  }
+  // The last six meetings of A and H before a game (pure, 2026-12-06, the owner's "yes, add both
+  // after the NFL build"): this season's (h2h, A's side, as teamFormLine gives them) and last
+  // season's from the read's prev ([start, away, home, away's score, home's, past regulation, a
+  // playoff game]), newest first, in h2h's shape with last: true and po on last season's. Null
+  // when the read has no last season (the block then says this season's alone).
+  function teamFormMeets(sport, A, H, h2h) {
+    const p = state.teamForm && state.teamForm[sport] && state.teamForm[sport].prev;
+    if (!p || !Array.isArray(p.games)) return null;
+    const old = p.games.filter((g) => (g[1] === A.code && g[2] === H.code) || (g[1] === H.code && g[2] === A.code)).map((g) => {
+      const h = g[2] === A.code, us = h ? g[4] : g[3], them = h ? g[3] : g[4];
+      return { r: us > them ? 'W' : us === them ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L', s: `${us}-${them}`, o: H.code, h, d: g[0], ot: g[5] === 1, po: g[6] === 1, last: true };
+    });
+    return [...(h2h || []), ...old].sort((x, y) => Date.parse(y.d) - Date.parse(x.d)).slice(0, 6);
   }
   // Rest as each sport says it: the NBA's and the NHL's days off, a back-to-back flagged; the NFL's
   // week, short (a Thursday game) or off a bye.
@@ -7962,21 +7980,36 @@
     const injCell = (c) => { const x = sideInj(c); if (!x) return '—'; const l = [...(x.out || []).map((p) => p.n), ...(x.gtd || []).map((p) => `${p.n} (?)`)]; return l.length ? esc(l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '')) : 'None listed'; };
     // Each meeting as who won and where ("Pistons won 121-113 at home"), not "at Pistons", which
     // read oddly when the home side won. The score is the winner's first; a tie says so.
-    const met = a.h2h.length
-      ? (() => { const w = a.h2h.filter((g) => g.r === 'W').length, tie = a.h2h.filter((g) => g.r === 'T').length, l = a.h2h.length - w - tie;
-        const lead = (w === l ? `Even ${w}-${l}` : w > l ? `${nm(A)} ${w}-${l}` : `${nm(H)} ${l}-${w}`) + (tie ? `-${tie}` : '');
-        // A score never breaks at its hyphen ("121-" / "113").
-        const sc = (s) => `<span class="tf-s">${esc(s)}</span>`;
-        const one = (g) => { if (g.r === 'T') return `${esc(day(g.d))}: tied ${sc(g.s)}`;
-          const aWon = g.r === 'W', winHome = aWon ? g.h : !g.h;
-          return `${esc(day(g.d))}: ${esc(aWon ? nm(A) : nm(H))} won ${sc(aWon ? g.s : g.s.split('-').reverse().join('-'))} ${winHome ? 'at home' : 'on the road'}${g.ot ? ' in OT' : ''}`; };
-        return `This season: <b>${esc(lead)}</b>. ${a.h2h.map(one).join('; ')}.` })()
-      : 'No meeting yet this season.';
+    const lead = (gs) => { const w = gs.filter((g) => g.r === 'W').length, tie = gs.filter((g) => g.r === 'T').length, l = gs.length - w - tie;
+      return (w === l ? `Even ${w}-${l}` : w > l ? `${nm(A)} ${w}-${l}` : `${nm(H)} ${l}-${w}`) + (tie ? `-${tie}` : ''); };
+    // A score never breaks at its hyphen ("121-" / "113").
+    const sc = (s) => `<span class="tf-s">${esc(s)}</span>`;
+    // Last season's with its year ("Apr 25, 2026") and a playoff game marked.
+    const when = (g) => esc(g.last ? new Date(Date.parse(g.d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }) : day(g.d)) + (g.po ? ' (playoffs)' : '');
+    const what = (g) => { if (g.r === 'T') return `tied ${sc(g.s)}`;
+      const aWon = g.r === 'W', winHome = aWon ? g.h : !g.h;
+      return `${esc(aWon ? nm(A) : nm(H))} won ${sc(aWon ? g.s : g.s.split('-').reverse().join('-'))} ${winHome ? 'at home' : 'on the road'}${g.ot ? ' in OT' : ''}`; };
+    const one = (g) => `${when(g)}: ${what(g)}`;
+    // The last six, this season's and last season's, newest first (teamFormMeets), once the read
+    // has last season; this season's alone, oldest first, until it does.
+    const six = teamFormMeets(sport, A, H, a.h2h);
+    const met = six
+      ? (() => { if (!six.length) return 'No meeting this season or last.';
+        if (six.length === 1) return `Last meeting, ${when(six[0])}: ${what(six[0])}.`;
+        const cur = six.filter((g) => !g.last);
+        const note = !cur.length ? ', all last season' : cur.length === six.length ? ', all this season' : `; this season, ${esc(lead(cur).replace(/^Even/, 'even'))}`;
+        return `Last ${six.length} meetings: <b>${esc(lead(six))}</b>${note}. ${six.map(one).join('; ')}.`; })()
+      : a.h2h.length ? `This season: <b>${esc(lead(a.h2h))}</b>. ${a.h2h.map(one).join('; ')}.` : 'No meeting yet this season.';
+    // Points (the NHL's goals) a game, the season's and the last five's.
+    const dp = sport === 'nhl' ? 2 : 1;
+    const per = (v, v5) => (v == null ? '—' : `${v.toFixed(dp)}${v5 != null ? ` <span class="tf-l5v">· L5 ${v5.toFixed(dp)}</span>` : ''}`);
     return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
       + `<thead><tr><td></td><th scope="col">${esc(nm(A))}</th><th scope="col">${esc(nm(H))}</th></tr></thead><tbody>`
       + row('Record', rec(a), rec(h))
       + row('Venue', at(a), at(h))
       + row('Rest', rest(a), rest(h))
+      + row('Scored', per(a.pf, a.pf5), per(h.pf, h.pf5), 'tf-pts')
+      + row('Allowed', per(a.pa, a.pa5), per(h.pa, h.pa5), 'tf-pts')
       + row('Last 5', games(a), games(h), 'tf-l5')
       + (Array.isArray(inj) && inj.length ? row('Injuries', injCell(A), injCell(H), 'tf-inj') : '')
       + `</tbody></table><p class="tf-met">${met}</p></div>`;

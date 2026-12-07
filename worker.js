@@ -409,7 +409,9 @@ const HANDLER = {
         // feeds the logged strikes and takedowns chances, so it reads before soccer's expected
         // starters, which go on no record.
         // lolTick (2026-11-28): League of Legends from Leaguepedia, whatever read is due.
-        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
+        // teamFormPrevTick (2026-12-06): last season's schedules for team form's meetings, a league a
+        // week, ~65 requests when due; last, so a short budget only delays it an hour (its lease).
+        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick, teamFormPrevTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
       })());
       return;
     }
@@ -10258,14 +10260,94 @@ async function teamFormInj(db, sport, now = Date.now()) {
   }
   return teams.length ? { at: iso(at), league: false, teams } : null;
 }
-// GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code, and
-// each club's injuries (teamFormInj). Free. Its query is in KEYED_BY_QUERY.
+// ---- Last season's meetings (2026-12-06, the owner's "yes, add both after the NFL build") ---------
+// Team form's meetings run back past this season, the last six, from last season's ESPN schedules:
+// each club's regular season and its playoffs (site.api, free, no user agent). Every game is in both
+// clubs' schedules, so it is kept once, and a club whose schedule doesn't answer loses nothing its
+// opponents' schedules have. Read on HIST_CRON's invocation (its own requests), one league a tick,
+// when the league's row for that season is missing or a week old, under a lease of an hour so a
+// refused read isn't asked again every two minutes. The route sends the meetings of the clubs that
+// play in the days ahead, not the whole season.
+const TEAM_FORM_PREV_EVERY_MS = 7 * 86400e3;
+const TEAM_FORM_PREV_LEASE_MS = 60 * 60e3;
+// The season before this one as ESPN numbers seasons (pure): the NBA's and the NHL's by the year they
+// end in (2026-27 is 2027), the NFL's by the year it starts.
+function teamFormPrevSeason(sport, now = Date.now()) {
+  const d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
+  return (sport === 'nfl' ? (m >= 3 ? y : y - 1) : (m >= 7 ? y + 1 : y)) - 1;
+}
+const teamFormPrevKey = (sport, now = Date.now()) => `team_form_prev:${sport}:${teamFormPrevSeason(sport, now)}`;
+// A season's games between clubs (pure), from each club's schedule as teamFormOf reads it ([start,
+// other club, 1 at home, its score, theirs, 1 past regulation]; reads: [{ ab, games, po: 1 for a
+// playoff schedule }]): each game once, oldest first, as [start, away, home, away's score, home's,
+// 1 past regulation, 1 a playoff game]. Games without both scores are left out.
+function teamFormMeetings(reads) {
+  const seen = new Map();
+  for (const r of reads || []) {
+    if (!r || !r.ab) continue;
+    for (const g of r.games || []) {
+      if (typeof g[3] !== 'number' || typeof g[4] !== 'number') continue;
+      const away = g[2] ? g[1] : r.ab, home = g[2] ? r.ab : g[1], k = `${g[0]}|${away}|${home}`;
+      if (!seen.has(k)) seen.set(k, [g[0], away, home, g[2] ? g[4] : g[3], g[2] ? g[3] : g[4], g[5] ? 1 : 0, r.po ? 1 : 0]);
+    }
+  }
+  return [...seen.values()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+}
+// Cron (HIST_CRON): last season's games, one league a tick, when due. What it read, or null.
+async function teamFormPrevTick(env, now = Date.now()) {
+  if (!env || !env.DB) return null;
+  const db = env.DB;
+  await ensureFeedCacheSchema(db);
+  for (const sport of Object.keys(TEAM_FORM)) {
+    const key = teamFormPrevKey(sport, now);
+    const row = await db.prepare('SELECT updated_at, claimed_until FROM feed_cache WHERE key=?').bind(key).first().catch(() => null);
+    if (row && row.updated_at && now - row.updated_at < TEAM_FORM_PREV_EVERY_MS) continue;
+    if (row && (row.claimed_until || 0) > now) continue;
+    if (!(await claimFeedRefresh(db, key, TEAM_FORM_PREV_LEASE_MS))) continue;
+    const path = TEAM_FORM[sport], season = teamFormPrevSeason(sport, now);
+    const get = async (u) => { try { const r = await fetch(u, { headers: { accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const clubs = teamFormClubs(await get(`${ESPN_SITE_V2}/${path}/teams`));
+    if (!clubs.length) return { sport, read: 0 };
+    const codes = new Map(clubs.map((cl) => [cl.id, cl.ab]));
+    const todo = clubs.flatMap((cl) => [{ cl, po: 0 }, { cl, po: 1 }]), reads = [];
+    let read = 0;
+    await Promise.all(Array.from({ length: TEAM_FORM_LANES }, async () => {
+      while (todo.length) {
+        const { cl, po } = todo.shift();
+        const f = teamFormOf(await get(`${ESPN_SITE_V2}/${path}/teams/${cl.id}/schedule?season=${season}&seasontype=${po ? 3 : 2}`), now, codes);
+        if (f) { reads.push({ ab: f.ab, games: f.games, po }); if (!po) read++; }
+      }
+    }));
+    // Most clubs' regular seasons, or the read waits out its lease and is asked again.
+    if (read < clubs.length / 2) return { sport, read };
+    const games = teamFormMeetings(reads);
+    await saveFeedCache(db, key, { at: now, season, clubs: read, of: clubs.length, games });
+    return { sport, season, read, games: games.length };
+  }
+  return null;
+}
+// Last season's meetings of the clubs that play from two days ago to TEAM_FORM_AHEAD_MS on (pure):
+// teams as teamFormLoad keeps them; prev the league's row. Null without one.
+function teamFormPrevFor(prev, teams, now = Date.now()) {
+  if (!prev || !Array.isArray(prev.games)) return null;
+  const pair = (x, y) => (x < y ? `${x}|${y}` : `${y}|${x}`), want = new Set();
+  for (const [ab, t] of Object.entries(teams || {})) {
+    for (const g of (t && t.games) || []) { const at = Date.parse(g[0]); if (at > now - 2 * 86400e3 && at < now + TEAM_FORM_AHEAD_MS) want.add(pair(ab, g[1])); }
+  }
+  return { season: prev.season, games: prev.games.filter((g) => want.has(pair(g[1], g[2]))) };
+}
+// GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code, each
+// club's injuries (teamFormInj) and last season's meetings of the clubs playing soon
+// (teamFormPrevFor). Free. Its query is in KEYED_BY_QUERY.
 async function teamFormRoute(env, url) {
   const sport = String(url.searchParams.get('sport') || '').toLowerCase();
   if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl or nfl' };
   const d = await teamFormLoad(env, sport);
   const inj = env && env.DB ? await teamFormInj(env.DB, sport).catch(() => null) : null;
-  return { sport, at: d && d.at ? new Date(d.at).toISOString() : null, teams: (d && d.teams) || {}, inj };
+  const now = Date.now();
+  const pc = env && env.DB && d && d.teams ? await loadFeedCache(env.DB, teamFormPrevKey(sport, now)) : null;
+  const prev = pc && pc.present ? teamFormPrevFor(pc.data, d.teams, now) : null;
+  return { sport, at: d && d.at ? new Date(d.at).toISOString() : null, teams: (d && d.teams) || {}, inj, prev };
 }
 
 // ESPN's injury list for a whole league, the NFL's and the NHL's (2026-11-29, the owner's "show if

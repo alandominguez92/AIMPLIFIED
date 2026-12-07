@@ -194,7 +194,8 @@ ok(r.status === 404, 'a match with nothing stored: refused');
 ok((await lines('GET')).body.lines.length === 4, 'and a reload shows the four saved');
 
 console.log('\n-- kept, and read a few at a time --');
-ok(/socBoxCatchUp, socExpectedTick\]\) await job\((env|d1Env\(env,)/.test(src), 'it runs last on the trigger: what goes on the record reads first');
+// Since 2026-12-06 team form's read of last season follows it, on no record either.
+ok(/socBoxCatchUp, socExpectedTick, teamFormPrevTick\]\) await job\((env|d1Env\(env,)/.test(src), 'it runs after everything on the record: what goes on the record reads first');
 const before = sq.prepare("SELECT updated_at FROM feed_cache WHERE key = ?").get(`soc_exp:${FIX}`).updated_at;
 NOW += 60e3;
 await histTick();
