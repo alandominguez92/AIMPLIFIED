@@ -3142,7 +3142,7 @@ async function liveNow(env) {
   if (!env || !env.DB) return cors(json([], 30));
   const now = Date.now();
   const feeds = liveFeeds(now);
-  const parts = await Promise.all([mlbLiveCards(env), nbaLiveCards(env, now, feeds), nhlLiveCards(env, now, feeds), mlLiveCards(env, now, feeds)]
+  const parts = await Promise.all([mlbLiveCards(env), nbaLiveCards(env, now, feeds), nhlLiveCards(env, now, feeds), mlLiveCards(env, now, feeds), nflPtdLiveCards(env, now, feeds)]
     .map((p) => p.catch(() => [])));
   return cors(json(parts.flat(), 30)); // 30s — live data
 }
@@ -3250,6 +3250,17 @@ function liveFeeds(now) {
       return mins(pbp) > mins(box) ? pbp.rows : box.rows;
     }),
     nhlBox: (id) => once('nhlbox:' + id, async () => { const j = await get(`https://api-web.nhle.com/v1/gamecenter/${id}/boxscore`); return j ? nhlBoxLines(j) : new Map(); }),
+    // An NFL game's passers (2026-12-07, the passing-TD unders on Picks). Read through HOU @ PIT
+    // on Dec 6, site.api's summary ran ahead of the cdn box score at every one of 14 reads, by up
+    // to five minutes of play (12:15 of the 4th against 15:00), and read Final while the box
+    // was at 1:52. The summary first; the cdn box when it fails or has no passers.
+    nflPass: (id) => once('nflpass:' + id, async () => {
+      const sum = await get(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${id}`).catch(() => null);
+      const a = sum ? nflLivePassers(sum) : null;
+      if (a && a.passers.size) return a;
+      const box = await get(`https://cdn.espn.com/core/nfl/boxscore?xhr=1&gameId=${id}`).catch(() => null);
+      return box ? nflLivePassers(box) : a;
+    }),
   };
 }
 
@@ -3460,6 +3471,82 @@ async function nhlLiveCards(env, now, feeds) {
     const stat = Number(r.market === 'ast' ? b.a : b.p) || 0;
     cards.push(livePropCard('nhl', r, g, stat, r.market === 'ast' ? 'AST' : 'PTS', !!b.toi && b.toi !== '00:00',
       b.toi ? `${b.toi} on ice` : '', liveMeta(g), 'Over'));
+  }
+  return rankLive(cards, LIVE_PER_SPORT);
+}
+
+// Pure (2026-12-07): every passer's line in an ESPN NFL game package -- site.api's summary or the
+// cdn box score's gamepackageJSON, the same boxscore in each -- with the game's own clock and score.
+// passers: base name -> { name, team, td, cmp, att, yds }.
+function nflLivePassers(j) {
+  const g = (j && (j.gamepackageJSON || j)) || {};
+  const comp = ((g.header || {}).competitions || [])[0] || {}, st = comp.status || {};
+  const state = ((st.type || {}).state) || '';
+  const passers = new Map();
+  for (const t of ((g.boxscore || {}).players || [])) {
+    const cat = (t.statistics || []).find((x) => x.name === 'passing');
+    if (!cat) continue;
+    const lab = (cat.labels || []).map((l) => String(l).toUpperCase());
+    const ti = lab.indexOf('TD'), ci = lab.indexOf('C/ATT'), yi = lab.indexOf('YDS');
+    if (ti < 0) continue;
+    for (const a of (cat.athletes || [])) {
+      const nm = (a.athlete || {}).displayName, s = a.stats || [];
+      const td = Number(s[ti]);
+      if (!nm || !Number.isFinite(td)) continue;
+      const [cmp, att] = String(ci < 0 ? '' : s[ci] || '').split('/').map(Number);
+      passers.set(nflBaseName(nm), { name: nm, team: (t.team || {}).abbreviation || '', td, cmp: cmp || 0, att: att || 0, yds: Number(s[yi]) || 0 });
+    }
+  }
+  const side = (h) => (comp.competitors || []).find((c) => c.homeAway === h) || {};
+  const h = side('home'), a = side('away');
+  const clock = state === 'post' ? { gone: 1, label: 'Final' } : espnGone(st, 15);
+  return { state, gone: clock.gone, label: clock.label, passers,
+    homeAb: (h.team || {}).abbreviation || '', awayAb: (a.team || {}).abbreviation || '', hs: Number(h.score) || 0, as: Number(a.score) || 0 };
+}
+// The game's mean a Poisson count needs for an under's chance: P(X <= floor(line)) = p. The
+// passing-TD legs carry the sharp books' chance and no projection; this is the projection that
+// chance implies (66.8% under 1.5 is 1.19 touchdowns a game).
+function poissonMeanForUnder(p, line) {
+  if (!(p > 0 && p < 1) || !(line >= 0)) return null;
+  const k = Math.floor(line);
+  const cdf = (m) => { let t = Math.exp(-m), s = t; for (let i = 1; i <= k; i++) { t *= m / i; s += t; } return s; };
+  let lo = 0, hi = 30;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (cdf(mid) > p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+// The NFL passing-TD unders on Picks of the day in progress (2026-12-07, the owner's "NFL legs on
+// Live", chosen Dec 5): the list's and the PrizePicks entry's, as the NBA's and NHL's are followed.
+// Scored against ESPN's own read of the game (feeds.nflPass), on its clock when that is further on
+// than the scoreboard's, and judged by liveUnderState at the mean the sharp chance implies.
+async function nflPtdLiveCards(env, now, feeds) {
+  const days = [ptDateOf(now), ptDateOf(now - 864e5)];
+  await ensureDayPickSchema(env.DB);
+  const legs = ((await env.DB.prepare("SELECT * FROM daypicks WHERE date IN (?, ?) AND (on_list = 1 OR in_pool = 1) AND kind = 'nfl_ptd'").bind(...days).all()).results || [])
+    .filter((r) => { const t = Date.parse(r.commence); return t <= now && t > now - LIVE_LOOKBACK_MS; });
+  if (!legs.length) return [];
+  const games = ((await feeds.nfl()) || []).map((x) => ({ ...x, home: x.homeAb, away: x.awayAb }));
+  if (!games.length) return [];
+  const cards = [];
+  for (const r of legs) {
+    const gm = await env.DB.prepare("SELECT home, away, point, win_prob, game_id FROM gmpicks WHERE sport = 'nflptd' AND date = ? AND game_id = ?")
+      .bind(r.src_date, r.game_id).first();
+    if (!gm) continue;
+    const player = String(gm.game_id).split('|')[1] || '';
+    const g = liveGameOf(games, NFL_ABBR[gm.home] || gm.home, NFL_ABBR[gm.away] || gm.away, nflLiveSame);
+    if (!g) continue;
+    const box = await feeds.nflPass(g.id);
+    if (!box || !box.passers.size) continue;
+    const s = box.passers.get(nflBaseName(player));
+    // Further on: finished over under way, then more of the game gone.
+    const rank = (st, gone) => ({ in: 1, post: 2 }[st] || 0) * 2 + gone;
+    const at = rank(box.state, box.gone) > rank('in', g.gone) ? box : g;
+    const pUnder = (gm.win_prob != null ? gm.win_prob : r.p) / 100;
+    const td = s ? s.td : 0;
+    cards.push({ sport: 'nfl', ...liveCard({ id: r.leg_id, pid: `nflptd${player}`, name: player, team: s ? s.team : '', pos: '',
+      stat: td, label: 'Pass TDs', line: gm.point, side: 'Under',
+      m: { away: at.awayAb, awayR: at.as, home: at.homeAb, homeR: at.hs, inning: at.label },
+      note: s ? `${s.cmp}/${s.att}, ${s.yds} yds` : 'no pass yet', progress: at.gone, edge: pUnder * 100, started: !!(s && s.att > 0) }),
+      state: liveUnderState(td, gm.point, at.gone, poissonMeanForUnder(pUnder, gm.point)), onPicks: true });
   }
   return rankLive(cards, LIVE_PER_SPORT);
 }

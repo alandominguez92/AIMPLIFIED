@@ -1,0 +1,1032 @@
+{
+ "source": "ESPN reads recorded through HOU @ PIT, Dec 6 2026 (401873107): the cdn undated scoreboard (this game and MNF, DAL @ SEA, kept), site.api summary and cdn box score, trimmed to status, score and passing. gmpicks: production /api/gmpicks-export?sport=nflptd, Stroud's row.",
+ "gmpicks": {
+  "sport": "nflptd",
+  "date": "2026-12-06",
+  "market": "pass_tds",
+  "league": "REG",
+  "week": 13,
+  "commence": "2026-12-07T01:20:00Z",
+  "away": "Houston Texans",
+  "home": "Pittsburgh Steelers",
+  "side": "under",
+  "point": 1.5,
+  "pick": "C.J. Stroud under 1.5",
+  "win_prob": 66.8,
+  "implied": 67.7,
+  "edge": -12.3,
+  "entry_price": -154,
+  "close_price": -210,
+  "book": "williamhill_us",
+  "fair_src": "fanduel",
+  "sharp_n": 1,
+  "result": "win",
+  "away_score": null,
+  "home_score": 1,
+  "game_id": "26bf8e165d2d273ed0772a355f07ab16|C.J. Stroud",
+  "model_ver": "gm-v2",
+  "entry_win_prob": 59.7,
+  "entry_edge": -5.2,
+  "entry_at": "2026-12-02T13:15:59.814Z",
+  "close_at": "2026-12-06T13:06:01.579Z"
+ },
+ "moments": {
+  "20261207T030642Z": {
+   "sb": {
+    "content": {
+     "sbData": {
+      "events": [
+       {
+        "id": "401873107",
+        "date": "2026-12-07T01:20Z",
+        "status": {
+         "period": 3,
+         "displayClock": "10:53",
+         "clock": 653,
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "10:53 - 3rd Quarter",
+          "shortDetail": "10:53 - 3rd"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "7",
+            "team": {
+             "abbreviation": "PIT",
+             "displayName": "Pittsburgh Steelers"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "3",
+            "team": {
+             "abbreviation": "HOU",
+             "displayName": "Houston Texans"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "401873108",
+        "date": "2026-12-08T01:15Z",
+        "status": {
+         "period": 0,
+         "displayClock": "0:00",
+         "clock": 0,
+         "type": {
+          "name": "STATUS_SCHEDULED",
+          "description": "Scheduled",
+          "id": "1",
+          "state": "pre",
+          "completed": false,
+          "detail": "Mon, December 7th at 8:15 PM EST",
+          "shortDetail": "12/7 - 8:15 PM EST"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "0",
+            "team": {
+             "abbreviation": "SEA",
+             "displayName": "Seattle Seahawks"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "0",
+            "team": {
+             "abbreviation": "DAL",
+             "displayName": "Dallas Cowboys"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "sum": {
+    "header": {
+     "competitions": [
+      {
+       "status": {
+        "displayClock": "9:33",
+        "period": 3,
+        "type": {
+         "id": "2",
+         "name": "STATUS_IN_PROGRESS",
+         "state": "in",
+         "completed": false,
+         "description": "In Progress",
+         "detail": "9:33 - 3rd Quarter",
+         "shortDetail": "9:33 - 3rd",
+         "statusPrimary": "9:33",
+         "statusSecondary": "3rd"
+        },
+        "isTBDFlex": false,
+        "displayPeriod": "3rd"
+       },
+       "competitors": [
+        {
+         "homeAway": "home",
+         "score": "7",
+         "team": {
+          "abbreviation": "PIT",
+          "displayName": "Pittsburgh Steelers"
+         }
+        },
+        {
+         "homeAway": "away",
+         "score": "3",
+         "team": {
+          "abbreviation": "HOU",
+          "displayName": "Houston Texans"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "boxscore": {
+     "players": [
+      {
+       "team": {
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "4432577",
+            "displayName": "C.J. Stroud"
+           },
+           "stats": [
+            "21/32",
+            "215",
+            "6.7",
+            "0",
+            "1",
+            "0-0",
+            "71.7"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "team": {
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Steelers"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "3116407",
+            "displayName": "Mason Rudolph"
+           },
+           "stats": [
+            "13/20",
+            "213",
+            "10.7",
+            "1",
+            "0",
+            "0-0",
+            "117.3"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "box": {
+    "gamepackageJSON": {
+     "header": {
+      "competitions": [
+       {
+        "status": {
+         "period": 3,
+         "displayClock": "14:00",
+         "isTBDFlex": false,
+         "displayPeriod": "3rd",
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "14:00 - 3rd Quarter",
+          "shortDetail": "14:00 - 3rd",
+          "statusSecondary": "3rd",
+          "statusPrimary": "14:00"
+         }
+        },
+        "competitors": [
+         {
+          "homeAway": "home",
+          "score": "7",
+          "team": {
+           "abbreviation": "PIT",
+           "displayName": "Pittsburgh Steelers"
+          }
+         },
+         {
+          "homeAway": "away",
+          "score": "3",
+          "team": {
+           "abbreviation": "HOU",
+           "displayName": "Houston Texans"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "boxscore": {
+      "players": [
+       {
+        "team": {
+         "abbreviation": "HOU",
+         "displayName": "Houston Texans"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "4432577",
+             "displayName": "C.J. Stroud"
+            },
+            "stats": [
+             "15/25",
+             "152",
+             "6.1",
+             "0",
+             "1",
+             "0-0",
+             "60.8"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "team": {
+         "abbreviation": "PIT",
+         "displayName": "Pittsburgh Steelers"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "3116407",
+             "displayName": "Mason Rudolph"
+            },
+            "stats": [
+             "13/20",
+             "213",
+             "10.7",
+             "1",
+             "0",
+             "0-0",
+             "117.3"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  "20261207T033349Z": {
+   "sb": {
+    "content": {
+     "sbData": {
+      "events": [
+       {
+        "id": "401873107",
+        "date": "2026-12-07T01:20Z",
+        "status": {
+         "period": 4,
+         "displayClock": "13:37",
+         "clock": 817,
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "13:37 - 4th Quarter",
+          "shortDetail": "13:37 - 4th"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "10",
+            "team": {
+             "abbreviation": "PIT",
+             "displayName": "Pittsburgh Steelers"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "10",
+            "team": {
+             "abbreviation": "HOU",
+             "displayName": "Houston Texans"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "401873108",
+        "date": "2026-12-08T01:15Z",
+        "status": {
+         "period": 0,
+         "displayClock": "0:00",
+         "clock": 0,
+         "type": {
+          "name": "STATUS_SCHEDULED",
+          "description": "Scheduled",
+          "id": "1",
+          "state": "pre",
+          "completed": false,
+          "detail": "Mon, December 7th at 8:15 PM EST",
+          "shortDetail": "12/7 - 8:15 PM EST"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "0",
+            "team": {
+             "abbreviation": "SEA",
+             "displayName": "Seattle Seahawks"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "0",
+            "team": {
+             "abbreviation": "DAL",
+             "displayName": "Dallas Cowboys"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "sum": {
+    "header": {
+     "competitions": [
+      {
+       "status": {
+        "displayClock": "12:15",
+        "period": 4,
+        "type": {
+         "id": "2",
+         "name": "STATUS_IN_PROGRESS",
+         "state": "in",
+         "completed": false,
+         "description": "In Progress",
+         "detail": "12:15 - 4th Quarter",
+         "shortDetail": "12:15 - 4th",
+         "statusPrimary": "12:15",
+         "statusSecondary": "4th"
+        },
+        "isTBDFlex": false,
+        "displayPeriod": "4th"
+       },
+       "competitors": [
+        {
+         "homeAway": "home",
+         "score": "10",
+         "team": {
+          "abbreviation": "PIT",
+          "displayName": "Pittsburgh Steelers"
+         }
+        },
+        {
+         "homeAway": "away",
+         "score": "10",
+         "team": {
+          "abbreviation": "HOU",
+          "displayName": "Houston Texans"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "boxscore": {
+     "players": [
+      {
+       "team": {
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "4432577",
+            "displayName": "C.J. Stroud"
+           },
+           "stats": [
+            "24/36",
+            "229",
+            "6.4",
+            "1",
+            "1",
+            "1-9",
+            "81.8"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "team": {
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Steelers"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "3116407",
+            "displayName": "Mason Rudolph"
+           },
+           "stats": [
+            "15/23",
+            "250",
+            "10.9",
+            "1",
+            "0",
+            "0-0",
+            "116.2"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "box": {
+    "gamepackageJSON": {
+     "header": {
+      "competitions": [
+       {
+        "status": {
+         "period": 4,
+         "displayClock": "15:00",
+         "isTBDFlex": false,
+         "displayPeriod": "4th",
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "15:00 - 4th Quarter",
+          "shortDetail": "15:00 - 4th",
+          "statusSecondary": "4th",
+          "statusPrimary": "15:00"
+         }
+        },
+        "competitors": [
+         {
+          "homeAway": "home",
+          "score": "10",
+          "team": {
+           "abbreviation": "PIT",
+           "displayName": "Pittsburgh Steelers"
+          }
+         },
+         {
+          "homeAway": "away",
+          "score": "10",
+          "team": {
+           "abbreviation": "HOU",
+           "displayName": "Houston Texans"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "boxscore": {
+      "players": [
+       {
+        "team": {
+         "abbreviation": "HOU",
+         "displayName": "Houston Texans"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "4432577",
+             "displayName": "C.J. Stroud"
+            },
+            "stats": [
+             "23/34",
+             "223",
+             "6.6",
+             "1",
+             "1",
+             "0-0",
+             "83.3"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "team": {
+         "abbreviation": "PIT",
+         "displayName": "Pittsburgh Steelers"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "3116407",
+             "displayName": "Mason Rudolph"
+            },
+            "stats": [
+             "15/23",
+             "250",
+             "10.9",
+             "1",
+             "0",
+             "0-0",
+             "116.2"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  "20261207T040959Z": {
+   "sb": {
+    "content": {
+     "sbData": {
+      "events": [
+       {
+        "id": "401873107",
+        "date": "2026-12-07T01:20Z",
+        "status": {
+         "period": 4,
+         "displayClock": "1:52",
+         "clock": 112,
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "1:52 - 4th Quarter",
+          "shortDetail": "1:52 - 4th"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "10",
+            "team": {
+             "abbreviation": "PIT",
+             "displayName": "Pittsburgh Steelers"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "10",
+            "team": {
+             "abbreviation": "HOU",
+             "displayName": "Houston Texans"
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "401873108",
+        "date": "2026-12-08T01:15Z",
+        "status": {
+         "period": 0,
+         "displayClock": "0:00",
+         "clock": 0,
+         "type": {
+          "name": "STATUS_SCHEDULED",
+          "description": "Scheduled",
+          "id": "1",
+          "state": "pre",
+          "completed": false,
+          "detail": "Mon, December 7th at 8:15 PM EST",
+          "shortDetail": "12/7 - 8:15 PM EST"
+         }
+        },
+        "competitions": [
+         {
+          "competitors": [
+           {
+            "homeAway": "home",
+            "score": "0",
+            "team": {
+             "abbreviation": "SEA",
+             "displayName": "Seattle Seahawks"
+            }
+           },
+           {
+            "homeAway": "away",
+            "score": "0",
+            "team": {
+             "abbreviation": "DAL",
+             "displayName": "Dallas Cowboys"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "sum": {
+    "header": {
+     "competitions": [
+      {
+       "status": {
+        "type": {
+         "id": "3",
+         "name": "STATUS_FINAL",
+         "state": "post",
+         "completed": true,
+         "description": "Final",
+         "detail": "Final",
+         "shortDetail": "Final"
+        },
+        "isTBDFlex": false
+       },
+       "competitors": [
+        {
+         "homeAway": "home",
+         "score": "13",
+         "team": {
+          "abbreviation": "PIT",
+          "displayName": "Pittsburgh Steelers"
+         }
+        },
+        {
+         "homeAway": "away",
+         "score": "10",
+         "team": {
+          "abbreviation": "HOU",
+          "displayName": "Houston Texans"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "boxscore": {
+     "players": [
+      {
+       "team": {
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "4432577",
+            "displayName": "C.J. Stroud"
+           },
+           "stats": [
+            "25/39",
+            "238",
+            "6.1",
+            "1",
+            "1",
+            "1-9",
+            "78.8"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "team": {
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Steelers"
+       },
+       "statistics": [
+        {
+         "name": "passing",
+         "labels": [
+          "C/ATT",
+          "YDS",
+          "AVG",
+          "TD",
+          "INT",
+          "SACKS",
+          "RTG"
+         ],
+         "athletes": [
+          {
+           "athlete": {
+            "id": "3116407",
+            "displayName": "Mason Rudolph"
+           },
+           "stats": [
+            "20/29",
+            "286",
+            "9.9",
+            "1",
+            "1",
+            "0-0",
+            "97.8"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "box": {
+    "gamepackageJSON": {
+     "header": {
+      "competitions": [
+       {
+        "status": {
+         "period": 4,
+         "displayClock": "1:52",
+         "isTBDFlex": false,
+         "displayPeriod": "4th",
+         "type": {
+          "name": "STATUS_IN_PROGRESS",
+          "description": "In Progress",
+          "id": "2",
+          "state": "in",
+          "completed": false,
+          "detail": "1:52 - 4th Quarter",
+          "shortDetail": "1:52 - 4th",
+          "statusSecondary": "4th",
+          "statusPrimary": "1:52"
+         }
+        },
+        "competitors": [
+         {
+          "homeAway": "home",
+          "score": "10",
+          "team": {
+           "abbreviation": "PIT",
+           "displayName": "Pittsburgh Steelers"
+          }
+         },
+         {
+          "homeAway": "away",
+          "score": "10",
+          "team": {
+           "abbreviation": "HOU",
+           "displayName": "Houston Texans"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "boxscore": {
+      "players": [
+       {
+        "team": {
+         "abbreviation": "HOU",
+         "displayName": "Houston Texans"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "4432577",
+             "displayName": "C.J. Stroud"
+            },
+            "stats": [
+             "25/39",
+             "238",
+             "6.1",
+             "1",
+             "1",
+             "1-9",
+             "78.8"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "team": {
+         "abbreviation": "PIT",
+         "displayName": "Pittsburgh Steelers"
+        },
+        "statistics": [
+         {
+          "name": "passing",
+          "labels": [
+           "C/ATT",
+           "YDS",
+           "AVG",
+           "TD",
+           "INT",
+           "SACKS",
+           "RTG"
+          ],
+          "athletes": [
+           {
+            "athlete": {
+             "id": "3116407",
+             "displayName": "Mason Rudolph"
+            },
+            "stats": [
+             "19/28",
+             "276",
+             "9.9",
+             "1",
+             "1",
+             "0-0",
+             "96.7"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
