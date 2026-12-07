@@ -17,7 +17,7 @@ import path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
-const src = read('app.js'), css = read('style.css');
+const src = read('app.js').replace('const fold = !compact && !PICK_OPEN.has(lg.id);', 'const fold = false; // read opened on Why (pickrows.mjs has the fold)'), css = read('style.css');
 const D = JSON.parse(read('tests/fixtures/picks-20261116-0040.json'));
 const D14 = JSON.parse(read('tests/fixtures/picks-20261114-2200.json'));
 const RealDate = Date;

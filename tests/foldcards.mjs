@@ -18,7 +18,7 @@ import path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
-const src = read('app.js'), css = read('style.css');
+const src = read('app.js').replace('const fold = !compact && !PICK_OPEN.has(lg.id);', 'const fold = false; // read opened on Why (pickrows.mjs has the fold)'), css = read('style.css');
 const D = JSON.parse(read('tests/fixtures/picks-20261116-0040.json'));
 const RealDate = Date;
 const NOW = RealDate.parse(D.asOf);
@@ -94,7 +94,9 @@ const JO = F.legRow(jabari, true), JD = F.legRow(jabari, false);
 ok(JO.startsWith('<li class="lc lc-opened"><div class="lc-top" data-action="leg-open"'), 'opened: marked, and the row still folds it again');
 ok(/aria-expanded="true"/.test(JO) && /<span class="lc-chev" aria-hidden="true">less ▴<\/span>/.test(JO), 'aria-expanded true, "less ▴"');
 const body = (h) => h.slice(h.indexOf('<div class="lc-more">'));
-ok(tiles(JO) === tiles(JD) && tiles(JO) >= 2 && body(JO) === body(JD) && /<div class="lc-more">/.test(JO), 'For and Against and all with them exactly as Detailed draws them');
+// Detailed, read opened on Why, ends with Less (its fold); a row opened in Simple folds from its top.
+const noLess = (h) => h.replace(/<button type="button" class="lc-why"[^>]*>Less ▴<\/button>/, '');
+ok(tiles(JO) === tiles(JD) && tiles(JO) >= 2 && body(JO) === noLess(body(JD)) && /<div class="lc-more">/.test(JO) && /class="lc-why"[^>]*>Less ▴</.test(JD) && !/lc-why/.test(JO), 'For and Against and all with them exactly as Detailed draws them, Less aside');
 ok(/pp-projbar/.test(JO), 'his projection bar and his last games with them');
 const QC = F.legRow(leg('Derik Queen Under 6 REB'), true);
 ok(tiles(QC) === 0 && /aria-expanded="false"/.test(QC) && !/lc-opened/.test(QC), 'only that card: the next leg stays folded');
@@ -109,7 +111,7 @@ F.PICK_OPEN.delete(jid);
 ok(tiles(F.legRow(jabari, true)) === 0 && /aria-expanded="false"/.test(F.legRow(jabari, true)), 'a second tap folds it again');
 F.PICK_OPEN.clear();
 
-ok(!/leg-open|lc-nb|lc-chev/.test(F.legRow(jabari, false)), 'Detailed has nothing to open: every card is open');
+ok(!/lc-nb|lc-chev/.test(F.legRow(jabari, false)) && (F.legRow(jabari, false).match(/data-action="leg-open"/g) || []).length === 1, 'Detailed has no row to tap: its one button is Why (Less here, read open; since 2026-12-06)');
 const bestShut = F.legRow(jabari, true, '', true);
 ok(!/lc-nb|lc-chev/.test(bestShut) && (bestShut.match(/data-action="leg-open"/g) || []).length === 1 && /<button type="button" class="lc-why" data-action="leg-open"/.test(bestShut),
   'the best card: no name to tap, only its Why button opens it (since 2026-12-06; always open before)');

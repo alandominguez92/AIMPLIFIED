@@ -6566,6 +6566,12 @@
     if (out) compact = true;
     // Open, its leaning tags move into For and Against (legCase); closed, they stay tags.
     const caseOn = !compact;
+    // Folded (2026-12-06, the owner, of Detailed and the NBA tab: "the page is not smaller. The for and
+    // against information let's hide it, maybe show it once we click on that pick. Let's do something
+    // similar for the moneyline"): every card in full, Picks' and the tabs', large or not, shows its
+    // takeaways and a Why button; tapped (PICK_OPEN), For and Against, his games, team form, the price and
+    // every book as before. A row opened in Simple is in full already.
+    const fold = !compact && !PICK_OPEN.has(lg.id);
     const on = !!state.slip[offerLeg(lg)];
     const star = out && !on ? '<span class="lc-star lc-star-off" aria-hidden="true"></span>'
       : `<button type="button" class="lc-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.title)} ${on ? 'from' : 'to'} your slip">${on ? '★' : '☆'}</button>`;
@@ -6596,6 +6602,8 @@
     const it = injuryTag(x);
     if (it) for (const t of it.parts || [it.text]) { tags.push(`<span class="${it.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(it.title)}">${esc(t)}</span>`); notes.push({ warn: !!it.warn, text: t }); }
     const injTags = tags.slice(injFrom);
+    // A moneyline's injury report folded to one note, the report in its title and under Why.
+    if (fold && team && injTags.length > 1) tags.splice(injFrom, injTags.length, `<span class="tc-wait" title="${esc(injTags.map((t) => t.replace(/<[^>]*>/g, '')).join(' · '))}">${injTags.length} injury notes · in Why</span>`);
     const gn = goalieNote(x);
     if (gn) { tags.push(`<span class="${gn.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(gn.title)}">${esc(gn.text)}</span>`); notes.push({ warn: !!gn.warn, text: gn.text }); }
     const mv = pickMoved(x);
@@ -6640,7 +6648,9 @@
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
     const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
     const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null) : '';
-    const more = compact ? '' : [
+    const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
+      : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
+    const more = compact ? '' : fold ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') + whyBtn(false) : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
@@ -6652,6 +6662,8 @@
       priceSparkHtml(x.hist),
       team ? '' : betLinkHtml(legLink(x)),
       booksHtml(x.books, team),
+      // Open on Why: Less folds it again (a row opened in Simple folds from its top).
+      compact || opened ? '' : whyBtn(true),
     ].join('');
     // The NBA tab's rebounds and assists unders take a line set on them too (lineStep).
     const stepper = !compact && (x.kind === 'nba_reb_gap' || x.lineStep) && x.spec && x.spec.pp ? ppLineStepHtml(x.legId, x.spec.pp.line, x.lineSet ? x.lineSet.read : x.spec.pp.line, x.lineSet, x.commence) : '';
@@ -6687,11 +6699,7 @@
       const kicker = cx.sport ? `Best ${PICK_SPORT[cx.sport] || cx.sport} leg still open`
         : `${pickDayWord(x.commence) ? `${pickDayWord(x.commence)} best` : 'Best'} leg`;
       const hid = cx.sport ? `lcBestH-${cx.sport}` : 'lcBestH';
-      // On Picks, short (2026-12-06, the owner: "The for and against information let's hide it, maybe show it
-      // once we click on that pick"): its takeaways, then Why opens For and Against, his games, the price
-      // and every book; the slip button stays. A sport tab's best card stays in full.
-      const shut = !cx.sport && !PICK_OPEN.has(lg.id);
-      const why = cx.sport ? '' : `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${!shut}">${shut ? 'Why: for and against, his games, every book ▾' : 'Less ▴'}</button>`.replace('his games, ', team ? '' : 'his games, ');
+      // Folded as every card is (fold): its takeaways and Why, the slip button under them.
       return `<article class="lc lc-best" aria-labelledby="${hid}">`
         + `<div class="lc-bh"><h3 class="lc-kick" id="${hid}">${esc(kicker)}</h3><span class="lc-meta">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span></div>`
         // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size").
@@ -6699,9 +6707,8 @@
         + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
-        + (shut ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') : more ? `<div class="lc-more">${more}</div>` : '')
+        + (more ? `<div class="lc-more${fold ? ' lc-folded' : ''}">${more}</div>` : '')
         + stepper
-        + why
         + `<button type="button" class="lc-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}">${on ? 'On your slip · tap to remove' : 'Add to slip'}</button>`
         + '</article>';
     }
@@ -6717,7 +6724,7 @@
       // Out, only what ESPN lists: his run, the model's bit and the line tags are numbers too.
       + ((out ? injTags : tags).length ? `<span class="lc-tags">${(out ? injTags : tags).join(' ')}</span>` : '')
       + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span>${tap ? `<span class="lc-chev" aria-hidden="true">${opened ? 'less ▴' : 'more ▾'}</span>` : ''}</div></div>`
-      + (more ? `<div class="lc-more">${more}</div>` : '')
+      + (more ? `<div class="lc-more${fold ? ' lc-folded' : ''}">${more}</div>` : '')
       + stepper
       + `${foot || ''}</li>`;
   }

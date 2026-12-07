@@ -36,7 +36,7 @@ import path from 'node:path';
 const root = path.join(import.meta.dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
 const fx = (f) => JSON.parse(read(`tests/fixtures/${f}`));
-const src = read('app.js'), css = read('style.css'), wsrc = read('worker.js');
+const src = read('app.js').replace('const fold = !compact && !PICK_OPEN.has(lg.id);', 'const fold = false; // read opened on Why (pickrows.mjs has the fold)'), css = read('style.css'), wsrc = read('worker.js');
 const D = fx('picks-20261116-0040.json'), D14 = fx('picks-20261114-2200.json');
 const D10 = fx('picks-20261110.json'), D4 = fx('picks-pool-teams-20261104.json'), DJ = fx('picks-20261114-0004.json');
 const TK = fx('nhl-gamelog-20261130.json').logs['8479314'];

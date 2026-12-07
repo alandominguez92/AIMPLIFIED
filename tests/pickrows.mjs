@@ -9,8 +9,10 @@
 //     line over his last ten, and the edge over the entry's break-even take columns
 //   - takeaways are For and Against in a few words (legCase's short), the first for and the first against
 //     leading, then the notes to check, ▲ ▼ ! •; a moneyline adds Pinnacle's price and its fair one
-//   - Picks' best card is short: its takeaways and a Why button; tapped, For and Against, his games and
-//     every book as before. A sport tab's best card stays in full; Detailed keeps the cards.
+//   - every card in full is folded (the owner, of Detailed and the NBA tab: "the page is not smaller ... I do
+//     not see any changes"): Picks' and the tabs', the large card too, show their takeaways and a Why
+//     button; tapped, For and Against, his games, team form, the price and every book as before, and Less.
+//     A moneyline's injury report folds to one note. A row opened in Simple is in full already.
 //   - Simple until the reader chooses, on every screen
 //
 // Real data: production's Picks of Nov 14 (tests/fixtures/picks-20261114-2200.json).
@@ -111,14 +113,24 @@ console.log('\n-- the best card --');
 const wa = legOf('Deshaun Watson');
 const shut = F.legCardHtml(wa, true, '', true, PICKS);
 ok(!/class="lc-case"|class="lc-more"/.test(shut) && /<ul class="lt lc-take" aria-label="Takeaways"><li class="lt-up">/.test(shut), 'shut: no For and Against, no chart or books; its takeaways');
-ok(/<button type="button" class="lc-why" data-action="leg-open" data-leg="[^"]+" aria-expanded="false">Why: for and against, his games, every book ▾<\/button><button type="button" class="lc-add/.test(shut), 'Why, then the slip button');
+ok(/<button type="button" class="lc-why" data-action="leg-open" data-leg="[^"]+" aria-expanded="false">Why: for and against, his games, every book ▾<\/button><\/div><button type="button" class="lc-add/.test(shut), 'Why under its takeaways, then the slip button');
 F.PICK_OPEN.add(F.pickLeg(wa).id);
 const open = F.legCardHtml(wa, true, '', true, PICKS);
 F.PICK_OPEN.clear();
 ok(/class="lc-case"/.test(open) && /class="lc-more"/.test(open) && /aria-expanded="true">Less ▴<\/button>/.test(open) && !/lc-take/.test(open), 'tapped: For and Against, his games, the books, and Less');
 const tab = F.legCardHtml(wa, true, '', true, { ...PICKS, sport: 'nfl' });
-ok(/class="lc-case"/.test(tab) && !/lc-why/.test(tab), 'a sport tab\'s best card stays in full');
-ok(/<li class="lc">/.test(F.legCardHtml(dj, false, '', false, PICKS)) && /class="lc-case"/.test(F.legCardHtml(dj, false, '', false, PICKS)), 'Detailed: the cards in full, as before');
+ok(!/class="lc-case"|lgm-/.test(tab) && /class="lc-why"[^>]*aria-expanded="false"/.test(tab), 'a sport tab\'s large card folds the same');
+const djD = F.legCardHtml(dj, false, '', false, PICKS);
+ok(/^<li class="lc"><div class="lc-top">/.test(djD) && !/class="lc-case"|lgm-|pk-books/.test(djD) && /<div class="lc-more lc-folded"><ul class="lt lc-take" aria-label="Takeaways">/.test(djD)
+  && /class="lc-why"[^>]*aria-expanded="false">Why: for and against, his games, every book ▾/.test(djD), 'Detailed: each card its takeaways and Why, no For and Against, bars or books');
+F.PICK_OPEN.add(F.pickLeg(dj).id);
+const djDo = F.legCardHtml(dj, false, '', false, PICKS);
+F.PICK_OPEN.clear();
+ok(/class="lc-case"/.test(djDo) && /class="pk-books/.test(djDo) && /aria-expanded="true">Less ▴<\/button>/.test(djDo) && !/lc-take/.test(djDo), 'tapped: in full, and Less');
+const jagD = F.legCardHtml(jag, false, '', false, PICKS);
+ok(/Why: for and against, team form, injuries, every book ▾/.test(jagD) && !/class="lc-case"|tf-wrap|pk-books/.test(jagD), 'a moneyline: no team form or books until Why');
+ok(src.includes("if (fold && team && injTags.length > 1) tags.splice(injFrom, injTags.length,") && src.includes('${injTags.length} injury notes · in Why</span>`);'), 'its injury report folded to one note, the report in its title');
+ok(/const fold = !compact && !PICK_OPEN\.has\(lg\.id\);/.test(src) && !/const shut = /.test(src), 'one fold for every card, Picks\' and the tabs\'');
 
 console.log('\n-- where, and the style --');
 const fnBody = (name) => { const a = src.indexOf(`function ${name}(`); return src.slice(a, src.indexOf('\n  function ', a + 10)); };

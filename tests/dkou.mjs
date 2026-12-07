@@ -167,7 +167,7 @@ ok(YNG && same(YNG.dkOu, [1.5, 100, -128]) && YNG.odds === -128, `Picks' leg car
 
 // ---- the page ---------------------------------------------------------------------------------------
 console.log('\n-- the page --');
-const src = fs.readFileSync(BOARD + '/app.js', 'utf8').replace(/\r\n/g, '\n');
+const src = fs.readFileSync(BOARD + '/app.js', 'utf8').replace(/\r\n/g, '\n').replace('const fold = !compact && !PICK_OPEN.has(lg.id);', 'const fold = false; // read opened on Why (pickrows.mjs has the fold)');
 function closeFrom(text, at, isConst) {
   let depth = 0, seen = false;
   for (let i = at; i < text.length; i++) {
