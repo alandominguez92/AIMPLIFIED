@@ -201,7 +201,7 @@ const state = { entrySize: 2 };
 let P;
 try {
   P = new Function('state', ['esc', 'ptDayOf', 'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'TEAM_FORM_SPORTS', 'tfKey',
-    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf'].map(lift).join('\n')
+    'TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf'].map(lift).join('\n')
     + '\nreturn { teamFormClub, teamFormLine, teamFormMeets, teamFormHtml };')(state);
 } catch (e) { console.log(`  FAIL  team form lifts out of app.js (${e.message})`); process.exit(1); }
 // The page's read: the route's, with every other club by name and no games (as tests/teamform.mjs).
@@ -288,6 +288,29 @@ ok(same(cellsOf(orl, 'Scored').slice(1), ['—']), 'a side with no games read: a
 console.log('\n-- the style --');
 const css = fs.readFileSync(BOARD + '/style.css', 'utf8').replace(/\r\n/g, '\n');
 ok(/\.tf-l5v \{[^}]*white-space:nowrap/.test(css), 'the last five\'s figure stays on one line, dimmer');
+
+// The clubs' marks (2026-12-06, the owner's "show team logos and pictures on all stats";
+// tests/clubmarks.mjs holds the codes to ESPN's files): each Last 5 opponent's mark before its code.
+console.log('\n-- the clubs\' marks --');
+const l5Of = (h) => ((h.match(/<tr class="tf-l5"><th scope="row">Last 5<\/th><td>([\s\S]*?)<\/td><td>([\s\S]*?)<\/td>/) || []).slice(1));
+const [bosL5, detL5] = l5Of(bdH);
+const oppsIn = (cell) => [...cell.matchAll(/<span class="tf-g" title="([^"]*)">[\s\S]*?<span class="tf-o">([v@])(?:<span class="hs hs-team"[^>]*><span class="hs-mono">([A-Z]+)<\/span><img class="hs-img" src="[^"]*\/teamlogos\/nba\/500\/([a-z]+)\.png&[^"]*"[^>]*><\/span>)?<span class="tf-oc">([A-Z]+)<\/span><\/span>/g)]
+  .map((m) => ({ code: m[5], mark: m[4] || null, under: m[3] || null, title: m[1], at: m[2] }));
+const bo = oppsIn(bosL5 || ''), dt = oppsIn(detL5 || '');
+console.log(`  Celtics: ${bo.map((o) => `${o.code}:${o.mark}`).join(' ')} · Pistons: ${dt.map((o) => `${o.code}:${o.mark}`).join(' ')}`);
+ok(bo.length === 5 && dt.length === 5 && [...bo, ...dt].every((o) => o.mark === o.code.toLowerCase() && o.under === o.code),
+  'Celtics at Pistons: each Last 5 opponent\'s ESPN mark, its code under the mark and in a tf-oc after it');
+ok([...bo, ...dt].every((o) => new RegExp(`^[A-Z][a-z]{2} \\d{1,2} ${o.at === 'v' ? 'v' : '@'} ${o.code}$`).test(o.title)),
+  'each game\'s hover title names the opponent, the code no longer showing beside its mark');
+// A phone's column is ~130px: mark and code side by side ran into the next column (Dec 6 shots, 390
+// and 320). The code is hidden only beside a mark that has not failed; a failed mark is dropped.
+ok(/\.tf-o \.hs\.hs-none \{[^}]*display:none/.test(css)
+  && /\.tf-o \.hs:not\(\.hs-none\) \+ \.tf-oc \{[^}]*position:absolute[^}]*clip:rect\(0 0 0 0\)/.test(css)
+  && /\.tf-o \.hs \{[^}]*vertical-align:middle/.test(css), 'the code shows only where the mark fails, the mark centred on the line');
+const fmH = P.teamFormHtml('nhl', 'Florida Panthers', 'Montréal Canadiens', FT, null);
+ok(/<th scope="col"><span class="hs hs-team"[^>]*><span class="hs-mono">FLA<\/span><img class="hs-img" src="[^"]*\/teamlogos\/nhl\/500\/fla\.png&/.test(fmH)
+  && /<span class="tf-nm">Canadiens<\/span><\/th>/.test(fmH), 'Panthers at Canadiens: each column under its club\'s mark, the name beside it');
+ok(/\.tf-o \.hs \{[^}]*--hs-size:16px/.test(css) && /\.tf thead th \.hs \{[^}]*--hs-size:22px/.test(css), 'the marks at 16px in Last 5, 22px over a column');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

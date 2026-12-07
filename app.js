@@ -2055,6 +2055,39 @@
     const p = String(logo || '');
     return /^(nba|nfl|nhl|soccer|countries)\/500\/[a-z0-9]+\.png$/.test(p) ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${p}&w=128&h=128` : null;
   }
+  // A club's mark by its code (2026-12-06, the owner's "show team logos and pictures on all stats"):
+  // ESPN files it under its own code lower-cased, and where a code is another's -- the NHL's own
+  // (LAK, ESPN's LA), the site's NFL ones (WAS, LA) -- the short list below says which. Every file
+  // here is one tests/clubmarks.mjs holds to the worker's tables, which tests/faces.mjs holds to
+  // ESPN's recorded team lists. Null for a code it doesn't know: the code stays as text.
+  const CLUB_FILES = {
+    nba: 'atl bkn bos cha chi cle dal den det gs hou ind lac lal mem mia mil min no ny okc orl phi phx por sa sac tor utah wsh',
+    nhl: 'ana bos buf cgy car chi col cbj dal det edm fla la min mtl nsh nj nyi nyr ott phi pit sj sea stl tb tor utah van vgk wsh wpg',
+    nfl: 'ari atl bal buf car chi cin cle dal den det gb hou ind jax kc lv lac lar mia min ne no nyg nyj phi pit sf sea tb ten wsh',
+  };
+  const CLUB_FILE_ALIAS = {
+    nba: { GSW: 'gs', NOP: 'no', NYK: 'ny', SAS: 'sa', UTA: 'utah', PHO: 'phx', BRK: 'bkn' },
+    nhl: { LAK: 'la', NJD: 'nj', SJS: 'sj', TBL: 'tb', UTA: 'utah' },
+    nfl: { WAS: 'wsh', LA: 'lar' },
+  };
+  function clubLogoPath(sport, code) {
+    const files = CLUB_FILES[sport], c = String(code || '').trim().toUpperCase();
+    if (!files || !c) return null;
+    const f = (CLUB_FILE_ALIAS[sport] || {})[c] || c.toLowerCase();
+    return files.split(' ').includes(f) ? `${sport}/500/${f}.png` : null;
+  }
+  // A club's small mark by its code, over the code itself, which shows with no mark or a failed one.
+  const clubMarkHtml = (sport, code, size) => avatarHtml({ sport, isTeam: true, team: code, logo: clubLogoPath(sport, code), name: code, size });
+  // A face the worker sent with a row ({ sport, pid, team, logo }: history's legs, the edge bets):
+  // the player's photo by pid, else the club's mark; name gives the initials under it.
+  function faceHtml(f, name, size) {
+    if (!f || !f.sport) return '';
+    const team = !f.pid;
+    // A mark's own code ("nba/500/orl.png": ORL) for its initials, where the row sends no club.
+    const code = (/\/([a-z]{2,4})\.png$/.exec(String(f.logo || '')) || [])[1];
+    return avatarHtml({ sport: f.sport, playerId: f.pid, team: f.team, logo: f.logo,
+      name: team ? (f.team || (code ? code.toUpperCase() : name)) : name, isTeam: team, size });
+  }
   // A player: "Aaron Judge" -> "AJ", "B. Williamson" -> "BW". A club: a code
   // stays a code ("LAD"); one word gives its first three letters ("Liverpool"
   // -> "LIV", "Nashville SC" -> "NAS"); several give initials ("Sporting Kansas
@@ -6065,7 +6098,9 @@
     const s = x.spec || {};
     // A UFC moneyline is a fighter's: the photo, not a mark.
     const team = pickIsTeam(x) && (x.sport || s.sport) !== 'ufc';
-    return avatarHtml({ sport: x.sport || s.sport, playerId: s.playerId, team: s.team, logo: s.logo,
+    // An NFL quarterback by ESPN's id (2026-12-06, the worker's ptdFaces): his photo, not initials.
+    const qb = !team && (x.sport || s.sport) === 'nfl' && s.espnId;
+    return avatarHtml({ sport: qb ? 'nfl-espn' : x.sport || s.sport, playerId: qb ? s.espnId : s.playerId, team: s.team, logo: s.logo,
       name: team ? (s.team || String(x.title || '').replace(/ ML$/, '')) : (s.player || x.title), isTeam: team, size });
   }
 
@@ -6246,7 +6281,8 @@
         const m = mark[x.result] || ['·', 'pk-open'];
         const mv = typeof x.first === 'number' ? Math.round(x.p - x.first) : 0;
         const mvTxt = Math.abs(mv) >= 1 ? ` <span class="pk-lm${tone(mv)}" title="It joined the list at ${esc(pct0(x.first))}">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span>` : '';
-        return `<li><span class="pk-lr ${m[1]}">${m[0]}</span><span class="pk-ll">${esc(x.label)}</span><span class="pk-lp">${pct0(x.p)}${mvTxt}</span></li>`;
+        // The leg's face before it (2026-12-06), as on the Last night chips.
+        return `<li><span class="pk-lr ${m[1]}">${m[0]}</span><span class="pk-ll">${x.face ? faceHtml(x.face, x.label, 18) : ''}${esc(x.label)}</span><span class="pk-lp">${pct0(x.p)}${mvTxt}</span></li>`;
       };
       const legs = d.legs.map(legRow).join('');
       // The PrizePicks entry's legs at each start (2026-10-28): the day's
@@ -6262,7 +6298,7 @@
         + `<span class="pk-lp">${pct0(x.p)}</span></li>`).join('');
       const offN = (d.dropped || []).length ? `${d.dropped.length} off before the start` : '';
       return `<details class="pk-day"><summary><span class="pk-dd"><b>${esc(shortDay(d.date))}</b> ${[count, playing, offN].filter(Boolean).join(' · ')}</span>`
-        + `${ents ? `<span class="pk-des">${ents}</span>` : ''}</summary><ul class="pk-legs">${legs}${pool}${mlDay}${off ? `<li class="pk-offh">Off the list before the start</li>${off}` : ''}</ul></details>`;
+        + `${ents ? `<span class="pk-des">${ents}</span>` : ''}</summary><ul class="pk-legs${[...d.legs, ...(d.pool || []), ...(d.ml || [])].some((x) => x.face) ? ' pk-faces' : ''}">${legs}${pool}${mlDay}${off ? `<li class="pk-offh">Off the list before the start</li>${off}` : ''}</ul></details>`;
     });
     // The newest five days, the rest behind one button (2026-11-10, the owner's yes): by Nov 10
     // the fourteen cards were two phone screens. The totals above still count every day.
@@ -6971,7 +7007,9 @@
     const face = ents.map((g) => `<span class="rc-g"><span class="rc-w">${g.who}</span><b class="rc-n">${g.dec.length ? `${g.hit} of ${g.dec.length}` : ''}</b>`
       + `<span class="rc-x">${g.toGo ? `<span class="rc-pend">${g.toGo} ${today ? 'to go' : 'still to grade'}</span>` : ''}<span class="rc-dots">${g.dec.map((x) => (x.result === 'hit' ? '✓' : '✗')).join('')}</span></span></span>`).join('');
     const block = (g) => {
-      const chips = g.legs.map((x) => `<span class="rc-chip rc-${esc(x.result || 'open')}">${esc(glyph[x.result] || '·')} ${esc(shortLeg(x.label))}</span>`).join('');
+      // Each leg's face (2026-12-06, the owner's "show team logos and pictures on all stats"): the
+      // player or his club, a moneyline's club, as the worker's histFace has them; text where none.
+      const chips = g.legs.map((x) => `<span class="rc-chip rc-${esc(x.result || 'open')}${x.face ? ' has-hs' : ''}">${esc(glyph[x.result] || '·')} ${x.face ? faceHtml(x.face, shortLeg(x.label), 18) : ''}${esc(shortLeg(x.label))}</span>`).join('');
       const rows = [];
       // A game still to come can put a leg above these, so today's entries wait for the last of them.
       // The 6-Flex too, the entry the owner plays most (2026-11-14): Nov 13's moneyline entry went
@@ -7776,7 +7814,9 @@
   // it didn't, the line dashed across them, each game's number under its bar and the team he played
   // under that. Tonight's game is the dashed slot at the end. The scale tops out at the higher of
   // his best game and half again the line, so a 0.5 line sits low and a 0 is a stub.
-  function trendChartHtml(t, opp) {
+  // Each team as its mark (2026-12-06, the owner's "show team logos and pictures on all stats", as
+  // BettingPros' bars have them), over its code, which shows where a code has no mark.
+  function trendChartHtml(t, opp, sport) {
     const gs = trendGamesOf(t).slice(-10);
     if (!gs.length || typeof t.line !== 'number') return '';
     const under = t.side !== 'over';
@@ -7794,7 +7834,8 @@
       return `<span class="lgm-c"${tip ? ` title="${esc(`${tip}: ${e.v}`)}"` : ''}><span class="lgm-bar ${won[i] ? 'h' : 'm'}" style="height:${Math.round(e.v / top * 1000) / 10}%"></span></span>`;
     }).join('') + (next ? `<span class="lgm-c lgm-next" title="${esc(`Tonight v ${opp}`)}"><span class="lgm-slot"></span></span>` : '');
     const vals = gs.map((e, i) => `<span class="lgm-c ${won[i] ? 'h' : 'm'}">${esc(String(e.v))}</span>`).join('') + (next ? '<span class="lgm-c"></span>' : '');
-    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${esc(String(e.o || '').slice(0, 3))}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${esc(String(opp).slice(0, 3))}</span>` : '');
+    const mark = (code) => (sport && code && clubLogoPath(sport, code) ? clubMarkHtml(sport, code) : esc(String(code || '').slice(0, 3)));
+    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${mark(e.o)}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${mark(opp)}</span>` : '');
     const said = gs.map((e) => `${e.v}${e.o ? ` v ${e.o}` : ''}`).join(', ');
     return `<span class="lgm-bars" role="img" style="--lgm-n:${gs.length + (next ? 1 : 0)}" aria-label="${esc(`Last ${gs.length} games, oldest first: ${said}; line ${t.line}${next ? `; tonight v ${opp}` : ''}`)}">`
       + `<span class="lgm-plot" style="--lgm-line:${linePct}%">${plot}</span><span class="lgm-vals" aria-hidden="true">${vals}</span>`
@@ -7827,7 +7868,7 @@
     const order = gs.some((e) => e.o) ? '' : ', oldest first';
     const cap = `<span class="lgm-cap"><span>${esc(o.stat || (under ? 'Under' : 'Over'))}, last ${gs.length}${o.logged ? ' logged' : ''}${order} <span class="dot">·</span> avg ${esc(String(avg))}</span>`
       + `<span class="lgm-key"><i aria-hidden="true"></i>${esc(o.lineWord || 'PrizePicks')} ${esc(String(t.line))}</span></span>`;
-    return `<span class="lgm">${say}${row}${cap}${trendChartHtml(t, o.opp)}</span>`;
+    return `<span class="lgm">${say}${row}${cap}${trendChartHtml(t, o.opp, o.sport)}</span>`;
   }
   // Tonight's opponent of a player leg, by the code its season's games carry: the NBA's and the
   // NHL's from his team against the game's nicknames, the NFL's from the game's own codes.
@@ -7866,7 +7907,7 @@
       : o && o[0] === line && typeof o[1] === 'number' && typeof o[2] === 'number'
         ? { p: Math.round(imp(s.side === 'Over' ? o[1] : o[2]) / (imp(o[1]) + imp(o[2])) * 1000) / 10, src: 'DK', title: `DraftKings' chance at ${line}, its two prices de-vigged` }
         : null;
-    return trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
+    return trendHtml(trendAtLeg(x), { stat: legStatWord(x), opp: legOppCode(x), sport: s.sport || (x && x.sport), lineWord: x && x.lineSet ? 'Your line' : 'PrizePicks',
       logged: !!(x && x.spec && x.spec.market === 'pass_tds'), books, venue: legVenue(x) });
   };
   // ---- Team form (2026-12-05, the owner: "yes build team form") ------------------------------------
@@ -7970,7 +8011,11 @@
     const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H, t)) : null;
     const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
     const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
-    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${esc(g.o)}</span></span>`).join('') : '—');
+    // Each club's mark (2026-12-06, the owner's "show team logos and pictures on all stats"): over
+    // its column, and in place of each Last 5 opponent's code. On a phone a column is ~130px: the mark
+    // and the code side by side ran into the next column, so the code (tf-oc) stays for screen
+    // readers and the hover title, and shows only where there is no mark or it fails.
+    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))} ${g.h ? 'v' : '@'} ${esc(g.o)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o) : ''}<span class="tf-oc">${esc(g.o)}</span></span></span>`).join('') : '—');
     const rest = (f) => { const r = teamRestText(sport, f.days); return r ? `<span class="${r === 'Back-to-back' || /^Short/.test(r) ? 'tf-b2b' : ''}">${esc(r)}</span>` : '—'; };
     const row = (k, fa, fh, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${k}</th><td>${fa}</td><td>${fh}</td></tr>`;
     const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : 'l'}">${esc(f.run)}</span>` : ''}`;
@@ -8004,7 +8049,7 @@
     const dp = sport === 'nhl' ? 2 : 1;
     const per = (v, v5) => (v == null ? '—' : `${v.toFixed(dp)}${v5 != null ? ` <span class="tf-l5v">· L5 ${v5.toFixed(dp)}</span>` : ''}`);
     return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
-      + `<thead><tr><td></td><th scope="col">${esc(nm(A))}</th><th scope="col">${esc(nm(H))}</th></tr></thead><tbody>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h))
       + row('Venue', at(a), at(h))
       + row('Rest', rest(a), rest(h))
@@ -8083,7 +8128,10 @@
       + `<span class="pk-fold-k">${bets.length ? `${bets.length} bet${bets.length === 1 ? '' : 's'} at DraftKings` : 'None right now'}, and Check a price</span></summary>`
       + `<div class="tc-sub">At DraftKings: its prices that beat the sharp line (Pinnacle's where it quotes) by 1.5%+ on game lines, 3%+ on props${d && d.kelly && d.kelly.offPrice ? `, shorter than ${esc(AM(d.kelly.offPrice))}` : ''}. A quarter of Kelly's stake, as a share of your bankroll. Prices are the last read: check DraftKings before you bet.</div>`
       + (scale < 1 ? `<div class="tc-sub pk-capped">Held to your ${esc(String(cap))}% daily cap: each stake is ${Math.round(scale * 100)}% of its Kelly.</div>` : '');
-    const list = bets.length ? `<ol class="tc-legs pk-ev-list">${bets.map((b) => `<li><div class="tc-leg">`
+    // Each bet's face (2026-12-06, the owner's "show team logos and pictures on all stats"): the
+    // worker's, else initials (a soccer side, a fighter, a total), so the rows line up.
+    const betFace = (b) => faceHtml(b.face, b.label) ||avatarHtml({ sport: b.sport, name: String(b.label || '').replace(/ (ML|goals)$/, ''), isTeam: b.market === 'ml' || b.market === 'totals' });
+    const list = bets.length ? `<ol class="tc-legs pk-ev-list">${bets.map((b) => `<li><div class="tc-leg has-hs">${betFace(b)}`
       + `<span class="tc-l1"><b>${esc(b.label)}</b><span class="tc-p pk-ev-up">+${esc(String(b.ev))}%</span></span>`
       + `<span class="tc-l2"><span><span class="pk-sport">${esc(PICK_SPORT[b.sport] || b.sport)}</span> · ${esc(b.sub)} · <span class="pk-when">${esc(soccerKick(b.commence))}</span></span></span>`
       // The boards' own book names (2026-10-28): "betmgm" printed as it came.

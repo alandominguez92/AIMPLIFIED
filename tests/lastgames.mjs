@@ -192,7 +192,7 @@ function lift(name) {
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml',
-  'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml',
+  'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'trendChartHtml', 'trendHtml',
   'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'trendLookHtml', 'propData', 'propVals', 'propTrend',
   'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
@@ -278,7 +278,9 @@ ok(tkRates.join() === 'L5 100% 5/5 up,L10 80% 8/10 up,L20 70% 14/20 up,Season 67
   "Tkachuk's card on Nov 14: an assist in 5 of 5, 8 of 10, 14 of 20 and 14 of 21 -- no v DAL, he had not met Dallas");
 ok(/<span class="lgm-cap"><span>Assists, last 10 <span class="dot">·<\/span> avg 1\.3<\/span><span class="lgm-key"><i aria-hidden="true"><\/i>PrizePicks 0\.5<\/span><\/span>/.test(tkCard),
   'under them: "Assists, last 10 · avg 1.3" (0 4 0 1 1 3 1 1 1 1) and the line\'s key, PrizePicks 0.5');
-ok(/<span class="lgm-c lgm-tn">DAL<\/span>/.test(tkCard) && !/class="pk-trend"/.test(tkCard), "tonight's DAL in the last slot; the squares gone");
+// Tonight's club as its mark over its code since 2026-12-06 (tests/clubmarks.mjs).
+const tnMark = (code, file) => new RegExp(`<span class="lgm-c lgm-tn"><span class="hs hs-team"[^>]*><span class="hs-mono">${code}</span><img class="hs-img" src="[^"]*/teamlogos/${file}&`);
+ok(tnMark('DAL', 'nhl/500/dal.png').test(tkCard) && !/class="pk-trend"/.test(tkCard), "tonight's DAL in the last slot, as the Stars' mark; the squares gone");
 const tkSimple = card(tkX, true);
 ok(!/class="lgm"/.test(tkSimple) && /over in 8 of last 10/.test(text(tkSimple)), 'Simple keeps the run tag, "over in 8 of last 10", and no bars');
 state.trendLook = 'squares';
@@ -287,7 +289,7 @@ delete state.trendLook;
 ok(tkSq.includes(F.trendBarsHtml(tkThen)) && !/class="lgm"/.test(tkSq), 'set to Squares: the boxes exactly as before, and no bars');
 const djCard = card(djX, false);
 const djVs = djRows.filter((b) => b.opp === 'CHA');
-ok(/<span class="lgm-c lgm-tn">CHA<\/span>/.test(djCard) && (djVs.length ? new RegExp(`<span class="lgm-wk">v CHA<\\/span><b class="lgm-wr">\\d+%<\\/b><span class="lgm-wn">${djVs.filter((b) => b.blk > 0.5).length}/${djVs.length}<`).test(djCard) : !/<span class="lgm-wk">v CHA</.test(djCard)),
+ok(tnMark('CHA', 'nba/500/cha.png').test(djCard) && (djVs.length ? new RegExp(`<span class="lgm-wk">v CHA<\\/span><b class="lgm-wr">\\d+%<\\/b><span class="lgm-wn">${djVs.filter((b) => b.blk > 0.5).length}/${djVs.length}<`).test(djCard) : !/<span class="lgm-wk">v CHA</.test(djCard)),
   `Derrick Jones (NBA blocks): tonight's CHA, ${djVs.length ? `and v CHA over ${djVs.length} game${djVs.length === 1 ? '' : 's'}` : 'no v CHA: he had not met Charlotte'}`);
 ok(/Blocks, last 10/.test(djCard) && djThen.g.length === djRows.length, `his blocks from nba_box, ${djRows.length} games before Nov 15`);
 // Watson's passing TDs from the log to Oct 27: Weeks 3, 5, 6 and 7 -- the weeks his line was read.
@@ -296,7 +298,7 @@ const dwCard = card({ ...dwLeg, trend: dwT }, false);
 ok(dwT && JSON.stringify(dwT.g) === JSON.stringify([[2, 'CAR', '09-27'], [1, 'NYJ', '10-11'], [0, 'BAL', '10-18'], [0, 'TEN', '10-25']]),
   "Watson's four logged games, each with the club the Browns played");
 ok(/<span class="lgm-w thin"[^>]*><span class="lgm-wk">Logged<\/span><b class="lgm-wr">75%<\/b><span class="lgm-wn">3\/4<\/span>/.test(dwCard) && !/>Season</.test(dwCard)
-  && /Passing TDs, last 4 logged <span class="dot">·<\/span> avg 0\.8/.test(dwCard) && /<span class="lgm-c lgm-tn">HOU<\/span>/.test(dwCard),
+  && /Passing TDs, last 4 logged <span class="dot">·<\/span> avg 0\.8/.test(dwCard) && tnMark('HOU', 'nfl/500/hou.png').test(dwCard),
   'his card: Logged 75% 3/4, plain on four games, "Passing TDs, last 4 logged", and tonight HOU');
 
 console.log('\n-- 8. at a line set, and on the tabs --');

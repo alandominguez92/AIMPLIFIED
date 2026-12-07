@@ -9473,7 +9473,9 @@ async function evScan(env, now) {
       if (!g.fairSrc || g.fairSrc === 'MKT') continue;
       const sub = sport === 'ufc' ? `${g.away} v ${g.home}` : `${nick(g.away)} @ ${nick(g.home)}`;
       for (const [side, team, fair, price, book] of [['home', g.home, g.homeFair, g.homePrice, g.homeBook], ['away', g.away, g.awayFair, g.awayPrice, g.awayBook]]) {
-        add({ key: `${sport}:${g.id}:${side}`, sport, market: 'ml', label: `${nick(team)} ML`, sub, commence: g.commence,
+        // Each bet's face (2026-12-06): the club's mark; a fighter's initials, the board has no id.
+        const logo = moneylineLogo(sport, team);
+        add({ key: `${sport}:${g.id}:${side}`, sport, market: 'ml', label: `${nick(team)} ML`, sub, commence: g.commence, ...(logo ? { face: { sport, logo } } : {}),
           fair, price, book, fairSrc: g.fairSrc, asOf: snap.asOf, league: 'reg', grade: { t: 'side', sport, game_id: g.id, side },
           link: (side === 'home' ? g.homeLink : g.awayLink) || null, hk: [sport, g.id, histSide('h2h', side)],
           books: booksOf(g.bookPrices && g.bookPrices[side], g.links && g.links[side]) });
@@ -9492,17 +9494,22 @@ async function evScan(env, now) {
   const latest = new Map();
   for (const r of gm) { const k = `${r.sport}:${r.league}`; if (readAt(r) > (latest.get(k) || '')) latest.set(k, readAt(r)); }
   const current = (r) => Date.parse(readAt(r)) >= Date.parse(latest.get(`${r.sport}:${r.league}`)) - GM_READ_SLACK_MS;
+  // A quarterback's ESPN id, for his photo: one row, read only with a passing-TD under to price.
+  const qbIds = gm.some((r) => r.sport === 'nflptd' && current(r)) ? await nflPlayerIds(env.DB).catch(() => new Map()) : new Map();
   for (const r of gm) {
     if (!current(r)) continue;
     const now_ = rowPriceNow(r);
     const base = { commence: r.commence, fair: r.win_prob, price: now_.price, book: now_.book, fairSrc: r.fair_src, asOf: r.close_at || r.entry_at,
       link: r.link || null, hk: [r.sport, r.game_id, histSide(r.market, r.side, r.point)], books: now_.books };
     if (r.sport === 'nfl' && r.market === 'h2h') {
-      add({ ...base, key: `nfl:${r.game_id}:${r.pick}`, sport: 'nfl', market: 'ml', label: `${nflNick(r.pick)} ML`, sub: `${nflNick(r.away)} @ ${nflNick(r.home)}`, grade: gmGrade(r) });
+      const logo = moneylineLogo('nfl', r.pick);
+      add({ ...base, key: `nfl:${r.game_id}:${r.pick}`, sport: 'nfl', market: 'ml', label: `${nflNick(r.pick)} ML`, sub: `${nflNick(r.away)} @ ${nflNick(r.home)}`, grade: gmGrade(r),
+        ...(logo ? { face: { sport: 'nfl', logo } } : {}) });
     } else if (r.sport === 'nflptd') {
       const [, player] = String(r.game_id).split('|');
+      const qb = qbIds.get(nbaBaseName(player));
       add({ ...base, key: `ptd:${r.game_id}`, sport: 'nfl', market: 'pass_tds', prop: true, label: `${player} Under ${r.point} Pass TDs`,
-        sub: `${nflNick(r.away)} @ ${nflNick(r.home)}`, grade: gmGrade(r) });
+        sub: `${nflNick(r.away)} @ ${nflNick(r.home)}`, grade: gmGrade(r), ...(qb ? { face: { sport: 'nfl-espn', pid: qb.id } } : {}) });
     } else if (r.sport === 'soccer') {
       const league = (SOCCER_LEAGUES[r.league] && SOCCER_LEAGUES[r.league].label) || r.league || '';
       const label = r.market === 'totals' ? `${r.pick} goals` : r.side === 'draw' ? 'Draw' : `${r.pick} ML`;
@@ -9522,7 +9529,8 @@ async function evScan(env, now) {
     add({ key: `nbapp:${r.game_id}:${r.player}:${r.market}`, sport: 'nba', market: r.market, prop: true,
       label: `${r.player} Under ${r.point} ${PICKS_NBA_MK[r.market] || r.market}`, sub: `${lastWord(r.away)} @ ${lastWord(r.home)}`,
       commence: r.commence, fair: r.sharp_under, price: r.book_under, book: dkLine === r.book_line ? EDGE_BOOK : 'DK/FD', fairSrc: 'sharp books', asOf: r.close_at || r.captured_at,
-      grade: { t: 'under', date: r.date, game_id: r.game_id, player: r.player, market: r.market, line: r.point } });
+      grade: { t: 'under', date: r.date, game_id: r.game_id, player: r.player, market: r.market, line: r.point },
+      ...(r.player_id != null && /^\d+$/.test(String(r.player_id)) ? { face: { sport: 'nba', pid: String(r.player_id), ...(r.team ? { team: r.team } : {}) } } : {}) });
   }
   // off: past the bar at +300 or longer, logged and not shown.
   return { bets: out.sort((a, b) => b.ev - a.ev).slice(0, EV_MAX), off: off.sort((a, b) => b.ev - a.ev).slice(0, EV_MAX), all };
@@ -9887,6 +9895,9 @@ async function ensureDayPickSchema(db) {
   // The moneyline-only entry's (2026-11-01, mlPoolOf), kept the same way.
   await addColumns(db, 'daypicks', [['in_ml', 'INTEGER'], ['ml_p', 'REAL'], ['ml_rank', 'INTEGER']]);
   await db.prepare('CREATE INDEX IF NOT EXISTS daypicks_ml_open ON daypicks (in_ml) WHERE in_ml = 1 AND result IS NULL').run();
+  // The player's photo id as the leg carried it (2026-12-06, histFace): ESPN's for the NBA and UFC,
+  // the NHL's own, MLB's. Rows before have none, and show their club.
+  await addColumns(db, 'daypicks', [['photo_id', 'TEXT']]);
 }
 
 // Every leg that clears its kind's bar, for games starting in the next day.
@@ -10846,18 +10857,21 @@ function mlPoolOf(legs) {
 // as text the feed's '...T23:00:00Z' sorts after '...T23:00:00.123Z', so a
 // read in the first second of a start minute -- when the cron fires -- took a
 // game that had just started for one still to come, and marked its leg off.
+// A leg's photo id for the log (2026-12-06, histFace): its player's, or a UFC fighter's; none for a club.
+const legPhotoId = (l) => { const id = l && l.spec && l.spec.playerId; return id != null && /^\d+$/.test(String(id)) ? String(id) : null; };
 async function logDayPicks(db, list, unavailable, now, pool = [], mlPool = []) {
   await ensureDayPickSchema(db);
   const nowIso = new Date(now).toISOString();
   const stmts = list.map((l, i) => db.prepare(
-    `INSERT INTO daypicks (date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, commence, rank, on_list, seen_at, first_p, first_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)
+    `INSERT INTO daypicks (date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, commence, rank, on_list, seen_at, first_p, first_at, photo_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)
      ON CONFLICT(date, leg_id) DO UPDATE SET p = excluded.p, rank = excluded.rank, on_list = 1,
        seen_at = excluded.seen_at, label = excluded.label,
-       first_p = COALESCE(daypicks.first_p, excluded.first_p), first_at = COALESCE(daypicks.first_at, excluded.first_at)
+       first_p = COALESCE(daypicks.first_p, excluded.first_p), first_at = COALESCE(daypicks.first_at, excluded.first_at),
+       photo_id = COALESCE(daypicks.photo_id, excluded.photo_id)
      WHERE julianday(daypicks.commence) > julianday(?)`
   ).bind(ptDateOf(Date.parse(l.commence)), l.legId, l.kind, l.src.date, String(l.src.game_id), l.src.player_key || null,
-    l.src.market || null, l.src.team || null, l.title, l.p, l.commence, i + 1, nowIso, l.p, nowIso, nowIso));
+    l.src.market || null, l.src.team || null, l.title, l.p, l.commence, i + 1, nowIso, l.p, nowIso, legPhotoId(l), nowIso));
   const ids = list.map((l) => l.legId);
   const keep = [...unavailable];
   stmts.push(db.prepare(
@@ -10870,14 +10884,15 @@ async function logDayPicks(db, list, unavailable, now, pool = [], mlPool = []) {
   const logPool = (legs, inCol, pCol, rankCol) => {
     for (const [i, l] of legs.entries()) {
       stmts.push(db.prepare(
-        `INSERT INTO daypicks (date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, commence, on_list, ${inCol}, ${pCol}, ${rankCol})
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,0,1,?,?)
+        `INSERT INTO daypicks (date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, commence, on_list, ${inCol}, ${pCol}, ${rankCol}, photo_id)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,0,1,?,?,?)
          ON CONFLICT(date, leg_id) DO UPDATE SET ${inCol} = 1, ${pCol} = excluded.${pCol}, ${rankCol} = excluded.${rankCol},
            label = CASE WHEN daypicks.seen_at IS NULL THEN excluded.label ELSE daypicks.label END,
-           p = CASE WHEN daypicks.seen_at IS NULL THEN excluded.p ELSE daypicks.p END
+           p = CASE WHEN daypicks.seen_at IS NULL THEN excluded.p ELSE daypicks.p END,
+           photo_id = COALESCE(daypicks.photo_id, excluded.photo_id)
          WHERE julianday(daypicks.commence) > julianday(?)`
       ).bind(ptDateOf(Date.parse(l.commence)), l.legId, l.kind, l.src.date, String(l.src.game_id), l.src.player_key || null,
-        l.src.market || null, l.src.team || null, l.title, l.p, l.commence, l.p, i + 1, nowIso));
+        l.src.market || null, l.src.team || null, l.title, l.p, l.commence, l.p, i + 1, legPhotoId(l), nowIso));
     }
     const pids = legs.map((l) => l.legId);
     stmts.push(db.prepare(
@@ -11194,6 +11209,26 @@ function histDayEntries(l, tots) {
   }
   return entries;
 }
+// A logged leg's face on the history chips (2026-12-06, the owner's "show team logos and pictures
+// on all stats"), from the row alone, no read: the player's photo by the id kept with it (photo_id,
+// from that day), else his club's mark by its code, a moneyline's by its name. An MLB leg shows its
+// club: MLB's photo server gave every player the same home-plate graphic on Dec 6 (Judge's too, at
+// any size or referrer). Soccer's marks come from a scoreboard read, so a soccer leg has none, nor
+// has a passing-TD under (its row keeps no club) or a series; the page writes those as text.
+const NBA_LOGO_FILES = new Set(Object.values(NBA_LOGO));
+function histFace(r) {
+  const k = String((r && r.kind) || ''), sport = k.startsWith('soccer') ? 'soccer' : k.split('_')[0];
+  const t = String(r.team || '').trim();
+  const pid = r.photo_id != null && r.photo_id !== '' ? String(r.photo_id) : null;
+  // A photo's club by its code (the NHL's photos are filed under it); a fighter's row names him.
+  if (pid && ['nba', 'nhl', 'ufc'].includes(sport) && /^\d+$/.test(pid)) return { sport, pid, ...(/^[A-Z]{2,4}$/.test(t) ? { team: t } : {}) };
+  if (!t) return null;
+  if (sport === 'mlb') return /^[A-Z]{2,3}$/.test(t) ? { sport, team: t } : null;
+  if (/_ml$/.test(k) || sport === 'nfl') { const logo = moneylineLogo(sport, t); return logo ? { sport, logo } : null; }
+  if (sport === 'nba') { const c = t.toLowerCase(); return NBA_LOGO_FILES.has(c) ? { sport, logo: `nba/500/${c}.png` } : null; }
+  if (sport === 'nhl') { const c = nhlEspnAb(t); return c ? { sport, logo: `nhl/500/${c === 'UTA' ? 'utah' : c.toLowerCase()}.png` } : null; }
+  return null;
+}
 // The entries are the PrizePicks pool's from its first logged day (2026-10-28,
 // the owner's call): the list's top two were often moneylines PrizePicks does
 // not take, so its units graded entries that could not be placed. The days
@@ -11210,7 +11245,7 @@ function pickHistory(rows, poolRows = [], mlRows = [], opts = {}) {
   for (const r of poolRows) { if (!poolDay.has(r.date)) poolDay.set(r.date, []); poolDay.get(r.date).push({ ...r, p: r.pool_p != null ? r.pool_p : r.p }); }
   const poolSince = poolDay.size ? [...poolDay.keys()].sort()[0] : null;
   const listAll = histTotals(), listBefore = histTotals(), pooled = histTotals();
-  const legOut = (x) => ({ label: x.label, kind: x.kind, p: round1(x.p), first: x.first_p == null ? null : round1(x.first_p), result: x.result || null });
+  const legOut = (x) => { const f = histFace(x); return { label: x.label, kind: x.kind, p: round1(x.p), first: x.first_p == null ? null : round1(x.first_p), result: x.result || null, ...(f ? { face: f } : {}) }; };
   const days = [];
   const openDay = slateDate();
   for (const date of [...new Set([...byDay.keys(), ...poolDay.keys(), ...mlDay.keys()])].sort()) {
@@ -11276,7 +11311,8 @@ async function ppEntryRecord(env) {
 async function dayPickRecord(db) {
   await ensureDayPickSchema(db);
   // One read for the list's rows and the entry pool's (2026-10-28).
-  const both = (await db.prepare('SELECT date, kind, label, p, first_p, result, game_id, on_list, in_pool, pool_p, in_ml, ml_p FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
+  // The leg's club and photo id too, for its face on the chips (2026-12-06): the same rows.
+  const both = (await db.prepare('SELECT date, kind, label, p, first_p, result, game_id, on_list, in_pool, pool_p, in_ml, ml_p, team, photo_id FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
   const all = both.filter((r) => r.on_list === 1);
   const rows = all.filter((r) => r.result != null);
   const dec = rows.filter((r) => r.result === 'hit' || r.result === 'miss');
@@ -11537,6 +11573,7 @@ async function picksBoard(env) {
     const trends = new Map();
     const hists = new Map();
     try { await ptdTeams(legDb, onCard); } catch (e) { /* the leg stands without it */ }
+    try { await ptdFaces(legDb, onCard); } catch (e) { /* initials, as before */ }
     for (const f of [nbaTrends, nhlTrends, ptdTrends]) {
       try { for (const [k, v] of await f(legDb, onCard)) trends.set(k, v); } catch (e) { /* the list stands without them */ }
     }
@@ -15538,6 +15575,27 @@ async function ptdTeams(db, legs) {
     const [a, b] = sides.map((t) => past.filter((r) => nflAbbr(r.home) === t || nflAbbr(r.away) === t).length);
     if (a !== b) l.spec.team = a > b ? sides[0] : sides[1];
   }
+}
+
+// The NFL's players by name to ESPN's id (2026-12-06, the owner's "show team logos and pictures on
+// all stats"), for a quarterback's photo on a passing-TD leg, which carries his name alone: the NFL
+// props card's own list (PP_PROP_FORM, built off nfl_box), one row. Of two with one name, the one
+// who threw most in his team's last game (qb1).
+async function nflPlayerIds(db) {
+  const hit = await loadFeedCache(db, PP_PROP_FORM + 'nfl').catch(() => null);
+  const out = new Map();
+  for (const p of (hit && hit.present && hit.data && hit.data.players) || []) {
+    if (!p || p.id == null || !p.k || !/^\d+$/.test(String(p.id))) continue;
+    const had = out.get(p.k);
+    if (!had || (p.qb1 && !had.qb1)) out.set(p.k, { id: String(p.id), qb1: !!p.qb1 });
+  }
+  return out;
+}
+async function ptdFaces(db, legs) {
+  const want = legs.filter((l) => l.kind === 'nfl_ptd' && l.spec && l.spec.player && !l.spec.espnId);
+  if (!want.length) return;
+  const ids = await nflPlayerIds(db);
+  for (const l of want) { const q = ids.get(nbaBaseName(l.spec.player)); if (q) l.spec.espnId = q.id; }
 }
 
 // One player's per-game rows, newest first, from this season's regular season

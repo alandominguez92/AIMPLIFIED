@@ -288,8 +288,9 @@ function lift(name) {
   throw new Error(`could not lift ${name}`);
 }
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const hist = new Function('esc', ['shortDay', 'pct0', 'HIST_DAY_KEYS', 'HIST_DAYS_SHOWN', 'movedLineHtml', 'ppEntryRecordHtml', 'pickHistoryHtml'].map(lift).join('\n') + '\nreturn pickHistoryHtml;')(esc);
-const txt = (x) => x.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const hist = new Function('esc', ['shortDay', 'pct0', 'HIST_DAY_KEYS', 'HIST_DAYS_SHOWN', 'movedLineHtml', 'TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'faceHtml', 'ppEntryRecordHtml', 'pickHistoryHtml'].map(lift).join('\n') + '\nreturn pickHistoryHtml;')(esc);
+// A leg's face (2026-12-06) is aria-hidden: its initials aren't the row's words.
+const txt = (x) => x.replace(/<span class="hs[ "][^>]*><span class="hs-mono">[^<]*<\/span>(?:<img[^>]*>)?<\/span>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const hh = txt(hist(h));
 console.log('  ' + hh.slice(0, 520));
 ok(/What the PrizePicks entry would have paid, since Oct 26/.test(hh) && /Oct 26 .*Top 2 Power −1\.00u Top 3 Flex −1\.00u/.test(hh)

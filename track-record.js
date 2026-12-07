@@ -618,7 +618,7 @@
           ? '<b>' + esc(r.player) + '</b>'
             + (r.team ? ' <span class="tr-team">' + esc(r.team) + '</span>' : '')
           : (r.team ? '<b>' + esc(r.team) + ' starter</b>' : '<span class="tr-dash">—</span>');
-        var pick = who + '<span class="tr-line">' + esc(r.side) + ' ' + esc(r.line) + '</span>';
+        var pick = '<span class="tr-pick">' + rowFace(r) + '<span>' + who + '<span class="tr-line">' + esc(r.side) + ' ' + esc(r.line) + '</span></span></span>';
         return [
           '<span class="tr-date">' + esc(r.date) + '</span>',
           pick,
@@ -641,6 +641,38 @@
         : ' graded picks — the tables above describe the whole sample.');
     $('trLogSec').hidden = false;
   }
+
+  // A row's club (2026-12-06, the owner's "show team logos and pictures on all stats"): MLB's
+  // mark by the team's id, over its code, in app.js's avatar markup and style.css's .hs (the ids
+  // are app.js's MLB_TEAM_ID; tests/clubmarks.mjs holds the two equal). Not the player's photo:
+  // MLB's photo server gave every player the same home-plate graphic on Dec 6, Judge's too, at
+  // any size or referrer. A mark that fails is taken away, leaving the code.
+  var MLB_TEAM_ID = {
+    ARI: 109, AZ: 109, ATL: 144, BAL: 110, BOS: 111, CHC: 112, CWS: 145, CHW: 145, CIN: 113, CLE: 114,
+    COL: 115, DET: 116, HOU: 117, KC: 118, KCR: 118, LAA: 108, LAD: 119, MIA: 146, MIL: 158, MIN: 142,
+    NYM: 121, NYY: 147, ATH: 133, OAK: 133, PHI: 143, PIT: 134, SD: 135, SDP: 135, SF: 137, SFG: 137,
+    SEA: 136, STL: 138, TB: 139, TBR: 139, TEX: 140, TOR: 141, WSH: 120, WSN: 120,
+  };
+  function rowFace(r) {
+    var code = String(r.team || '').toUpperCase();
+    if (!/^[A-Z]{2,3}$/.test(code)) return '';
+    var id = Object.prototype.hasOwnProperty.call(MLB_TEAM_ID, code) ? MLB_TEAM_ID[code] : null;
+    return '<span class="hs hs-team' + (id ? '' : ' hs-none') + '" aria-hidden="true"><span class="hs-mono">' + code + '</span>'
+      + (id ? '<img class="hs-img" src="https://www.mlbstatic.com/team-logos/' + id + '.svg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '')
+      + '</span>';
+  }
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('hs-img')) {
+      var box = t.parentElement;
+      t.remove();
+      if (box) box.classList.add('hs-none');
+    }
+  }, true);
+  document.addEventListener('load', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('hs-img') && t.parentElement) t.parentElement.classList.add('hs-loaded');
+  }, true);
 
   // ---- shared -----------------------------------------------------------
   // Zero renders neutral, never red. Zero units is not a loss and a bare zero

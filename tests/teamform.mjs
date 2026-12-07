@@ -201,7 +201,7 @@ const state = { entrySize: 2 };
 let P;
 try {
   P = new Function('state', ['esc', 'ptDayOf', 'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'PP_BREAK_EVEN', 'TEAM_FORM_SPORTS', 'tfKey',
-    'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
+    'TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'trendGamesOf', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml'].map(lift).join('\n')
     + '\nreturn { teamFormClub, teamFormLine, teamRestText, teamFormHtml, teamFormInjOf, mlGameInj, legVenue, trendWindows, trendHtml };')(state);
 } catch (e) { console.log(`  FAIL  team form lifts out of app.js (${e.message})`); process.exit(1); }
 // The page's read: the clubs whose schedules are recorded, and every other club by name with no games.
@@ -250,7 +250,9 @@ const html = P.teamFormHtml('nba', 'Boston Celtics', 'Detroit Pistons', GAME, ()
 const cells = (k) => { const m = html.match(new RegExp(`<th scope="row">${k}</th><td>([\\s\\S]*?)</td><td>([\\s\\S]*?)</td>`)); return m ? [m[1].replace(/<[^>]+>/g, ''), m[2].replace(/<[^>]+>/g, '')] : null; };
 const det = P.teamFormLine(P.teamFormClub('nba', 'DET'), 'nba', GAME, 'BOS');
 console.log('  ' + ['Record', 'Venue', 'Rest', 'Injuries'].map((k) => `${k}: ${JSON.stringify(cells(k))}`).join(' | '));
-ok(/<th scope="col">Celtics<\/th><th scope="col">Pistons<\/th>/.test(html), 'the away side first, as the game is written: Celtics, Pistons');
+// Each column under its club's mark since 2026-12-06 (tests/clubmarks.mjs).
+ok(/<th scope="col"><span class="hs hs-team"[^>]*><span class="hs-mono">BOS<\/span><img class="hs-img" src="[^"]*\/teamlogos\/nba\/500\/bos\.png&[^"]*"[^>]*><\/span><span class="tf-nm">Celtics<\/span><\/th><th scope="col"><span class="hs hs-team"[^>]*><span class="hs-mono">DET<\/span><img class="hs-img" src="[^"]*\/teamlogos\/nba\/500\/det\.png&/.test(html),
+  'the away side first, as the game is written: Celtics, Pistons, each under its mark');
 ok(same(cells('Record'), [`14-8 ${bos.run}`, `${det.rec} ${det.run}`]) && same(cells('Venue'), [`Road ${bos.at}`, `Home ${det.at}`]) && cells('Rest')[0] === '2 days off',
   'record and run, road and home, rest');
 ok(same(cells('Injuries'), ['—', 'Jaden Ivey']) && /This season: /.test(html) && (html.match(/class="tf-g"/g) || []).length === 10,
