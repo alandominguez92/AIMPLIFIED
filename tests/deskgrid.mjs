@@ -121,7 +121,7 @@ ok(base && base.decl.display === 'grid', 'the lists are grids already (.tc-legs 
 console.log('\n5. Only the lists');
 // Every list of leg cards in app.js, and the section each one is drawn in.
 const fnOf = (at) => { const s = src.lastIndexOf('\n  function ', at); return (/function (\w+)\(/.exec(src.slice(s, s + 60)) || [])[1]; };
-const builders = [...src.matchAll(/<ol class="tc-legs pk-pool">/g)].map((m) => fnOf(m.index));
+const builders = [...src.matchAll(/<ol class="tc-legs pk-pool(?:">|\$\{)/g)].map((m) => fnOf(m.index));
 console.log('        lists built in: ' + builders.join(', '));
 ok(builders.length >= 6 && builders.every((f) => ['renderPicks', 'nflTodayParts', 'nbaPpCardHtml', 'nbaBlkMoreHtml', 'nhlPpCardHtml', 'tabMlHtml'].includes(f)), 'every list of leg cards comes from Picks or a tab\'s legs');
 const bodyOf = (name) => { const a = src.indexOf(`function ${name}(`); const b = src.indexOf('\n  function ', a + 10); return src.slice(a, b); };

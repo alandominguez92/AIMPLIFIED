@@ -193,8 +193,8 @@ ok(/case 'leg-view': \{\n\s+state\.legView = target\.dataset\.view === 'simple' 
   && /const v = localStorage\.getItem\('aimplified_leg_view'\);\n\s+if \(v === 'simple' \|\| v === 'detailed'\) state\.legView = v;/.test(src), 'the reader\'s choice of view is kept for the next visit');
 ok(/const pickLegView = \(\) => state\.legView \|\| \(window\.matchMedia && window\.matchMedia\('\(max-width: 640px\)'\)\.matches \? 'simple' : 'detailed'\);/.test(src),
   'until they choose: Simple on a phone, Detailed on a wide screen');
-ok(/const simple = pickLegView\(\) === 'simple';\n\s+const itemHtml = \(x\) => legRow\(x, simple\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
-  'every list card follows it; the best leg stays in full');
+ok(/const simple = pickLegView\(\) === 'simple';\n(?:\s*\/\/[^\n]*\n)*\s+const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{[^}]*tile: true \}\) : legRow\(x, simple\)\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
+  'every list card follows it (Simple as tiles since 2026-12-06, picktiles.mjs); the best leg stays in full');
 ok(/data-action="leg-view" data-view="\$\{v\}" aria-pressed="\$\{v === view\}"/.test(rpSrc), 'two buttons, the one in force pressed');
 ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'\]\.filter\(\(s\) => \[\.\.\.allProps, \.\.\.allMls\]\.some\(\(x\) => x\.sport === s\)\);/.test(rpSrc)
   && /const sport = sports\.includes\(state\.legSport\) \? state\.legSport : 'all';/.test(rpSrc), 'a sport button for each sport on the list (UFC and LoL too since 2026-11-30), all of them if the one picked has none');

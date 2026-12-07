@@ -6670,6 +6670,8 @@
     const pTitle = [x.pTitle || chanceNote, vText, vd != null && x.offPicks ? 'Held off Picks, so left plain' : ''].filter(Boolean).join('. ');
     const pctB = out ? '<b class="lc-pct lc-out" title="ESPN lists him out, so no chance is shown">—</b>'
       : `<b class="lc-pct${vTone}"${pTitle ? ` title="${esc(pTitle)}"` : ''}>${pct0(x.p)}</b>`;
+    // Picks' Simple view as tiles (legTileHtml); opened, the card in full across the row.
+    if (cx.tile && compact && tap && !best) return legTileHtml(x, { lg, team, on, star, name, pick, pctB, pSrc, dko, sportName, tags });
     if (best) {
       // On a sport tab, the mock's "Best NHL leg still open": the best whose game has not started.
       const kicker = cx.sport ? `Best ${PICK_SPORT[cx.sport] || cx.sport} leg still open`
@@ -6702,6 +6704,44 @@
       + (more ? `<div class="lc-more">${more}</div>` : '')
       + stepper
       + `${foot || ''}</li>`;
+  }
+  // A leg as a tile (2026-12-06, the owner, of BettingPros' props page: "i like the structure on this
+  // page, on how it shows the information and the players image along side first"; Picks' Today's
+  // legs in the Simple view only, their pick). Two across on a phone: the face first, the club's mark
+  // on its corner; the name and the game; a box with the stat, the line big and the price; whose
+  // chance it is and the number at the foot. A tap opens the card in full across the row (PICK_OPEN)
+  // with its notes; a leg with a caution among them says so, the notes in its title.
+  const TILE_STAT = { ast: 'Assists', reb: 'Rebounds', blk: 'Blocks', stl: 'Steals', '3pm': '3-pointers', pts: 'Points', sog: 'Shots on goal', 'pass tds': 'Passing TDs' };
+  function legTileHtml(x, c) {
+    const id = esc(c.lg.id);
+    const sp = (x.spec && x.spec.sport) || x.sport;
+    const code = pickTeamCode(x);
+    const logo = c.team || !code || sp === 'mlb' ? null : clubLogoPath(sp, code);
+    const mlbMark = !c.team && sp === 'mlb' && Object.prototype.hasOwnProperty.call(MLB_TEAM_ID, code.toUpperCase());
+    const badge = logo || mlbMark ? `<span class="gt-badge">${avatarHtml({ sport: sp, isTeam: true, team: code, logo, name: code, size: 24 })}</span>` : '';
+    const pm = String(c.pick || '').match(/^(Under|Over) (\S+) (.+)$/);
+    const stat = c.team ? 'To win' : pm ? TILE_STAT[pm[3].toLowerCase()] || pm[3] : c.pick;
+    const line = c.team ? (typeof x.odds === 'number' ? esc(AM(x.odds)) : pct0(x.p))
+      : pm ? `<i>${pm[1] === 'Under' ? 'U' : 'O'}</i>${esc(pm[2])}` : '';
+    const side = x.spec && x.spec.side;
+    const dkPx = c.dko && (side === 'Under' ? c.dko[2] : side === 'Over' ? c.dko[1] : null);
+    const px = c.team ? (typeof x.odds === 'number' ? 'best price' : 'win chance')
+      : typeof dkPx === 'number' ? `DK ${c.dko[0] !== Number(pm && pm[2]) ? `${c.dko[0]} ` : ''}${side[0]} ${AM(dkPx)}`
+      : typeof x.odds === 'number' ? AM(x.odds) : x.noDk ? 'not at DK' : '';
+    const bestMl = c.tags.find((t) => t.includes('class="lc-bestml"')) || '';
+    const notes = c.tags.filter((t) => t.includes('class="tc-wait"')).map((t) => t.replace(/<[^>]*>/g, '').trim()).filter(Boolean);
+    return `<li class="gt${c.on ? ' on' : ''}"><div class="gt-in" data-action="leg-open" data-leg="${id}">`
+      + c.star
+      + `<div class="gt-face">${pickFace(x, 72)}${badge}</div>`
+      + `<button type="button" class="gt-nm lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="false">${esc(c.name)}</button>`
+      + `<span class="gt-game">${code ? `<b class="tc-team">${esc(code)}</b> · ` : ''}${esc(x.sub)}</span>`
+      + `<span class="gt-when">${c.sportName} · ${esc(soccerKick(x.commence))}</span>`
+      + bestMl
+      + `<div class="gt-box"><span class="gt-stat">${esc(stat)}</span><span class="gt-line"${pm ? ` title="${esc(`${pm[1]} ${pm[2]}`)}"` : ''}>${line}</span>`
+      + `${px ? `<span class="gt-px">${esc(px)}</span>` : ''}</div>`
+      + (notes.length ? `<span class="gt-note" title="${esc(notes.join(' · '))}">${notes.length === 1 ? 'a note' : `${notes.length} notes`} to check</span>` : '')
+      + `<div class="gt-foot"><span class="gt-pk">${esc(c.pSrc)} ${x.kind === 'nba_reb_gap' ? 'rate' : 'chance'}</span>${c.pctB}</div>`
+      + '</div></li>';
   }
   function renderPicks() {
     const grid = document.getElementById('picksGrid');
@@ -6751,7 +6791,8 @@
     const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);
     // Simple (the top row) or Detailed (step 4): the reader's choice, else by the screen.
     const simple = pickLegView() === 'simple';
-    const itemHtml = (x) => legRow(x, simple);
+    // Simple as tiles (2026-12-06, legTileHtml); the best moneyline's id is set below, before any is drawn.
+    const itemHtml = (x) => (simple ? legCardHtml(x, true, '', false, { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null, tile: true }) : legRow(x, simple));
     // Entry math over the legs still to come: the top two as a 2-pick power,
     // and the average leg of three to six against the flex break-even.
     // An entry is built from the legs PrizePicks takes (2026-10-27): its
@@ -6859,7 +6900,7 @@
         + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
       + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>'
       + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
-    const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool">${xs.map(itemHtml).join('')}</ol>` : '');
+    const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool${simple ? ' pk-tiles' : ''}">${xs.map(itemHtml).join('')}</ol>` : '');
     const todayCard = `<section class="nba-pp pk-card pk-today${state.legHelp ? ' help-open' : ''}" aria-labelledby="pkTodayH">`
       + `<div class="pk-th"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><div class="pk-hctl">${viewBtns}${legHelpBtnHtml()}</div>`
       + '<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
