@@ -88,7 +88,7 @@ function lift(name) {
   throw new Error(`could not close ${name}`);
 }
 const NAMES = ['SOC_STAT', 'nbCdf', 'socChanceAt', 'socKey', 'socLineOf', 'socLean', 'socStatWords', 'SOC_POS', 'socPosWords', 'ptDayOf', 'pct1', 'pct0',
-  'miniBar', 'projLineHtml', 'LEG_OFFERS', 'offerLeg', 'socpLeg', 'socSaveHtml', 'socRecB', 'socPropRow', 'SOC_BEST_N', 'socRankP', 'socSideLineHtml', 'spBarHtml', 'PROP_GAME_HOURS', 'propDay', 'propDayName', 'propDayTitle', 'propDayWait', 'propKick', 'socMissWho', 'socMissTag', 'socPropsCardHtml',
+  'miniBar', 'projLineHtml', 'LEG_OFFERS', 'offerLeg', 'socpLeg', 'socSaveHtml', 'socRecB', 'NHL_PHOTO_SEASON', 'propFace', 'socPropRow', 'SOC_BEST_N', 'socRankP', 'socSideLineHtml', 'spBarHtml', 'PROP_GAME_HOURS', 'propDay', 'propDayName', 'propDayTitle', 'propDayWait', 'propKick', 'socMissWho', 'socMissTag', 'socPropsCardHtml',
   'socWeakStat', 'socBestByStat', 'socBestStripHtml', 'initialsOf', 'headshotUrl', 'avatarHtml'];
 const state = { socProps: board, socLines: {}, socSaved: {}, socSaving: {}, socOpen: {}, slip: {}, soccerLeague: 'all', socStat: 'best', socQuery: '' };
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -116,6 +116,10 @@ ok(/<button[^>]*class="sp-chip on"[^>]*data-stat="best"[^>]*>Best<\/button>/.tes
   'the card opens on Best, with a chip for each stat in words');
 ok(rows.length === 8 && new Set(rows.map((x) => x.r.id)).size === 8, `the top eight starters, one row each (${rows.length})`);
 ok(rows.every((x, i) => !i || leanOf(rows[i - 1].r).p >= leanOf(x.r).p), 'best first, by the chance at the line shown');
+// His photo by ESPN's id, first inside the row's tap (2026-12-07, the owner's "for players lets show their images").
+const rowHtml = (key) => (h.split(`data-sprow="${key}">`)[1] || '').split('</li>')[0];
+ok(rows.every((x) => /class="sp-tap[^"]*sp-hs"[^>]*>\s*<span class="hs/.test(rowHtml(x.key))
+  && rowHtml(x.key).includes(`src="https://a.espncdn.com/combiner/i?img=/i/headshots/soccer/players/full/${x.r.id}.png&amp;w=96&amp;h=70"`)), 'each row shows his photo by his ESPN id');
 const bestOf = (id) => Math.max(...m1.rows.filter((r) => r.id === id).map((r) => leanOf(r).p));
 ok(rows.every((x) => leanOf(x.r).p === bestOf(x.r.id)), 'and each row is that starter\'s strongest stat');
 const ranked = [...starters].map(bestOf).sort((a, b) => b - a);
@@ -127,7 +131,8 @@ ok(rowsOf(F.socPropsCardHtml()).length === starters.size, 'which lists every sta
 state.socAll = {};
 
 console.log('\n-- plain words --');
-const t = text(h);
+// A face's initials (2026-12-07) are a photo's stand-in, not words: Lionel Messi's would read "LM".
+const t = text(h.replace(/<span class="hs-mono">[^<]*<\/span>/g, ''));
 const codes = [...new Set(m1.rows.map((r) => r.pos).filter((p) => p && p !== 'G'))];
 ok(codes.length > 5 && !codes.some((c) => new RegExp(`(^|[ ·])${c}( |$)`).test(t)), `no ESPN position code on the card (${codes.join(', ')})`);
 ok(!/\b(Tkl|SOT|ShAst|Clr|Crs|Pass \d|G\+A|GA \d)\b/.test(t), 'no stat abbreviation');

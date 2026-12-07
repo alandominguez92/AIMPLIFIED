@@ -3334,6 +3334,12 @@ b.tr-kind-mu { color:var(--textDim); }
 .tc-leg.has-hs .tc-l2 { flex-wrap:wrap; row-gap:2px; }
 .tc-leg.has-hs .tc-l2 > span:first-child { flex:1 1 170px; min-width:0; }
 .tc-l2 .tc-team, .hl-game .tc-team { font-weight:600; color:var(--text); }
+/* A props card's row (2026-12-07, the owner's "for players lets show their images"): the face sits
+   inside the row's tap, so a tap on it opens the row too; the line setter under it keeps the width. */
+.sp-tap.sp-hs { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:11px; align-items:start; }
+.sp-tap.sp-hs > .hs { grid-row:1 / span 2; margin-top:1px; }
+.sp-tap.sp-hs > :not(.hs) { grid-column:2; min-width:0; }
+.sp-out .sp-tap.sp-hs > .hs { opacity:.55; }
 
 /* ---- The night's best leg (2026-10-14) -------------------------------------
    The top of Picks of the day, large: on the Picks tab and above Today's card

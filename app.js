@@ -9989,7 +9989,7 @@
     return `<li class="sp-row${open ? ' open' : ''}" data-sprow="${esc(key)}">`
       + `<button type="button" class="tc-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${on ? '★' : '☆'}</button>`
       + `<div class="tc-leg">`
-      + `<button type="button" class="sp-tap" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}">`
+      + `<button type="button" class="sp-tap sp-hs" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}">${propFace('soccer', { id: r.id, team: r.team, name: r.player })}`
       + `<span class="tc-l1"><b>${esc(r.player)}</b><span class="pk-sport">${esc(r.team || '')}</span><span class="tc-p${l.p >= 60 ? ' sp-strong' : ''}">${pct0(l.p)}</span></span>`
       + `<span class="tc-l2"><span>${l.side} ${esc(String(l.line))} ${esc(socStatWords(r.stat))}${pos ? ' · ' + esc(pos) : ''}${tags.length ? ' ' + tags.join(' ') : ''}</span>`
       // His projection against the line, as the MLB board draws it (2026-10-28).
@@ -10210,6 +10210,10 @@
     }
     return '';
   }
+  // A props card's player, his photo (2026-12-07, the owner's "for players lets show their images"):
+  // the card's ids are ESPN's for the NBA, NFL and soccer, the NHL's own for the NHL (by his club);
+  // no photo, his initials.
+  const propFace = (sport, p) => avatarHtml({ sport: sport === 'nfl' ? 'nfl-espn' : sport, playerId: p.id, team: p.team, name: p.name });
   function propRow(sport, d, g, p, s) {
     const v = propView(sport, d, g, p, s), key = v.key, label = PROP_STATS[sport][s];
     const leg = propLeg(sport, g, p, s, v);
@@ -10221,7 +10225,7 @@
     // A leg already on the slip keeps its star, so it can be taken off.
     if (p.inj && p.inj.out) {
       const offStar = on ? `<button type="button" class="tc-add on" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="true" aria-label="Remove ${esc(leg.title)} from your slip">★</button>` : '';
-      return `<li class="sp-row sp-out">${offStar}<div class="tc-leg"><div class="sp-tap sp-still">`
+      return `<li class="sp-row sp-out">${offStar}<div class="tc-leg"><div class="sp-tap sp-still sp-hs">${propFace(sport, p)}`
         + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span></span>`
         + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${esc(label[1])}${nbaCardInjTag(p, sport)}</span></span>`
         + `</div></div></li>`;
@@ -10243,7 +10247,7 @@
     const trend = v.vals.length ? trendHtml({ vals: v.vals, line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over },
       { stat: label[0], lineWord: v.src === 'pp' ? 'PrizePicks' : v.src === 'sharp' ? 'Books’ line' : v.src === 'last' ? 'PrizePicks’ last' : v.src === 'none' ? 'Line' : 'Your line' }) : '';
     return `<li class="sp-row${open ? ' open' : ''}">${star}<div class="tc-leg">`
-      + `<button type="button" class="sp-tap" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">`
+      + `<button type="button" class="sp-tap sp-hs" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">${propFace(sport, p)}`
       + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : ''}</span>`
       + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${v.src === 'none' ? esc(label[1]) : `${v.side} ${esc(String(v.line))} ${esc(label[1])}`}${noPct}${propLateTag(v)}${propDisagreeTag(sport, p, s, v)}${propAgainstTag(sport, v)}${propStartTag(sport, p)}${propMinTag(sport, p)}${nbaCardInjTag(p, sport)}</span>`
       + (v.src === 'none' ? (v.proj != null ? `<span class="pr-clear dots"><span class="dots-in"><span>proj <b>${esc(String(v.proj))}</b></span>${v.vals.length ? ` <span><span class="dot">·</span> avg ${esc(String(r1(v.vals.reduce((a, x) => a + x, 0) / v.vals.length)))} in last ${v.vals.length}</span>` : ''}</span></span>` : '')
