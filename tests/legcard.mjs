@@ -57,7 +57,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'legCardHtml'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
@@ -65,7 +65,7 @@ let F;
 try {
   if (!legRowSrc) throw new Error('renderPicks has no legRow(x, compact, foot, best)');
   F = new Function('state', 'esc', names.filter((n) => src.includes(`function ${n}(`) || src.includes(`const ${n} =`)).map(lift).join('\n')
-    + `\n${legRowSrc}\nreturn { legRow, pickLeg, offerLeg, pct0, mlChanceLineHtml, trendBarsHtml, legTrendHtml, PICK_SAME, pickGameKey, pickShortName, PICK_TOP };`)(state, esc);
+    + `\n${legRowSrc}\nreturn { legRow, PICK_OPEN, pickLeg, offerLeg, pct0, mlChanceLineHtml, trendBarsHtml, legTrendHtml, PICK_SAME, pickGameKey, pickShortName, PICK_TOP };`)(state, esc);
 } catch (e) { console.log(`  FAIL  the card lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
 const all = [...D.legs, ...D.ppPool, ...D.mlPool];
@@ -191,10 +191,10 @@ ok(/\.pk-sz \{[^}]*min-height:44px;/.test(css) && /\.pk-sz\.on \{[^}]*border-col
 console.log('\n-- 7. Simple or Detailed, a sport, an order (step 4) --');
 ok(/case 'leg-view': \{\n\s+state\.legView = target\.dataset\.view === 'simple' \? 'simple' : 'detailed';\n\s+try \{ localStorage\.setItem\('aimplified_leg_view', state\.legView\); \}/.test(src)
   && /const v = localStorage\.getItem\('aimplified_leg_view'\);\n\s+if \(v === 'simple' \|\| v === 'detailed'\) state\.legView = v;/.test(src), 'the reader\'s choice of view is kept for the next visit');
-ok(/const pickLegView = \(\) => state\.legView \|\| \(window\.matchMedia && window\.matchMedia\('\(max-width: 640px\)'\)\.matches \? 'simple' : 'detailed'\);/.test(src),
-  'until they choose: Simple on a phone, Detailed on a wide screen');
-ok(/const simple = pickLegView\(\) === 'simple';\n(?:\s*\/\/[^\n]*\n)*\s+const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{[^}]*tile: true \}\) : legRow\(x, simple\)\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
-  'every list card follows it (Simple as tiles since 2026-12-06, picktiles.mjs); the best leg stays in full');
+ok(/const pickLegView = \(\) => state\.legView \|\| 'simple';/.test(src),
+  'until they choose: Simple on every screen (since 2026-12-06: its rows are a table on a wide one; Simple on a phone, Detailed wider before)');
+ok(/const simple = pickLegView\(\) === 'simple';\n(?:\s*\/\/[^\n]*\n)*\s+const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{[^}]*row: true \}\) : legRow\(x, simple\)\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
+  'every list card follows it (Simple as rows since 2026-12-06, pickrows.mjs); the best leg stays large');
 ok(/data-action="leg-view" data-view="\$\{v\}" aria-pressed="\$\{v === view\}"/.test(rpSrc), 'two buttons, the one in force pressed');
 ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'\]\.filter\(\(s\) => \[\.\.\.allProps, \.\.\.allMls\]\.some\(\(x\) => x\.sport === s\)\);/.test(rpSrc)
   && /const sport = sports\.includes\(state\.legSport\) \? state\.legSport : 'all';/.test(rpSrc), 'a sport button for each sport on the list (UFC and LoL too since 2026-11-30), all of them if the one picked has none');
@@ -225,6 +225,8 @@ console.log('\n-- 9. step 6: today\'s best leg, the card at full size --');
 // legs like this, break-even, market; For and Against since 2026-12-01), the last games, and a
 // full-width button for the slip.
 state.entrySize = 2;
+// Since 2026-12-06 Picks' large card opens on its Why button (pickrows.mjs has it shut): read open here.
+const bestOpen = F.legRow; F.legRow = (x, c, f, b) => { if (b) F.PICK_OPEN.add(F.pickLeg(x).id); const h = bestOpen(x, c, f, b); if (b) F.PICK_OPEN.delete(F.pickLeg(x).id); return h; };
 const B = F.legRow(jabari, true, '', true);
 ok(/^<article class="lc lc-best" aria-labelledby="lcBestH"><div class="lc-bh"><h3 class="lc-kick" id="lcBestH">Today’s best leg<\/h3>/.test(B) && B.endsWith('</article>'),
   'an article of its own, "Today’s best leg": Jabari plays at 4:40 PM PT on Nov 16, read at 1:10 AM that day');
@@ -232,7 +234,7 @@ ok(/<span class="lc-meta"><b class="tc-team">HOU<\/b> · <span class="pk-sport">
 ok(!/class="lc-star/.test(B) && /<button type="button" class="lc-add" data-action="leg-add" data-leg="[^"]+" aria-pressed="false">Add to slip<\/button><\/article>$/.test(B),
   'no star: a full-width "Add to slip"');
 ok(/<b class="lc-bn">Jabari Smith Jr<\/b><span class="lc-bp">Over <b class="lc-ln">0\.5<\/b> BLK<\/span>/.test(B) && /<b class="lc-pct v-up"[^>]*>62%<\/b><span class="lc-pk">model <br>chance<\/span>/.test(B), 'his name large, the pick under it, the chance');
-ok(/class="lc-case"/.test(B) && /class="lc-more"/.test(B), 'always open: Simple does not fold it');
+ok(/class="lc-case"/.test(B) && /class="lc-more"/.test(B), 'opened on Why: Simple does not fold it to a row');
 console.log('        ' + caseOf(B).join(' | '));
 ok(line(B, /^\+ Projection/) === '+ Projection 1 blocks, 0.5 above the line', 'projection 1 against a 0.5 line: 0.5 above it, for it');
 ok(line(B, /sharp/i) === "- No sharp book prices 0.5, so the 62% is the model's alone" && /Legs like this landed 60%/.test(line(B, /Legs like this/)),

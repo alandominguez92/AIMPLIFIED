@@ -60,7 +60,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'legCardHtml'];
 const state = { slip: {} };
 let F, R;
 try {
@@ -110,7 +110,9 @@ ok(tiles(F.legRow(jabari, true)) === 0 && /aria-expanded="false"/.test(F.legRow(
 F.PICK_OPEN.clear();
 
 ok(!/leg-open|lc-nb|lc-chev/.test(F.legRow(jabari, false)), 'Detailed has nothing to open: every card is open');
-ok(!/leg-open|lc-nb|lc-chev/.test(F.legRow(jabari, true, '', true)), 'nor the best card, always open');
+const bestShut = F.legRow(jabari, true, '', true);
+ok(!/lc-nb|lc-chev/.test(bestShut) && (bestShut.match(/data-action="leg-open"/g) || []).length === 1 && /<button type="button" class="lc-why" data-action="leg-open"/.test(bestShut),
+  'the best card: no name to tap, only its Why button opens it (since 2026-12-06; always open before)');
 
 console.log('\n-- 2. the tap on the page --');
 const leCase = (/case 'leg-open': \{[\s\S]*?break;\n\s+\}/.exec(src) || [''])[0];

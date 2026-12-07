@@ -194,7 +194,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText', 'heroInjLine', 'heroLegHtml',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'legCardHtml',
   'MARKET_SHORT', 'NBA_MK', 'NHL_MK', 'ppMoreMk', 'ppMoreLeg', 'sharpBooksText', 'sharpTag', 'ppBookLine'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -202,7 +202,7 @@ const state = { slip: {} };
 let F = null;
 try {
   F = new Function('state', 'esc', names.filter((n) => src.includes(`function ${n}(`) || src.includes(`const ${n} =`)).map(lift).join('\n')
-    + `\n${legRowSrc}\nreturn { legRow, legTrendHtml, ppBookLine, ppMoreLeg };`)(state, esc);
+    + `\n${legRowSrc}\nreturn { legRow, legTrendHtml, ppBookLine, ppMoreLeg, legCardHtml };`)(state, esc);
 } catch (e) { ok(false, `the leg card lifts out of app.js (${e.message})`); }
 if (F && YNG) {
   const c = F.legRow(YNG, false), t = text(c);
@@ -210,7 +210,7 @@ if (F && YNG) {
   ok(/DraftKings 1\.5 O \+100 U -128/.test(t) && /<span class="lc-ou on"><i>U<\/i> -128<\/span>/.test(c) && /<span class="lc-ou"><i>O<\/i> \+100<\/span>/.test(c),
     'his open card: "DraftKings 1.5 O +100 U -128", the under, his pick, in bold');
   ok(/U -128 · fair /.test(t) && !/<div class="lc-line">-128/.test(c), "the edge runs on after it, in the price line's place");
-  ok(/DraftKings 1\.5 O \+100 U -128/.test(text(F.legRow(YNG, false, '', true))), "a sport tab's large card says it too");
+  ok(/DraftKings 1\.5 O \+100 U -128/.test(text(F.legCardHtml(YNG, false, '', true, { same: new Map(), topMl: null, sport: 'nba' }))), "a sport tab's large card says it too (Picks' opens it on Why since 2026-12-06)");
   ok(!/DraftKings 1\.5/.test(F.legRow(YNG, true)), 'folded, the card is as it was');
 }
 if (F) {

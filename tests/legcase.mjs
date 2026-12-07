@@ -77,7 +77,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK',
   'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'legPickHtml', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'legCardHtml',
   'propData', 'propVals', 'propTrend', 'MARKET_SHORT', 'NBA_MK', 'nbaPpLeg', 'ppMovedTag', 'ppLineTags', 'ppBookLine', 'sharpBooksText', 'injOut', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'PP_LINE_MARKETS', 'nbaLegAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg',
   'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'ppMoreLineHtml', 'nhlNick', 'NHL_PROVEN_N', 'nhlMoreRecord', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg'].filter(have);
@@ -87,7 +87,7 @@ try {
   // The page's own esc: it writes an apostrophe as &#39;.
   const esc = new Function(`${lift('esc')}\nreturn esc;`)();
   F = new Function('state', 'esc', names.map(lift).join('\n')
-    + `\nreturn { legCardHtml, pickLeg, pct0, nbaUnderCardLeg, nbaLegAtLine, nhlMoreCardLeg, nhlMoreRecord,
+    + `\nreturn { legCardHtml, PICK_OPEN, pickLeg, pct0, nbaUnderCardLeg, nbaLegAtLine, nhlMoreCardLeg, nhlMoreRecord,
       legCase: typeof legCase === 'function' ? legCase : null };`)(state, esc);
 } catch (e) { console.log(`  FAIL  the card lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 // His season as the worker builds it: the log kept as nhlGameLog keeps it, then trendOf.
@@ -296,8 +296,10 @@ ok(!/lc-case/.test(Jf) && !/lc-tile/.test(J + Jf + WA + JG + Qc + IC + BO + dosM
   'folded, no lists; the tiles are gone, from the cards, the page and the styles');
 ok(/^The sharp books' chance at the line shown, de-vigged\. 10\.1 over the 57\.7% a 2-pick power needs a leg$/.test(bigTitle(WA)) && bigTitle(J) === '4.4 over the 57.7% a 2-pick power needs a leg',
   "the sharp tile's note on the big number's title, where the chance is the sharp books' (Watson); the model's own (Jabari) says only the margin");
+F.PICK_OPEN.add(F.pickLeg(jabari).id);
 const B = F.legCardHtml(jabari, true, '', true);
-ok(caseOf(B).length === 4 && caseOf(B).join(' | ') === caseOf(J).join(' | '), "today's best leg, always open: the same lists");
+F.PICK_OPEN.clear();
+ok(caseOf(B).length === 4 && caseOf(B).join(' | ') === caseOf(J).join(' | '), "today's best leg, opened on Why (since 2026-12-06): the same lists");
 
 console.log('\n-- 11. the styles --');
 const rule = (sel) => (new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css) || [])[1] || '';

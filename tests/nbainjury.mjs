@@ -205,7 +205,7 @@ const asTab = (x) => IT({ sport: 'nba', inj: x.inj && x.inj.status ? x.inj : nul
 ok(asTab(tTop).text === 'GTD: back soreness' && asTab(tSh).text === 'Out: rest' && asTab(tNem) === null, 'there: Toppin GTD, Sharpe Out, Nembhard (not listed) nothing');
 // The hero (2026-11-10): a player's note on the game line as before; a moneyline's report, a line a side.
 ok(/const it = injuryTag\(x\);\n[\s\S]{0,400}?const injLines = it && Array\.isArray\(it\.parts\) && it\.parts\.length \? it\.parts : null;\n\s+if \(it && !injLines\) notes\.push\(it\.text\);/.test(app)
-  && /\(injLines \? `<span class="hl-inj" title="\$\{esc\(it\.title\)\}">\$\{injLines\.map\(heroInjLine\)\.join\(''\)\}<\/span>` : ''\)/.test(app) && /const it = injuryTag\(x\);\n\s+if \(it\) for \(const t of it\.parts \|\| \[it\.text\]\) tags\.push/.test(app) && !/'check injuries'\)/.test(app),
+  && /\(injLines \? `<span class="hl-inj" title="\$\{esc\(it\.title\)\}">\$\{injLines\.map\(heroInjLine\)\.join\(''\)\}<\/span>` : ''\)/.test(app) && /const it = injuryTag\(x\);\n\s+if \(it\) for \(const t of it\.parts \|\| \[it\.text\]\) \{ tags\.push/.test(app) && !/'check injuries'\)/.test(app),
   "on the list's rows and the hero, where the fixed reminder was");
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

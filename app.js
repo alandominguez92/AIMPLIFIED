@@ -5133,14 +5133,15 @@
       case 'leg-open': {
         const id = target.dataset.leg;
         if (PICK_OPEN.has(id)) PICK_OPEN.delete(id); else PICK_OPEN.add(id);
-        const fromName = target.classList.contains('lc-nb');
+        const why = target.classList.contains('lc-why');
+        const fromName = why || target.classList.contains('lc-nb');
         renderPicks();
         if (state.sport === 'nhl') renderNhl();
         if (state.sport === 'nba') renderNba();
         if (state.sport === 'nfl') renderNfl();
         if (state.sport === 'soccer') renderSoccer();
         // The name on the tab in view: the same leg can be on Picks too, out of sight.
-        const sel = `.lc-nb[data-leg="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`;
+        const sel = `.${why ? 'lc-why' : 'lc-nb'}[data-leg="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`;
         const host = document.getElementById({ nhl: 'nhlGrid', nba: 'nbaGrid', nfl: 'nflMlGrid', soccer: 'soccerGrid' }[state.sport] || 'picksGrid');
         const again = fromName && host && host.querySelector(sel);
         if (again) again.focus({ preventScroll: true });
@@ -6381,7 +6382,8 @@
     return day === ptDayOf(Date.now()) ? 'Today’s' : day === ptDayOf(Date.now() + 864e5) ? 'Tomorrow’s' : '';
   };
   // Simple or Detailed: the reader's choice once they make one, else Simple on a phone (the brief).
-  const pickLegView = () => state.legView || (window.matchMedia && window.matchMedia('(max-width: 640px)').matches ? 'simple' : 'detailed');
+  // Since 2026-12-06 Simple on every screen until they choose (its rows are a table on a wide one).
+  const pickLegView = () => state.legView || 'simple';
   // His minutes (2026-11-17, the owner's ask: "how many minutes a player plays to consider the
   // stats"): an NBA player's a game over his last five beside his usual (his last ten and last
   // season's, as the worker blends them), an NHL skater's time on ice over his last five. They are
@@ -6425,7 +6427,8 @@
   function legCase(x) {
     const pro = [], con = [], even = [];
     // attrs: a title on the item, as the tile had (a moneyline's stake).
-    const add = (good, key, html, attrs = '') => (good ? pro : con).push({ key, html, attrs });
+    // short: the item in a few plain words, a takeaway on the Simple rows and the best card (2026-12-06).
+    const add = (good, key, html, attrs = '', short = '') => (good ? pro : con).push({ key, html, attrs, short });
     const team = pickIsTeam(x), s = x.spec || {}, pp = s.pp || null;
     const line = pp && typeof pp.line === 'number' ? pp.line : null;
     const over = s.side === 'Over' || s.side === 'More';
@@ -6437,15 +6440,15 @@
     // With the tag's title: the blocks' own words, the NHL Mores' bar.
     const opTitle = op ? (op.text ? op.title || '' : 'NHL points and assists Mores go on Picks only where legs like them have landed 57.7% or better, what a 2-pick Power needs') : '';
     if (op) add(false, 'offPicks', op.text ? esc(op.text[0].toUpperCase() + op.text.slice(1))
-      : `Off Picks: ${op.band ? `at ${esc(op.band)}%` : 'at 55%+'} these landed ${op.n ? `<b>${op.hit} of ${op.n}</b>` : 'too few'}`, opTitle ? ` title="${esc(opTitle)}"` : '');
+      : `Off Picks: ${op.band ? `at ${esc(op.band)}%` : 'at 55%+'} these landed ${op.n ? `<b>${op.hit} of ${op.n}</b>` : 'too few'}`, opTitle ? ` title="${esc(opTitle)}"` : '', 'Held off Picks');
     // How legs like it have landed, against what the entry needs a leg.
     const r = x.record || {};
-    if (!r.n) add(false, 'record', 'No legs like this graded yet');
-    else if (!r.proven) add(false, 'record', `Only ${r.n} leg${r.n === 1 ? '' : 's'} like this graded so far, ${r.hit} landed`);
+    if (!r.n) add(false, 'record', 'No legs like this graded yet', '', 'No legs like it graded yet');
+    else if (!r.proven) add(false, 'record', `Only ${r.n} leg${r.n === 1 ? '' : 's'} like this graded so far, ${r.hit} landed`, '', `Only ${r.n} like it graded, ${r.hit} landed`);
     else {
       const d = Math.round((r.hitRate - be[1]) * 10) / 10;
       const since = recSinceText(r).replace(/^ · since/, 'Since');
-      add(d >= 0, 'record', `Legs like this landed <b>${esc(pct0(r.hitRate))}</b> (${r.hit} of ${r.n}), ${d > 0 ? `${d} over` : d < 0 ? `${Math.abs(d)} short of` : 'right at'} a ${esc(entry)}'s ${be[1]}%${since ? `. ${esc(since)}` : ''}`);
+      add(d >= 0, 'record', `Legs like this landed <b>${esc(pct0(r.hitRate))}</b> (${r.hit} of ${r.n}), ${d > 0 ? `${d} over` : d < 0 ? `${Math.abs(d)} short of` : 'right at'} a ${esc(entry)}'s ${be[1]}%${since ? `. ${esc(since)}` : ''}`, '', `Legs like it ${r.hit} of ${r.n} (${pct0(r.hitRate)})`);
     }
     // A moneyline's chance against what its price needs, as its bar draws it.
     if (team && typeof x.odds === 'number') {
@@ -6453,7 +6456,7 @@
       const sp = typeof x.p === 'number' ? x.p : x.kellyP;
       const g = typeof sp === 'number' ? Math.round((sp - need) * 10) / 10 : 0;
       const at = `the ${Math.round(need * 10) / 10}% its ${esc(AM(x.odds))} price needs`;
-      if (g) add(g > 0, 'price', `<b>${pts(Math.abs(g))}</b> ${g > 0 ? 'over' : 'short of'} ${at}`, mlStakeTitle(x));
+      if (g) add(g > 0, 'price', `<b>${pts(Math.abs(g))}</b> ${g > 0 ? 'over' : 'short of'} ${at}`, mlStakeTitle(x), `${pts(Math.abs(g))} ${g > 0 ? 'over' : 'short of'} what ${AM(x.odds)} needs`);
     }
     // A player's: the sharp books' chance and the model's where either isn't the chance shown, or no
     // sharp price.
@@ -6474,15 +6477,16 @@
           : `${word} <b>${esc(pct0(x.modelP))}</b>`);
         const bar = (v) => `${v > 0 ? 'over' : 'short of'} ${be[1]}%`;
         const plain = `Within a point of the ${be[1]}% a ${entry} needs a leg: neither for nor against`;
-        if (sh && sh === md) add(sh > 0, 'price', `${sharpBit}, ${modelBit('model')}: both ${bar(sh)}`);
+        const shortP = (w, v) => `${w} ${pct0(v)}`;
+        if (sh && sh === md) add(sh > 0, 'price', `${sharpBit}, ${modelBit('model')}: both ${bar(sh)}`, '', `${shortP('Sharp books', x.sharp)}, ${shortP('model', x.modelP)}`);
         else {
-          if (sh) add(sh > 0, 'price', `${sharpBit}: ${bar(sh)}`);
+          if (sh) add(sh > 0, 'price', `${sharpBit}: ${bar(sh)}`, '', shortP('Sharp books', x.sharp));
           else if (hasS) even.push({ key: 'price', html: `<span class="pk-asof" title="${esc(plain)}">sharp books ${esc(pct0(x.sharp))}</span>` });
-          if (md) add(md > 0, 'price', `${modelBit('Model')}: ${bar(md)}`);
+          if (md) add(md > 0, 'price', `${modelBit('Model')}: ${bar(md)}`, '', shortP('Model', x.modelP));
           else if (hasM) even.push({ key: 'price', html: x.pIsSharp && x.modelBit ? String(x.modelBit) : `<span class="pk-asof" title="${esc(plain)}">model ${esc(pct0(x.modelP))}</span>` });
         }
       } else if (x.kind !== 'nfl_ptd' && x.kind !== 'nba_reb_gap' && typeof x.p === 'number') {
-        add(false, 'price', `No sharp book prices ${esc(String(line))}, so the ${esc(pct0(x.p))} is the model's alone`);
+        add(false, 'price', `No sharp book prices ${esc(String(line))}, so the ${esc(pct0(x.p))} is the model's alone`, '', 'No sharp price: the model alone');
       }
     }
     // His last ten and his season at the line (step 3's boxes): one line where both lean one way.
@@ -6494,31 +6498,33 @@
       const leans = (w) => !!w && (way(w) === 'up' || way(w) === 'down');
       const side = `${t.side === 'over' ? 'Over' : 'Under'} ${esc(String(t.line))}`;
       const span = (w) => (w.k === 'Season' ? `${w.hit} of ${w.n} this season` : w.k === 'Logged' ? `${w.hit} of ${w.n} logged` : `${w.hit} of his last ${w.n}`);
+      const sSide = `${t.side === 'over' ? 'Over' : 'Under'} ${t.line}`;
+      const sSpan = (w) => span(w).replace('his last', 'last');
       const whole = ws.filter((w) => !/^v /.test(w.k)).pop();
       const l10 = ws.find((w) => w.k === 'L10');
       const recent = l10 && l10 !== whole ? l10 : null;
-      if (recent && leans(recent) && leans(whole) && way(recent) === way(whole)) add(way(recent) === 'up', 'rates', `${side} in <b>${span(recent)}</b>, ${span(whole)}`);
-      else for (const w of [recent, whole]) if (leans(w)) add(way(w) === 'up', 'rates', `${side} in <b>${span(w)}</b>`);
+      if (recent && leans(recent) && leans(whole) && way(recent) === way(whole)) add(way(recent) === 'up', 'rates', `${side} in <b>${span(recent)}</b>, ${span(whole)}`, '', `${sSide} in ${sSpan(recent)}, ${sSpan(whole)}`);
+      else for (const w of [recent, whole]) if (leans(w)) add(way(w) === 'up', 'rates', `${side} in <b>${span(w)}</b>`, '', `${sSide} in ${sSpan(w)}`);
       const vs = ws.find((w) => /^v /.test(w.k));
-      if (leans(vs)) add(way(vs) === 'up', 'vs', `${side} in <b>${vs.hit} of ${vs.n}</b> against ${esc(vs.k.slice(2))} ${logged ? 'in the log' : 'this season'}`);
+      if (leans(vs)) add(way(vs) === 'up', 'vs', `${side} in <b>${vs.hit} of ${vs.n}</b> against ${esc(vs.k.slice(2))} ${logged ? 'in the log' : 'this season'}`, '', `${sSide} in ${vs.hit} of ${vs.n} v ${vs.k.slice(2)}`);
     }
     // His projection against the line, as the bar under the card draws it.
     if (!team && line != null && typeof x.proj === 'number') {
       const cush = Math.round((over ? x.proj - line : line - x.proj) * 100) / 100;
       const stat = legStatWord(x).toLowerCase();
       const pj = `Projection <b>${esc(String(x.proj))}</b>${stat ? ` ${esc(stat)}` : ''}`;
-      if (cush) add(cush > 0, 'proj', `${pj}, ${Math.abs(cush)} ${(cush > 0) === over ? 'above' : 'below'} the line`);
+      if (cush) add(cush > 0, 'proj', `${pj}, ${Math.abs(cush)} ${(cush > 0) === over ? 'above' : 'below'} the line`, '', `Projects ${x.proj} v the ${line}`);
     }
     const mv = pickMoved(x);
-    if (mv) add(mv.d > 0, 'moved', `Its chance is ${mv.d > 0 ? 'up' : 'down'} <b>${pts(Math.abs(mv.d))}</b>${x.firstAt ? ` since ${esc(soccerKick(x.firstAt))}` : ''}`);
+    if (mv) add(mv.d > 0, 'moved', `Its chance is ${mv.d > 0 ? 'up' : 'down'} <b>${pts(Math.abs(mv.d))}</b>${x.firstAt ? ` since ${esc(soccerKick(x.firstAt))}` : ''}`, '', `Chance ${mv.d > 0 ? 'up' : 'down'} ${pts(Math.abs(mv.d))} since it joined`);
     const sport = s.sport || x.sport;
     const mins = team || !x.spec ? null : legMinutes(sport, s.playerId);
     if (legMinutesMoved(sport, mins)) {
       const more = mins.min > mins.mw;
-      add(more === over, 'minutes', `Playing ${more ? 'more' : 'less'}: <b>${esc(String(mins.min))}</b> min last 5, usually ${esc(String(mins.mw))}`);
+      add(more === over, 'minutes', `Playing ${more ? 'more' : 'less'}: <b>${esc(String(mins.min))}</b> min last 5, usually ${esc(String(mins.mw))}`, '', `Playing ${more ? 'more' : 'less'}: ${mins.min} min, usually ${mins.mw}`);
     }
     if (!team && typeof x.vsBook === 'number' && x.vsBook !== 0) {
-      add(over ? x.vsBook < 0 : x.vsBook > 0, 'vsBook', `PrizePicks' line is <b>${esc(String(Math.abs(x.vsBook)))}</b> ${x.vsBook > 0 ? 'above' : 'below'} the books'`);
+      add(over ? x.vsBook < 0 : x.vsBook > 0, 'vsBook', `PrizePicks' line is <b>${esc(String(Math.abs(x.vsBook)))}</b> ${x.vsBook > 0 ? 'above' : 'below'} the books'`, '', `PrizePicks' line ${Math.abs(x.vsBook)} ${x.vsBook > 0 ? 'above' : 'below'} the books'`);
     }
     return { pro, con, even };
   }
@@ -6567,7 +6573,10 @@
     const trendBlock = compact ? '' : legTrendHtml(x);
     const trendShown = !!trendBlock;
     const tags = [];
-    if (x.kind === 'mlb_pp') tags.push(x.lineup === 'in' ? '<span class="tc-gap">lineup in</span>' : '<span class="tc-wait">lineup not posted</span>');
+    // The notes among them, for the takeaways (2026-12-06): a lineup, an old line read, injuries, goalies, a
+    // second leg from one game. warn: one to check (amber), else a plain fact.
+    const notes = [];
+    if (x.kind === 'mlb_pp') { tags.push(x.lineup === 'in' ? '<span class="tc-gap">lineup in</span>' : '<span class="tc-wait">lineup not posted</span>'); notes.push({ warn: x.lineup !== 'in', text: x.lineup === 'in' ? 'lineup in' : 'lineup not posted' }); }
     if (typeof x.vsBook === 'number' && x.vsBook !== 0 && !(caseOn && !team)) tags.push(`<span class="tc-gap${x.vsBook < 0 ? ' lower' : ''}">PP ${x.vsBook > 0 ? '+' : '−'}${esc(String(Math.abs(x.vsBook)))} vs book</span>`);
     // Underdog's and Pick6's lines left the page on 2026-11-27 (the owner: "take off Underdog and
     // Pick6"; they play PrizePicks and DraftKings). The NBA read still logs both lines.
@@ -6581,20 +6590,21 @@
     if (mins && !(caseOn && legMinutesMoved(x.spec.sport || x.sport, mins))) tags.push(minutesTagHtml(x.spec.sport || x.sport, mins.min, mins.mw));
     const ra = x.lineSet ? null : readAgeTag(x);
     if (ra) tags.push(`<span class="${ra.stale ? 'tc-wait' : 'pk-asof'}" title="PrizePicks moves lines between reads">${esc(ra.text)}</span>`);
+    if (ra && ra.stale) notes.push({ warn: true, text: ra.text });
     if (x.lineSet) tags.push(pickLineSetTag(x));
     const injFrom = tags.length;
     const it = injuryTag(x);
-    if (it) for (const t of it.parts || [it.text]) tags.push(`<span class="${it.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(it.title)}">${esc(t)}</span>`);
+    if (it) for (const t of it.parts || [it.text]) { tags.push(`<span class="${it.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(it.title)}">${esc(t)}</span>`); notes.push({ warn: !!it.warn, text: t }); }
     const injTags = tags.slice(injFrom);
     const gn = goalieNote(x);
-    if (gn) tags.push(`<span class="${gn.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(gn.title)}">${esc(gn.text)}</span>`);
+    if (gn) { tags.push(`<span class="${gn.warn ? 'tc-wait' : 'pk-asof'}" title="${esc(gn.title)}">${esc(gn.text)}</span>`); notes.push({ warn: !!gn.warn, text: gn.text }); }
     const mv = pickMoved(x);
     if (mv && !caseOn) tags.push(`<span class="${mv.d > 0 ? 'tc-gap' : 'tc-wait'}" title="Its chance when it joined the list: ${esc(pct0(x.firstP))}">${esc(mv.text)}</span>`);
     // A second leg from a game already on the list (the page brief, 2026-11-16).
     const sg = cx.same && cx.same.get(lg.id);
     // The NBA tab can list one player twice (Jabari Smith Jr's rebounds Less and blocks More): that
     // says so rather than naming him on his own card.
-    if (sg) tags.push(`<span class="tc-wait" title="Legs from one game tend to land or miss together">${sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${esc(sg)}`}</span>`);
+    if (sg) { tags.push(`<span class="tc-wait" title="Legs from one game tend to land or miss together">${sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${esc(sg)}`}</span>`); notes.push({ warn: true, text: sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${sg}` }); }
     // An NHL points or assists More Picks holds off (2026-11-14 and 11-19, the owner's calls), with the record it went by.
     const op = caseOn ? null : x.offPicks;
     // The NBA blocks Mores held by hand (2026-11-24) carry their own words.
@@ -6670,13 +6680,18 @@
     const pTitle = [x.pTitle || chanceNote, vText, vd != null && x.offPicks ? 'Held off Picks, so left plain' : ''].filter(Boolean).join('. ');
     const pctB = out ? '<b class="lc-pct lc-out" title="ESPN lists him out, so no chance is shown">—</b>'
       : `<b class="lc-pct${vTone}"${pTitle ? ` title="${esc(pTitle)}"` : ''}>${pct0(x.p)}</b>`;
-    // Picks' Simple view as tiles (legTileHtml); opened, the card in full across the row.
-    if (cx.tile && compact && tap && !best) return legTileHtml(x, { lg, team, on, star, name, pick, pctB, pSrc, dko, sportName, tags });
+    // Picks' Simple view as rows (legRowHtml, 2026-12-06, in place of the day's tiles); opened, the card in full.
+    if (cx.row && compact && tap && !best) return legRowHtml(x, { lg, team, on, star, name, pick, pctB, vTone, vd, beP, pSrc, dko, sportName, tags, notes });
     if (best) {
       // On a sport tab, the mock's "Best NHL leg still open": the best whose game has not started.
       const kicker = cx.sport ? `Best ${PICK_SPORT[cx.sport] || cx.sport} leg still open`
         : `${pickDayWord(x.commence) ? `${pickDayWord(x.commence)} best` : 'Best'} leg`;
       const hid = cx.sport ? `lcBestH-${cx.sport}` : 'lcBestH';
+      // On Picks, short (2026-12-06, the owner: "The for and against information let's hide it, maybe show it
+      // once we click on that pick"): its takeaways, then Why opens For and Against, his games, the price
+      // and every book; the slip button stays. A sport tab's best card stays in full.
+      const shut = !cx.sport && !PICK_OPEN.has(lg.id);
+      const why = cx.sport ? '' : `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${!shut}">${shut ? 'Why: for and against, his games, every book ▾' : 'Less ▴'}</button>`.replace('his games, ', team ? '' : 'his games, ');
       return `<article class="lc lc-best" aria-labelledby="${hid}">`
         + `<div class="lc-bh"><h3 class="lc-kick" id="${hid}">${esc(kicker)}</h3><span class="lc-meta">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span></div>`
         // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size").
@@ -6684,8 +6699,9 @@
         + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
-        + (more ? `<div class="lc-more">${more}</div>` : '')
+        + (shut ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') : more ? `<div class="lc-more">${more}</div>` : '')
         + stepper
+        + why
         + `<button type="button" class="lc-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(lg.id)}" aria-pressed="${on}">${on ? 'On your slip · tap to remove' : 'Add to slip'}</button>`
         + '</article>';
     }
@@ -6705,42 +6721,100 @@
       + stepper
       + `${foot || ''}</li>`;
   }
-  // A leg as a tile (2026-12-06, the owner, of BettingPros' props page: "i like the structure on this
-  // page, on how it shows the information and the players image along side first"; Picks' Today's
-  // legs in the Simple view only, their pick). Two across on a phone: the face first, the club's mark
-  // on its corner; the name and the game; a box with the stat, the line big and the price; whose
-  // chance it is and the number at the foot. A tap opens the card in full across the row (PICK_OPEN)
-  // with its notes; a leg with a caution among them says so, the notes in its title.
-  const TILE_STAT = { ast: 'Assists', reb: 'Rebounds', blk: 'Blocks', stl: 'Steals', '3pm': '3-pointers', pts: 'Points', sog: 'Shots on goal', 'pass tds': 'Passing TDs' };
-  function legTileHtml(x, c) {
+  // Takeaways (2026-12-06, the owner, of a PFF props table: "Perhaps we can get some take aways, on the
+  // info, players info etc", then "All, with arrows"): For and Against in a few words each (legCase's
+  // short), the case's plain items, and the card's notes. ▲ for the pick, ▼ against it, • a fact, ! one to
+  // check. Nothing new is worked out: the same facts the open card lists, most telling first, the first
+  // for and the first against leading so a mixed leg shows mixed. A moneyline adds Pinnacle's price and
+  // its fair one, where the books have them.
+  function legTakeaways(x, c, notes, team) {
+    const cs = c || legCase(x);
+    const plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const pro = cs.pro.map((i) => ({ s: 'up', t: i.short || plain(i.html) }));
+    const con = cs.con.map((i) => ({ s: 'down', t: i.short || plain(i.html) }));
+    const out = [];
+    if (pro[0]) out.push(pro.shift());
+    if (con[0]) out.push(con.shift());
+    while (out.length < 2 && (pro.length || con.length)) out.push(pro.length ? pro.shift() : con.shift());
+    for (const n of notes || []) if (n.warn) out.push({ s: 'check', t: n.text });
+    out.push(...pro, ...con);
+    if (team) {
+      const pin = Array.isArray(x.books) ? x.books.find((b) => b && b.book === 'pinnacle' && typeof b.price === 'number') : null;
+      if (pin || typeof x.betAt === 'number') out.push({ s: 'fact', t: [pin ? `Pinnacle ${AM(pin.price)}` : '', typeof x.betAt === 'number' ? `fair ${AM(x.betAt)}` : ''].filter(Boolean).join(', ') });
+    }
+    for (const e of cs.even) out.push({ s: 'fact', t: plain(e.html) });
+    for (const n of notes || []) if (!n.warn) out.push({ s: 'fact', t: n.text });
+    return out.filter((o) => o.t);
+  }
+  const TAKE_MARK = { up: ['▲', 'for it'], down: ['▼', 'against it'], check: ['!', 'to check'], fact: ['•', ''] };
+  function legTakeHtml(list, max, cls) {
+    const xs = list.slice(0, max);
+    if (!xs.length) return '';
+    return `<ul class="lt${cls ? ` ${cls}` : ''}" aria-label="Takeaways">${xs.map((o) => `<li class="lt-${o.s}"><i aria-hidden="true">${TAKE_MARK[o.s][0]}</i>`
+      + `${TAKE_MARK[o.s][1] ? `<span class="sr">${TAKE_MARK[o.s][1]}: </span>` : ''}${esc(o.t)}</li>`).join('')}</ul>`;
+  }
+  // The chance as a half ring (the PFF table's gauge), in the big number's colour at the entry size picked.
+  function chanceGaugeHtml(p, tone) {
+    const f = Math.max(0, Math.min(1, (typeof p === 'number' ? p : 0) / 100));
+    const len = Math.round(Math.PI * 18 * f * 10) / 10;
+    return `<svg class="gr-g${tone}" viewBox="0 0 46 26" width="46" height="26" aria-hidden="true"><path class="gr-gt" d="M5 23 A18 18 0 0 1 41 23"/>`
+      + `<path class="gr-gv" d="M5 23 A18 18 0 0 1 41 23" stroke-dasharray="${len} 200"/></svg>`;
+  }
+  // A leg as a row (2026-12-06, the owner, of the same PFF table: "lets make the page smaller ... For the
+  // players picks, i like the looks for this page"; their pick of "All of it"), Picks' Today's legs in the
+  // Simple view, in place of the day's tiles. On a phone: the face with the club's mark, the name, the
+  // game and its start; a box with the stat, the line and DraftKings' price; the chance on its gauge;
+  // the star; two takeaways under (four in the markup). From 1000px wide a table: the PrizePicks line, the projection, his
+  // average and hits at the line over his last ten, and the edge over the entry's break-even (a
+  // moneyline's EV at its best price) take columns of their own, the takeaways the last. A tap opens the
+  // card in full (PICK_OPEN).
+  const ROW_HEAD = ['Player', 'Line', 'Pick', 'Proj', 'Avg', 'Hit', 'Chance', 'Edge', 'Takeaways'];
+  const legRowHeadHtml = (team) => `<li class="gr-hd" aria-hidden="true">${ROW_HEAD.map((h, i) => `<span class="gr-h${i}">${team && h === 'Line' ? 'Market' : h}</span>`).join('')}</li>`;
+  function legRowHtml(x, c) {
     const id = esc(c.lg.id);
     const sp = (x.spec && x.spec.sport) || x.sport;
     const code = pickTeamCode(x);
     const logo = c.team || !code || sp === 'mlb' ? null : clubLogoPath(sp, code);
     const mlbMark = !c.team && sp === 'mlb' && Object.prototype.hasOwnProperty.call(MLB_TEAM_ID, code.toUpperCase());
-    const badge = logo || mlbMark ? `<span class="gt-badge">${avatarHtml({ sport: sp, isTeam: true, team: code, logo, name: code, size: 24 })}</span>` : '';
-    const pm = String(c.pick || '').match(/^(Under|Over) (\S+) (.+)$/);
-    const stat = c.team ? 'To win' : pm ? TILE_STAT[pm[3].toLowerCase()] || pm[3] : c.pick;
-    const line = c.team ? (typeof x.odds === 'number' ? esc(AM(x.odds)) : pct0(x.p))
-      : pm ? `<i>${pm[1] === 'Under' ? 'U' : 'O'}</i>${esc(pm[2])}` : '';
+    const badge = logo || mlbMark ? `<span class="gr-badge">${avatarHtml({ sport: sp, isTeam: true, team: code, logo, name: code, size: 20 })}</span>` : '';
+    const pm = String(c.pick || '').match(/^(Under|Over) (\S+)/);
+    const stat = c.team ? 'To win' : legStatWord(x) || String(c.pick || '').replace(/^(Under|Over) \S+ /, '');
     const side = x.spec && x.spec.side;
     const dkPx = c.dko && (side === 'Under' ? c.dko[2] : side === 'Over' ? c.dko[1] : null);
-    const px = c.team ? (typeof x.odds === 'number' ? 'best price' : 'win chance')
-      : typeof dkPx === 'number' ? `DK ${c.dko[0] !== Number(pm && pm[2]) ? `${c.dko[0]} ` : ''}${side[0]} ${AM(dkPx)}`
+    const big = c.team ? (typeof x.odds === 'number' ? esc(AM(x.odds)) : '—') : pm ? `<i>${pm[1][0]}</i>${esc(pm[2])}` : '';
+    const px = c.team ? (typeof x.betAt === 'number' ? `fair ${AM(x.betAt)}` : 'best price')
+      : typeof dkPx === 'number' ? `DK ${c.dko[0] !== Number(pm && pm[2]) ? `${c.dko[0]} ` : ''}${AM(dkPx)}`
       : typeof x.odds === 'number' ? AM(x.odds) : x.noDk ? 'not at DK' : '';
-    const bestMl = c.tags.find((t) => t.includes('class="lc-bestml"')) || '';
-    const notes = c.tags.filter((t) => t.includes('class="tc-wait"')).map((t) => t.replace(/<[^>]*>/g, '').trim()).filter(Boolean);
-    return `<li class="gt${c.on ? ' on' : ''}"><div class="gt-in" data-action="leg-open" data-leg="${id}">`
+    // The table's own columns: his last ten at the line (trendAtLeg), the projection, the edge.
+    const t = c.team ? null : trendAtLeg(x);
+    const ten = t && Array.isArray(t.vals) ? t.vals.slice(-10) : [];
+    const hits = t ? ten.filter((v) => (t.side === 'under' ? v < t.line : v > t.line)).length : 0;
+    const avg = ten.length ? Math.round(ten.reduce((a, b) => a + b, 0) / ten.length * 10) / 10 : null;
+    const ln = pm ? Number(pm[2]) : null;
+    const projUp = typeof x.proj === 'number' && ln != null ? (side === 'Under' ? x.proj < ln : x.proj > ln) : null;
+    const hitCls = ten.length ? ` r-${trendRateCls(hits / ten.length * 100, ten.length)}` : '';
+    const sideWord = side === 'Under' ? 'Under' : 'Over';
+    const cell = (k, v, sub, cls = '') => `<span class="gr-c gr-${k}${cls}">${v}${sub ? `<small>${sub}</small>` : ''}</span>`;
+    const edge = c.team ? (typeof x.ev === 'number' ? cell('ed', `${x.ev > 0 ? '+' : ''}${x.ev}%`, 'EV at best', x.ev >= 0 ? ' up' : ' down') : cell('ed', '—'))
+      : c.vd != null ? cell('ed', `${c.vd > 0 ? '+' : ''}${c.vd}`, `v ${c.beP[1]}%`, c.vd > 1 ? ' up' : c.vd < -1 ? ' down' : '') : cell('ed', '—');
+    const [game, ...subNotes] = String(x.sub || '').split(' · ');
+    const takes = legTakeaways(x, null, [...subNotes.map((t) => ({ warn: true, text: t })), ...c.notes], c.team);
+    return `<li class="gr${c.on ? ' on' : ''}${c.team ? ' gr-ml' : ''}"><div class="gr-in" data-action="leg-open" data-leg="${id}">`
+      + `<div class="gr-pl"><span class="gr-face">${pickFace(x, 42)}${badge}</span><span class="gr-who">`
+      + `<button type="button" class="gr-nm lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="false">${esc(c.name)}</button>`
+      + `<span class="gr-game">${code && !c.team ? `<b class="tc-team">${esc(code)}</b> · ` : ''}${esc(game)}</span>`
+      + `<span class="gr-when">${c.sportName} · ${esc(soccerKick(x.commence))}</span>`
+      + (c.tags.find((g) => g.includes('class="lc-bestml"')) || '')
+      + '</span></div>'
+      + cell('ln', c.team ? 'to win' : pm ? esc(pm[2]) : '—', c.team ? '' : esc(stat))
+      + `<span class="gr-pk"><small>${esc(stat)}</small><b>${big}</b>${px ? `<em>${esc(px)}</em>` : ''}</span>`
+      + cell('pj', typeof x.proj === 'number' ? esc(String(x.proj)) : '—', projUp == null ? '' : projUp ? sideWord : side === 'Under' ? 'Over' : 'Under', projUp == null ? '' : projUp ? ' up' : ' down')
+      + cell('av', avg == null ? '—' : esc(String(avg)), ten.length ? `last ${ten.length}` : '')
+      + cell('ht', ten.length ? `${hits}/${ten.length}` : '—', ten.length ? sideWord : '', hitCls)
+      + `<span class="gr-ch">${chanceGaugeHtml(x.p, c.vTone)}${c.pctB}<small>${esc(c.pSrc)}</small></span>`
+      + edge
+      + `<span class="gr-tk">${legTakeHtml(takes, 4)}</span>`
       + c.star
-      + `<div class="gt-face">${pickFace(x, 72)}${badge}</div>`
-      + `<button type="button" class="gt-nm lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="false">${esc(c.name)}</button>`
-      + `<span class="gt-game">${code ? `<b class="tc-team">${esc(code)}</b> · ` : ''}${esc(x.sub)}</span>`
-      + `<span class="gt-when">${c.sportName} · ${esc(soccerKick(x.commence))}</span>`
-      + bestMl
-      + `<div class="gt-box"><span class="gt-stat">${esc(stat)}</span><span class="gt-line"${pm ? ` title="${esc(`${pm[1]} ${pm[2]}`)}"` : ''}>${line}</span>`
-      + `${px ? `<span class="gt-px">${esc(px)}</span>` : ''}</div>`
-      + (notes.length ? `<span class="gt-note" title="${esc(notes.join(' · '))}">${notes.length === 1 ? 'a note' : `${notes.length} notes`} to check</span>` : '')
-      + `<div class="gt-foot"><span class="gt-pk">${esc(c.pSrc)} ${x.kind === 'nba_reb_gap' ? 'rate' : 'chance'}</span>${c.pctB}</div>`
       + '</div></li>';
   }
   function renderPicks() {
@@ -6791,8 +6865,8 @@
     const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);
     // Simple (the top row) or Detailed (step 4): the reader's choice, else by the screen.
     const simple = pickLegView() === 'simple';
-    // Simple as tiles (2026-12-06, legTileHtml); the best moneyline's id is set below, before any is drawn.
-    const itemHtml = (x) => (simple ? legCardHtml(x, true, '', false, { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null, tile: true }) : legRow(x, simple));
+    // Simple as rows (2026-12-06, legRowHtml); the best moneyline's id is set below, before any is drawn.
+    const itemHtml = (x) => (simple ? legCardHtml(x, true, '', false, { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null, row: true }) : legRow(x, simple));
     // Entry math over the legs still to come: the top two as a 2-pick power,
     // and the average leg of three to six against the flex break-even.
     // An entry is built from the legs PrizePicks takes (2026-10-27): its
@@ -6900,7 +6974,8 @@
         + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
       + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>'
       + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
-    const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool${simple ? ' pk-tiles' : ''}">${xs.map(itemHtml).join('')}</ol>` : '');
+    // Simple's rows carry the table's head on a wide screen (legRowHeadHtml).
+    const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool${simple ? ' pk-rows' : ''}">${simple ? legRowHeadHtml(title === 'Moneylines') : ''}${xs.map(itemHtml).join('')}</ol>` : '');
     const todayCard = `<section class="nba-pp pk-card pk-today${state.legHelp ? ' help-open' : ''}" aria-labelledby="pkTodayH">`
       + `<div class="pk-th"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><div class="pk-hctl">${viewBtns}${legHelpBtnHtml()}</div>`
       + '<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
