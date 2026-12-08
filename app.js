@@ -6295,11 +6295,11 @@
       // what it showed at each start.
       const went = { hit: 'would have landed', miss: 'would have missed', push: 'would have tied', void: 'void' };
       const off = (d.dropped || []).map((x) => `<li class="pk-off"><span class="pk-lr pk-open">off</span>`
-        + `<span class="pk-ll">${esc(x.label)}<span class="pk-why">${esc(x.why)}${went[x.result] ? ` · ${went[x.result]}` : ''}</span></span>`
+        + `<span class="pk-ll">${x.face ? faceHtml(x.face, x.label, 18) : ''}${esc(x.label)}<span class="pk-why">${esc(x.why)}${went[x.result] ? ` · ${went[x.result]}` : ''}</span></span>`
         + `<span class="pk-lp">${pct0(x.p)}</span></li>`).join('');
       const offN = (d.dropped || []).length ? `${d.dropped.length} off before the start` : '';
       return `<details class="pk-day"><summary><span class="pk-dd"><b>${esc(shortDay(d.date))}</b> ${[count, playing, offN].filter(Boolean).join(' · ')}</span>`
-        + `${ents ? `<span class="pk-des">${ents}</span>` : ''}</summary><ul class="pk-legs${[...d.legs, ...(d.pool || []), ...(d.ml || [])].some((x) => x.face) ? ' pk-faces' : ''}">${legs}${pool}${mlDay}${off ? `<li class="pk-offh">Off the list before the start</li>${off}` : ''}</ul></details>`;
+        + `${ents ? `<span class="pk-des">${ents}</span>` : ''}</summary><ul class="pk-legs${[...d.legs, ...(d.pool || []), ...(d.ml || []), ...(d.dropped || [])].some((x) => x.face) ? ' pk-faces' : ''}">${legs}${pool}${mlDay}${off ? `<li class="pk-offh">Off the list before the start</li>${off}` : ''}</ul></details>`;
     });
     // The newest five days, the rest behind one button (2026-11-10, the owner's yes): by Nov 10
     // the fourteen cards were two phone screens. The totals above still count every day.

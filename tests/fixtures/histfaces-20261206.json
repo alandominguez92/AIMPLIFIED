@@ -1,0 +1,677 @@
+{
+ "source": "Production reads, Dec 8 2026 (free GETs): /api/gmpicks-export?sport=soccer and ?sport=nflptd (the rows behind the Picks history legs AC Milan, Juventus, Sevilla and Bayer Leverkusen ML, and the Dec 6 passing-TD unders of Stroud, McCarthy and Rattler), /api/nfl-props (the quarterbacks ESPN ids, trimmed), and ESPN cdn soccer scoreboards for those leagues and days (trimmed to clubs and logos).",
+ "gmpicks": [
+  {
+   "sport": "soccer",
+   "date": "2026-12-05",
+   "market": "fav",
+   "league": "bundesliga",
+   "week": null,
+   "commence": "2026-12-05T14:30:00Z",
+   "away": "Borussia Monchengladbach",
+   "home": "Bayer Leverkusen",
+   "side": "home",
+   "point": null,
+   "pick": "Bayer Leverkusen",
+   "win_prob": 70.1,
+   "implied": 74.4,
+   "edge": -4.3,
+   "entry_price": -380,
+   "close_price": -290,
+   "book": "draftkings",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "win",
+   "away_score": 1,
+   "home_score": 3,
+   "game_id": "a7ef7acc0225e0ff03816f515299f248",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 74.9,
+   "entry_edge": -4.2,
+   "entry_at": "2026-12-04T02:35:50.585Z",
+   "close_at": "2026-12-05T14:05:53.585Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-05",
+   "market": "h2h",
+   "league": "bundesliga",
+   "week": null,
+   "commence": "2026-12-05T14:30:00Z",
+   "away": "Borussia Monchengladbach",
+   "home": "Bayer Leverkusen",
+   "side": "draw",
+   "point": null,
+   "pick": "Draw",
+   "win_prob": 16.5,
+   "implied": 17.2,
+   "edge": -0.7,
+   "entry_price": 550,
+   "close_price": 480,
+   "book": "fanduel",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "loss",
+   "away_score": 1,
+   "home_score": 3,
+   "game_id": "a7ef7acc0225e0ff03816f515299f248",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 14.4,
+   "entry_edge": -1,
+   "entry_at": "2026-12-04T02:35:48.574Z",
+   "close_at": "2026-12-05T13:05:50.255Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-06",
+   "market": "fav",
+   "league": "seriea",
+   "week": null,
+   "commence": "2026-12-06T17:00:00Z",
+   "away": "Udinese",
+   "home": "Juventus",
+   "side": "home",
+   "point": null,
+   "pick": "Juventus",
+   "win_prob": 64.7,
+   "implied": 67.7,
+   "edge": -3,
+   "entry_price": -240,
+   "close_price": -210,
+   "book": "draftkings",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "win",
+   "away_score": 0,
+   "home_score": 4,
+   "game_id": "7c5bfc26c8bcf7406d9ef8aa7dda19f1",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 66.5,
+   "entry_edge": -4.1,
+   "entry_at": "2026-12-05T08:01:14.276Z",
+   "close_at": "2026-12-06T16:35:55.367Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-06",
+   "market": "h2h",
+   "league": "seriea",
+   "week": null,
+   "commence": "2026-12-06T17:00:00Z",
+   "away": "Udinese",
+   "home": "Juventus",
+   "side": "away",
+   "point": null,
+   "pick": "Udinese",
+   "win_prob": 12.4,
+   "implied": 14.3,
+   "edge": -1.9,
+   "entry_price": 600,
+   "close_price": 600,
+   "book": "fanduel",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "loss",
+   "away_score": 0,
+   "home_score": 4,
+   "game_id": "7c5bfc26c8bcf7406d9ef8aa7dda19f1",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 13.1,
+   "entry_edge": -1.2,
+   "entry_at": "2026-12-06T10:15:50.869Z",
+   "close_at": "2026-12-06T16:35:52.527Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-06",
+   "market": "fav",
+   "league": "seriea",
+   "week": null,
+   "commence": "2026-12-06T19:45:00Z",
+   "away": "Parma",
+   "home": "AC Milan",
+   "side": "home",
+   "point": null,
+   "pick": "AC Milan",
+   "win_prob": 76.7,
+   "implied": 81,
+   "edge": -4.2,
+   "entry_price": -475,
+   "close_price": -425,
+   "book": "fanduel",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "win",
+   "away_score": 0,
+   "home_score": 1,
+   "game_id": "c392b1fa1b32963c5daf3a415a0dfc2a",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 78.9,
+   "entry_edge": -3.7,
+   "entry_at": "2026-12-05T08:01:14.276Z",
+   "close_at": "2026-12-06T19:35:49.109Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-06",
+   "market": "h2h",
+   "league": "seriea",
+   "week": null,
+   "commence": "2026-12-06T19:45:00Z",
+   "away": "Parma",
+   "home": "AC Milan",
+   "side": "draw",
+   "point": null,
+   "pick": "Draw",
+   "win_prob": 15.5,
+   "implied": 17.2,
+   "edge": -1.7,
+   "entry_price": 550,
+   "close_price": 480,
+   "book": "fanduel",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "loss",
+   "away_score": 0,
+   "home_score": 1,
+   "game_id": "c392b1fa1b32963c5daf3a415a0dfc2a",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 13.9,
+   "entry_edge": -1.5,
+   "entry_at": "2026-12-05T15:45:47.816Z",
+   "close_at": "2026-12-06T19:35:47.687Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-07",
+   "market": "fav",
+   "league": "laliga",
+   "week": null,
+   "commence": "2026-12-07T20:00:00Z",
+   "away": "Málaga",
+   "home": "Sevilla",
+   "side": "home",
+   "point": null,
+   "pick": "Sevilla",
+   "win_prob": 66.5,
+   "implied": 69.7,
+   "edge": -3.2,
+   "entry_price": -225,
+   "close_price": -230,
+   "book": "draftkings",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "win",
+   "away_score": 1,
+   "home_score": 6,
+   "game_id": "dce7c3c907eb304c1884dc9f87ecda2f",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 65.8,
+   "entry_edge": -3.4,
+   "entry_at": "2026-12-06T08:01:13.789Z",
+   "close_at": "2026-12-07T19:35:59.883Z"
+  },
+  {
+   "sport": "soccer",
+   "date": "2026-12-07",
+   "market": "h2h",
+   "league": "laliga",
+   "week": null,
+   "commence": "2026-12-07T20:00:00Z",
+   "away": "Málaga",
+   "home": "Sevilla",
+   "side": "draw",
+   "point": null,
+   "pick": "Draw",
+   "win_prob": 21.4,
+   "implied": 21.7,
+   "edge": -0.3,
+   "entry_price": 360,
+   "close_price": 360,
+   "book": "draftkings",
+   "fair_src": "pinnacle",
+   "sharp_n": 3,
+   "result": "loss",
+   "away_score": 1,
+   "home_score": 6,
+   "game_id": "dce7c3c907eb304c1884dc9f87ecda2f",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 20.9,
+   "entry_edge": -0.8,
+   "entry_at": "2026-12-06T11:45:47.827Z",
+   "close_at": "2026-12-07T08:01:06.819Z"
+  },
+  {
+   "sport": "nflptd",
+   "date": "2026-12-06",
+   "market": "pass_tds",
+   "league": "REG",
+   "week": 13,
+   "commence": "2026-12-06T18:00:00Z",
+   "away": "Green Bay Packers",
+   "home": "New Orleans Saints",
+   "side": "under",
+   "point": 1.5,
+   "pick": "Spencer Rattler under 1.5",
+   "win_prob": 67.8,
+   "implied": 67.6,
+   "edge": -12.2,
+   "entry_price": -240,
+   "close_price": -209,
+   "book": "williamhill_us",
+   "fair_src": "fanduel",
+   "sharp_n": 1,
+   "result": "loss",
+   "away_score": null,
+   "home_score": 2,
+   "game_id": "1ccb61b811b7aae4270df22a67e6459f|Spencer Rattler",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 68,
+   "entry_edge": -15.2,
+   "entry_at": "2026-12-02T13:15:59.814Z",
+   "close_at": "2026-12-06T13:06:01.579Z"
+  },
+  {
+   "sport": "nflptd",
+   "date": "2026-12-06",
+   "market": "pass_tds",
+   "league": "REG",
+   "week": 13,
+   "commence": "2026-12-06T18:00:00Z",
+   "away": "San Francisco 49ers",
+   "home": "New York Giants",
+   "side": "under",
+   "point": 1.5,
+   "pick": "J.J. McCarthy under 1.5",
+   "win_prob": 69.6,
+   "implied": 69.2,
+   "edge": -13.8,
+   "entry_price": -209,
+   "close_price": -225,
+   "book": "williamhill_us",
+   "fair_src": "sharp-pool",
+   "sharp_n": 2,
+   "result": "loss",
+   "away_score": null,
+   "home_score": 2,
+   "game_id": "a5495c3360b3bb13da76ba23a675c9ef|J.J. McCarthy",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 54.2,
+   "entry_edge": -12.2,
+   "entry_at": "2026-12-02T18:21:00.415Z",
+   "close_at": "2026-12-06T13:06:01.579Z"
+  },
+  {
+   "sport": "nflptd",
+   "date": "2026-12-06",
+   "market": "pass_tds",
+   "league": "REG",
+   "week": 13,
+   "commence": "2026-12-07T01:20:00Z",
+   "away": "Houston Texans",
+   "home": "Pittsburgh Steelers",
+   "side": "under",
+   "point": 1.5,
+   "pick": "C.J. Stroud under 1.5",
+   "win_prob": 66.8,
+   "implied": 67.7,
+   "edge": -12.3,
+   "entry_price": -154,
+   "close_price": -210,
+   "book": "williamhill_us",
+   "fair_src": "fanduel",
+   "sharp_n": 1,
+   "result": "win",
+   "away_score": null,
+   "home_score": 1,
+   "game_id": "26bf8e165d2d273ed0772a355f07ab16|C.J. Stroud",
+   "model_ver": "gm-v2",
+   "entry_win_prob": 59.7,
+   "entry_edge": -5.2,
+   "entry_at": "2026-12-02T13:15:59.814Z",
+   "close_at": "2026-12-06T13:06:01.579Z"
+  }
+ ],
+ "nflPlayers": [
+  {
+   "id": "4360698",
+   "k": "joe milton",
+   "name": "Joe Milton III",
+   "team": "PHI",
+   "qb1": true
+  },
+  {
+   "id": "4432577",
+   "k": "cj stroud",
+   "name": "C.J. Stroud",
+   "team": "HOU",
+   "qb1": true
+  },
+  {
+   "id": "4433970",
+   "k": "jj mccarthy",
+   "name": "J.J. McCarthy",
+   "team": "NYG",
+   "qb1": true
+  },
+  {
+   "id": "4360310",
+   "k": "trevor lawrence",
+   "name": "Trevor Lawrence",
+   "team": "JAX",
+   "qb1": true
+  }
+ ],
+ "scoreboards": {
+  "esp.1-20261207": {
+   "content": {
+    "sbData": {
+     "events": [
+      {
+       "id": "401882778",
+       "date": "2026-12-07T20:00Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Sevilla",
+            "name": "Sevilla",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/243.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Málaga",
+            "name": "Málaga",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/99.png"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ger.1-20261205": {
+   "content": {
+    "sbData": {
+     "events": [
+      {
+       "id": "401884712",
+       "date": "2026-12-05T14:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "1. FC Union Berlin",
+            "name": "1. FC Union Berlin",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/598.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Hamburg SV",
+            "name": "Hamburg SV",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/127.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401884716",
+       "date": "2026-12-05T14:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Bayer Leverkusen",
+            "name": "Bayer Leverkusen",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/131.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Borussia Mönchengladbach",
+            "name": "Borussia Mönchengladbach",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/268.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401884713",
+       "date": "2026-12-05T14:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "FC Augsburg",
+            "name": "FC Augsburg",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3841.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "FC Cologne",
+            "name": "FC Cologne",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/122.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401884717",
+       "date": "2026-12-05T14:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "RB Leipzig",
+            "name": "RB Leipzig",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/11420.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Mainz",
+            "name": "Mainz",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2950.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401884715",
+       "date": "2026-12-05T14:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "SC Freiburg",
+            "name": "SC Freiburg",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/126.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "TSG Hoffenheim",
+            "name": "TSG Hoffenheim",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/7911.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401884714",
+       "date": "2026-12-05T17:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Eintracht Frankfurt",
+            "name": "Eintracht Frankfurt",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/125.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Werder Bremen",
+            "name": "Werder Bremen",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/137.png"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ita.1-20261206": {
+   "content": {
+    "sbData": {
+     "events": [
+      {
+       "id": "401875017",
+       "date": "2026-12-06T11:30Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Genoa",
+            "name": "Genoa",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3263.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Torino",
+            "name": "Torino",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/239.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401875029",
+       "date": "2026-12-06T14:00Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Lazio",
+            "name": "Lazio",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/112.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Atalanta",
+            "name": "Atalanta",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/105.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401875006",
+       "date": "2026-12-06T17:00Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "Juventus",
+            "name": "Juventus",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/111.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Udinese",
+            "name": "Udinese",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/118.png"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "401874995",
+       "date": "2026-12-06T19:45Z",
+       "competitions": [
+        {
+         "competitors": [
+          {
+           "homeAway": "home",
+           "team": {
+            "displayName": "AC Milan",
+            "name": "AC Milan",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/103.png"
+           }
+          },
+          {
+           "homeAway": "away",
+           "team": {
+            "displayName": "Parma",
+            "name": "Parma",
+            "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/115.png"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

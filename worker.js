@@ -11111,7 +11111,7 @@ function gmDropWhy(g, r, other) {
 // listed: the list's on_list rows (date, label, p, game_id), for the leg that
 // held a dropped leg's game at its start.
 async function dayPickDrops(db, now, listed) {
-  const off = (await db.prepare(`SELECT date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, seen_at, commence FROM daypicks
+  const off = (await db.prepare(`SELECT date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, seen_at, commence, photo_id FROM daypicks
       WHERE on_list = 0 AND seen_at IS NOT NULL AND date >= ? AND julianday(commence) <= julianday(?) ORDER BY date DESC, p DESC LIMIT ?`)
     .bind(ptDateOf(now - PICK_DROP_DAYS * 86400e3), new Date(now).toISOString(), PICK_DROP_MAX).all()).results || [];
   const one = (sql, ...a) => db.prepare(sql).bind(...a).first();
@@ -11163,7 +11163,8 @@ async function dayPickDrops(db, now, listed) {
       if (s && s.p1 != null && (s.p1 >= 50 ? s.team1 : s.team2) === r.team) result = { win: 'hit', loss: 'miss', void: 'void' }[lolLegResult(s, r.team)] || null;
     }
     if (!why) why = other ? dropOutranked(other) : 'off the list before its start';
-    return { date: r.date, kind: r.kind, label: r.label, p: round1(r.p), lastOn: r.seen_at, why, result, ...(actual != null ? { actual } : {}) };
+    const face = histFace(r);
+    return histRowOf({ date: r.date, kind: r.kind, label: r.label, p: round1(r.p), lastOn: r.seen_at, why, result, ...(actual != null ? { actual } : {}), ...(face ? { face } : {}) }, r);
   }));
 }
 
@@ -11316,6 +11317,46 @@ function histFace(r) {
   if (sport === 'nhl') { const c = nhlEspnAb(t); return c ? { sport, logo: `nhl/500/${c === 'UTA' ? 'utah' : c.toLowerCase()}.png` } : null; }
   return null;
 }
+const histRowOf = (out, row) => Object.defineProperty(out, 'row', { value: row, enumerable: false });
+// The faces a row can't give alone (2026-12-07, the owner's "add photos to the Picks rows too"): a
+// passing-TD under's quarterback by ESPN's id, from the NFL props card's list (nflPlayerIds, one
+// row); a soccer favourite's club mark from its league's ESPN scoreboard that day (soccerLogoDay,
+// kept ten minutes an isolate), the league and clubs from its gmpicks row. Both are read after the
+// log is written (ptdFaces, soccerPickLogos), so the rows never kept them. The scoreboards are
+// waited on SOC_LOGO_WAIT_MS at most: a leg not found by then keeps its name alone.
+async function histFacesMend(db, items, waitMs = SOC_LOGO_WAIT_MS) {
+  // A quarterback's club mark (a row with his club) gives way to his photo.
+  const need = items.filter((x) => x && x.row && ((x.row.kind === 'nfl_ptd' && !(x.face && x.face.pid)) || (x.row.kind === 'soccer_fav' && !x.face)));
+  const ptd = need.filter((x) => x.row.kind === 'nfl_ptd');
+  if (ptd.length) {
+    const ids = await nflPlayerIds(db).catch(() => new Map());
+    for (const x of ptd) {
+      const q = ids.get(nbaBaseName(String(x.row.game_id || '').split('|')[1] || ''));
+      if (q) x.face = { sport: 'nfl-espn', pid: q.id };
+    }
+  }
+  const soc = need.filter((x) => x.row.kind === 'soccer_fav' && x.row.src_date && x.row.game_id != null);
+  if (!soc.length) return;
+  const dates = [...new Set(soc.map((x) => x.row.src_date))], gids = [...new Set(soc.map((x) => String(x.row.game_id)))];
+  const gm = (await db.prepare(`SELECT date, game_id, league, home, away FROM gmpicks WHERE sport = 'soccer' AND date IN (${dates.map(() => '?').join(',')}) AND game_id IN (${gids.map(() => '?').join(',')})`)
+    .bind(...dates, ...gids).all()).results || [];
+  const find = Promise.all(soc.map(async (x) => {
+    const g = gm.find((r) => r.date === x.row.src_date && String(r.game_id) === String(x.row.game_id));
+    const slug = g && ESPN_SOCCER_SLUG[g.league];
+    if (!slug) return;
+    let games = [];
+    try { games = await soccerLogoDay(slug, String(g.date).replace(/-/g, '')); } catch (e) { return; }
+    // Neutral grounds: the feeds can disagree which side is home (soccerPickLogos).
+    const m = games.find((y) => (clubMatch(y.home.name, g.home) && clubMatch(y.away.name, g.away)) || (clubMatch(y.home.name, g.away) && clubMatch(y.away.name, g.home)));
+    const club = x.row.team || String(x.row.label || '').replace(/ ML$/, '');
+    const mine = m && [m.home, m.away].find((y) => clubMatch(y.name, club));
+    const path = mine && SOC_LOGO_PATH.exec(mine.logo);
+    if (path && !x.face) x.face = { sport: 'soccer', logo: path[1].toLowerCase() };
+  }));
+  let timer;
+  await Promise.race([find, new Promise((r) => { timer = setTimeout(r, waitMs); })]);
+  clearTimeout(timer);
+}
 // The entries are the PrizePicks pool's from its first logged day (2026-10-28,
 // the owner's call): the list's top two were often moneylines PrizePicks does
 // not take, so its units graded entries that could not be placed. The days
@@ -11332,7 +11373,8 @@ function pickHistory(rows, poolRows = [], mlRows = [], opts = {}) {
   for (const r of poolRows) { if (!poolDay.has(r.date)) poolDay.set(r.date, []); poolDay.get(r.date).push({ ...r, p: r.pool_p != null ? r.pool_p : r.p }); }
   const poolSince = poolDay.size ? [...poolDay.keys()].sort()[0] : null;
   const listAll = histTotals(), listBefore = histTotals(), pooled = histTotals();
-  const legOut = (x) => { const f = histFace(x); return { label: x.label, kind: x.kind, p: round1(x.p), first: x.first_p == null ? null : round1(x.first_p), result: x.result || null, ...(f ? { face: f } : {}) }; };
+  // Its row rides along unseen (not enumerable, so not sent) for histFacesMend.
+  const legOut = (x) => { const f = histFace(x); return histRowOf({ label: x.label, kind: x.kind, p: round1(x.p), first: x.first_p == null ? null : round1(x.first_p), result: x.result || null, ...(f ? { face: f } : {}) }, x); };
   const days = [];
   const openDay = slateDate();
   for (const date of [...new Set([...byDay.keys(), ...poolDay.keys(), ...mlDay.keys()])].sort()) {
@@ -11395,11 +11437,11 @@ async function ppEntryRecord(env) {
 // The list's own record: legs it showed at first pitch or tip, graded. The
 // top two "both landed" count is the Top 2 Power entry's, so the two never
 // disagree (a day counts once both its top legs have graded).
-async function dayPickRecord(db) {
+async function dayPickRecord(db, deadline = null) {
   await ensureDayPickSchema(db);
   // One read for the list's rows and the entry pool's (2026-10-28).
   // The leg's club and photo id too, for its face on the chips (2026-12-06): the same rows.
-  const both = (await db.prepare('SELECT date, kind, label, p, first_p, result, game_id, on_list, in_pool, pool_p, in_ml, ml_p, team, photo_id FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
+  const both = (await db.prepare('SELECT date, kind, label, p, first_p, result, game_id, src_date, on_list, in_pool, pool_p, in_ml, ml_p, team, photo_id FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
   const all = both.filter((r) => r.on_list === 1);
   const rows = all.filter((r) => r.result != null);
   const dec = rows.filter((r) => r.result === 'hit' || r.result === 'miss');
@@ -11408,6 +11450,10 @@ async function dayPickRecord(db) {
   // Beside each recent day, the legs that left the list before their start.
   const drops = await dayPickDrops(db, Date.now(), all).catch(() => []);
   for (const d of history.days) { const l = drops.filter((x) => x.date === d.date); if (l.length) d.dropped = l; }
+  // Within the read's one wait for ESPN (deadline, performance.now() from picksBoard): the day's own logos are waited on
+  // first, and a slow ESPN must not hold the list twice as long (tests/faces.mjs). A quarter second at least.
+  const wait = deadline == null ? SOC_LOGO_WAIT_MS : Math.max(250, deadline - performance.now());
+  try { await histFacesMend(db, history.days.flatMap((d) => [...d.legs, ...(d.pool || []), ...(d.ml || []), ...(d.dropped || [])]), wait); } catch (e) { /* names alone, as before */ }
   const p2 = history.listTotals.find((e) => e.key === 'p2');
   return {
     since: rows.length ? rows.map((r) => r.date).sort()[0] : null,
@@ -11620,7 +11666,7 @@ async function picksBoard(env) {
   // Each part's rows read under its own label (2026-11-08): /api/picks led the counter.
   const part = (s) => d1Env(env, '/api/picks ' + s);
   try {
-    const now = Date.now();
+    const now = Date.now(), t0 = performance.now();   // t0: the read's one wait for ESPN runs from here (dayPickRecord)
     const { legs, unavailable } = await picksCandidates(part('candidates'), now);
     const list = pickList(legs), pool = ppPoolOf(legs), mlPool = mlPoolOf(legs), bench = ppBenchOf(legs, pool);
     const onCard = [...new Map([...list, ...pool, ...bench, ...mlPool].map((l) => [l.legId, l])).values()];
@@ -11752,7 +11798,7 @@ async function picksBoard(env) {
       try { await logEdgeBets(evEnv.DB, scan, now); await gradeEdgeBets(evEnv.DB, now); } catch (e) { out.logError = String((e && e.message) || e); }
     } catch (e) { out.evBets = []; out.evError = String((e && e.message) || e); }
     try { out.edgeRecord = await edgeBetRecord(part('edge record')); } catch (e) { out.recordError = String((e && e.message) || e); }
-    try { out.record = await dayPickRecord(part('record').DB); } catch (e) { out.recordError = String((e && e.message) || e); }
+    try { out.record = await dayPickRecord(part('record').DB, t0 + SOC_LOGO_WAIT_MS); } catch (e) { out.recordError = String((e && e.message) || e); }
   } catch (e) { out.error = String((e && e.message) || e); }
   return out;
 }
