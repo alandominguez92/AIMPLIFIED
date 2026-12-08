@@ -3581,6 +3581,13 @@ b.tr-kind-mu { color:var(--textDim); }
 .lc-bk-s i { font-style:normal; font-family:var(--sans); }
 .lc-bk-gap { flex-basis:100%; font-family:var(--sans); font-size:13px; color:var(--accent); }
 .tc-bk { color:var(--text); font-weight:700; }
+/* A small phone (320px): the card's middle column is ~110px, and "FD U3.5 -122" at 18px ran out of
+   the chip. A step smaller there, the padding tighter: the book's name above the price, inside it. */
+@media (max-width:359px) {
+  .lc-bk { padding:3px 7px; gap:0 4px; font-size:13px; }
+  .lc-bk-k { font-size:11px; }
+  .lc-bk-s.on { font-size:15px; }
+}
 /* His games on a folded card and a closed props row (2026-12-08, the owner's "bigger, and open on
    desktop"): a wide screen shows them without a tap; a phone keeps them behind Why or the row's tap. */
 .lc-trend-d, .sp-trend-d { display:none; }

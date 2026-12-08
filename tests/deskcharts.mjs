@@ -146,6 +146,9 @@ const wide = (/@media \(min-width:1000px\) \{\n  \.lc-trend-d, \.sp-trend-d \{ d
 ok(rule('.lc-trend-d, .sp-trend-d', 'display:none'), 'under 1000px the chart stays behind the tap');
 ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:26px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: shown, taller bars, larger marks, a wider chart');
 ok(/\.lc-trend-d \+ \.lc-take \{ display:none; \}/.test(wide) && !/\.lc-take \{ display:none/.test(css.replace(wide, '')), "at 1000px and wider the chart takes the takeaways' place (2026-12-08); a phone keeps them");
+// At 320px "FD U3.5 -122" at 18px ran out of the chip (measured: page check 2026-12-08).
+const small = (/@media \(max-width:359px\) \{\n  \.lc-bk \{[^}]*\}[\s\S]*?\n\}/.exec(css) || [''])[0];
+ok(/\.lc-bk-s\.on \{ font-size:15px; \}/.test(small) && /\.lc-bk \{ padding:3px 7px;/.test(small), 'under 360px the chip a step smaller, so the price stays inside it');
 ok(/\.lc-bk-s\.on \{[^}]*font-weight:700/.test(css) && /\.lc-bk-s i \{[^}]*font-family:var\(--sans\)/.test(css), "the chip's side bold, its letter in the sans face");
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
