@@ -106,9 +106,9 @@ ok(dates('nfl_ptd').join() === '2026-10-27,2026-11-29' && /ESPN's injury list ha
   'passing TDs and the NHL Mores: a player ESPN lists out leaves, from Nov 29');
 ok(dates('soccer_fav').join() === '2026-10-09,2026-10-22,2026-11-27' && /Bundesliga/.test(by.soccer_fav.changes[2].what), 'soccer: the Europa League on Oct 22, the Bundesliga in its place today');
 ok(j.flex && j.flex.pct === 54.2 && j.flex.label === '6-pick flex' && j.provenN === 30, "the 6-pick Flex's 54.2% and the 30 graded a record needs, from the Worker's own tables");
-ok(j.next && j.next.date === '2026-12-08' && /NBA props card/.test(j.next.what) && /read again/.test(j.next.what) && /Dec 1's read had 80 of 155 \(51\.6%\)$/.test(j.next.what)
+ok(j.next && j.next.date === '2026-12-15' && /NBA props card/.test(j.next.what) && /read again/.test(j.next.what) && /Dec 1's read had 80 of 155 \(51\.6%\), Dec 8's 125 of 241 \(51\.9%\)$/.test(j.next.what)
   && Array.isArray(j.loggedOnly) && j.loggedOnly.length >= 5 && j.loggedOnly.some((x) => /NHL points and assists Lesses/.test(x)),
-  "the next call, read again Dec 8 after Dec 1's 80 of 155, and what is logged but never on Picks, the NHL Lesses among them");
+  "the next call, read again Dec 15 after Dec 1's 80 of 155 and Dec 8's 125 of 241 (the owner, 2026-12-08), and what is logged but never on Picks, the NHL Lesses among them");
 
 console.log('\n-- the records failing --');
 dbDown = true;
@@ -119,10 +119,12 @@ ok(down.status === 200 && /max-age=5\b/.test(down.headers.get('cache-control') |
 ok(jd.kinds.length === 13 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
 NOW = RealDate.parse('2026-12-02T20:00:00Z');
 const dec2 = await (await call('/api/pick-rules')).json();
-ok(dec2.next && dec2.next.date === '2026-12-08', 'Dec 2: the Dec 8 re-read is still shown as next');
-NOW = RealDate.parse('2026-12-09T20:00:00Z');
+ok(dec2.next && dec2.next.date === '2026-12-15', 'Dec 2: the Dec 15 re-read is shown as next');
+NOW = RealDate.parse('2026-12-15T20:00:00Z');
+ok(((await (await call('/api/pick-rules')).json()).next || {}).date === '2026-12-15', 'Dec 15: still shown, the day of the read');
+NOW = RealDate.parse('2026-12-16T20:00:00Z');
 const after = await (await call('/api/pick-rules')).json();
-ok(!('next' in after) && after.kinds.length === 13, 'Dec 9: the Dec 8 call is no longer shown as next');
+ok(!('next' in after) && after.kinds.length === 13, 'Dec 16: the Dec 15 call is no longer shown as next');
 NOW = RealDate.parse(K.asOf);
 
 // ---- the page ----------------------------------------------------------------------------------
@@ -182,9 +184,9 @@ ok(raw.every((r) => !/tr-kind-bar/.test(r) || /<em style="left:54\.2%"><\/em>/.t
 const foot = text(els.trRulesFoot.innerHTML);
 console.log('  ' + foot.slice(0, 200) + '…');
 ok(/^The tick is 54\.2% what each leg of a 6-pick flex has to land for the entry to break even/.test(foot) && /Off Picks never stops the logging/.test(foot)
-  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 8 : The NBA props card's legs, threes and assists aside, read again: .* Dec 1's read had 80 of 155 \(51\.6%\)\./.test(foot)
+  && /Logged and graded, never on Picks: NBA blocks and steals unders; NHL points and assists Lesses;/.test(foot) && /Dec 15 : The NBA props card's legs, threes and assists aside, read again: .* Dec 1's read had 80 of 155 \(51\.6%\), Dec 8's 125 of 241 \(51\.9%\)\./.test(foot)
   && /; LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
-  'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and the Dec 8 re-read');
+  'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and the Dec 15 re-read');
 P.renderRules(jd);
 ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');
 
