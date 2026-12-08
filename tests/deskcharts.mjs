@@ -108,14 +108,18 @@ state.teamForm = { nba: TF.nba, nhl: TF.nhl };
 const sp = F.legCardHtml(spurs, false, ''), spDesk = deskOf(sp);
 console.log(`        ${text(spDesk).slice(0, 150)}`);
 ok(/^<span class="pp-projbar"/.test(spDesk) && /-354 needs 78%/.test(text(spDesk)) && /2\.4 points short/.test(text(spDesk)), 'the Spurs: their chance against -354 first, "2.4 points short"');
-ok(/<div class="tf-wrap"><table class="tf">/.test(spDesk) && /\/teamlogos\/nba\/500\/sa\.png/.test(spDesk) && /\/teamlogos\/nba\/500\/mem\.png/.test(spDesk) && (spDesk.match(/class="tf-g"/g) || []).length === 10,
+ok(/<div class="tf-wrap tf-short"><table class="tf">/.test(spDesk) && /\/teamlogos\/nba\/500\/sa\.png/.test(spDesk) && /\/teamlogos\/nba\/500\/mem\.png/.test(spDesk) && (spDesk.match(/class="tf-g"/g) || []).length === 10,
   "then both clubs' form, each under its mark, five games a side");
+// Cut to Record and Last 5 (the owner, 2026-12-08: "cut the form table to record and last 5").
+ok(/class="tf-wrap tf-short"/.test(spDesk) && (spDesk.match(/<th scope="row">([^<]+)<\/th>/g) || []).map((r) => r.replace(/<[^>]+>/g, '')).join(',') === 'Record,Last 5' && !/tf-met/.test(spDesk),
+  'only Record and Last 5 there, no meetings');
 ok(/<ul class="lt lc-take"/.test(sp) && /class="lc-why"[^>]*aria-expanded="false"/.test(sp) && !/class="lc-case"/.test(sp), 'the takeaways stay in the card for a phone; For and Against behind Why');
 ok(!/lc-trend-d/.test(F.legCardHtml(fav, false, '')), 'a soccer favourite, with no form read: no block, its takeaways shown');
 F.PICK_OPEN.add((/data-leg="([^"]+)"/.exec(sp) || [])[1]);
 const spOpen = F.legCardHtml(spurs, false, '');
 F.PICK_OPEN.clear();
-ok(!/lc-trend-d|pp-projbar/.test(spOpen) && /class="lc-case"/.test(spOpen) && /class="tf-wrap"/.test(spOpen), "open, as since 2026-11-16: the gap in Against, no bar; the form under it");
+ok(!/lc-trend-d|pp-projbar|tf-short/.test(spOpen) && /class="lc-case"/.test(spOpen) && /class="tf-wrap"/.test(spOpen) && /<th scope="row">Rest<\/th>/.test(spOpen) && /class="tf-met"/.test(spOpen),
+  "open, as since 2026-11-16: the gap in Against, no bar; the whole form table under it");
 state.teamForm = undefined;
 
 console.log('\n-- the props card --');

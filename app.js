@@ -6673,7 +6673,8 @@
       : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
     const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
-    const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null) : '';
+    // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).
+    const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
     // Folded, a wide screen shows his games all the same (2026-12-08, the owner: "show more of the
@@ -8165,7 +8166,8 @@
   // The block: a column a club, the away side first as the game is written, a row a fact; then the
   // season's meetings, and each side's injuries where they're known (injOf: a function for
   // injuryTag's teams, asked once there's a block to put them in).
-  function teamFormHtml(sport, away, home, t, injOf) {
+  // short: Record and Last 5 alone, no meetings (a folded card's wide-screen block, 2026-12-08).
+  function teamFormHtml(sport, away, home, t, injOf, short) {
     if (!state.teamForm || !TEAM_FORM_SPORTS.includes(sport)) return '';
     const A = teamFormClub(sport, away), H = teamFormClub(sport, home);
     if (!A || !H || !Number.isFinite(t)) return '';
@@ -8213,6 +8215,9 @@
     // Points (the NHL's goals) a game, the season's and the last five's.
     const dp = sport === 'nhl' ? 2 : 1;
     const per = (v, v5) => (v == null ? '—' : `${v.toFixed(dp)}${v5 != null ? ` <span class="tf-l5v">· L5 ${v5.toFixed(dp)}</span>` : ''}`);
+    if (short) return `<div class="tf-wrap tf-short"><table class="tf"><caption>Team form</caption>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
+      + row('Record', rec(a), rec(h)) + row('Last 5', games(a), games(h), 'tf-l5') + '</tbody></table></div>';
     return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
       + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h))
