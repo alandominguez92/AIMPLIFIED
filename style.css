@@ -3585,7 +3585,7 @@ b.tr-kind-mu { color:var(--textDim); }
    the chip. A step smaller there, the padding tighter: the book's name above the price, inside it. */
 @media (max-width:359px) {
   .lc-bk { padding:3px 7px; gap:0 4px; font-size:13px; }
-  .lc-bk-k { font-size:11px; }
+  .lc-bk-k { font-size:12px; }
   .lc-bk-s.on { font-size:15px; }
 }
 /* His games on a folded card and a closed props row (2026-12-08, the owner's "bigger, and open on
