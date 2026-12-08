@@ -6571,6 +6571,17 @@
     const who = BOOK_CHIP[label] || label;
     return `<span class="lc-bk" title="${esc(`${who}'s line and its price${sides.length > 1 ? ' on each side' : ', the Under'}`)}"><span class="lc-bk-k">${esc(label)}</span> ${sides.join(' ')}${gapW.replace("DK's line", `${esc(label === 'Book' ? "The book's" : `${label}'s`)} line`)}</span>`;
   }
+  // A moneyline's price on the card's face, as a player leg's line is (2026-12-08, the owner: "for
+  // the money line let's also show above the line and price ... similar to the display the picks
+  // are"): "DK ML -354", named for the book whose price it is, DraftKings first.
+  function mlBookChipHtml(x) {
+    if (typeof x.odds !== 'number') return '';
+    const bks = Array.isArray(x.books) ? x.books : [];
+    const at = bks.find((b) => b.book === 'draftkings' && b.price === x.odds) || bks.find((b) => b.price === x.odds);
+    const label = at ? bkLabel(at.book) : 'Book';
+    const who = BOOK_CHIP[label] || label, club = x.spec && x.spec.team;
+    return `<span class="lc-bk lc-bk-ml" title="${esc(`${who === 'The book' ? "The book's" : /s$/.test(who) ? `${who}'` : `${who}'s`} moneyline price${club ? ` on the ${club}` : ''}`)}"><span class="lc-bk-k">${esc(label)}</span> <span class="lc-bk-s on"><i>ML</i> ${esc(AM(x.odds))}</span></span>`;
+  }
   function legCardHtml(x, compact, foot, best, ctx) {
     if (best) compact = false;
     const cx = ctx || { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null };
@@ -6670,7 +6681,8 @@
     const bc = !dko && !team && x.bookChip && typeof x.bookChip.line === 'number' && typeof x.bookChip.price === 'number' ? x.bookChip : null;
     const ppLine = x.spec && x.spec.pp && typeof x.spec.pp.line === 'number' ? x.spec.pp.line : null;
     const dkChip = out ? '' : dko ? legDkChipHtml(x, dko, dkPp)
-      : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src) : '';
+      : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src)
+      : team ? mlBookChipHtml(x) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
     const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
     // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).

@@ -52,7 +52,7 @@ function lift(name) {
 // The leg card's own lift list (tests/legcard.mjs), and the rows'.
 const lc = read('tests/legcard.mjs');
 const base = new Function(`return ${lc.slice(lc.indexOf('const names = [') + 'const names = '.length, lc.indexOf('];', lc.indexOf('const names = [')) + 1)};`)();
-const names = [...new Set([...base.filter((n) => n !== 'legCardHtml'), 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'ROW_HEAD', 'legRowHeadHtml', 'chanceGaugeHtml', 'legRowHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'legCardHtml'])];
+const names = [...new Set([...base.filter((n) => n !== 'legCardHtml'), 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'ROW_HEAD', 'legRowHeadHtml', 'chanceGaugeHtml', 'legRowHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'mlBookChipHtml', 'legCardHtml'])];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {}, entrySize: 2 };

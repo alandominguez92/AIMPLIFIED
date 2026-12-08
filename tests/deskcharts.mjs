@@ -52,7 +52,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'mlBookChipHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propGames', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
   'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'tabMlCardLegs',
   'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
@@ -62,7 +62,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
 const state = { slip: {}, nbaPp: PP, picks: PK, props: { nba: PR }, legView: 'detailed', entrySize: 2, ppLines: {}, prStat: { nba: 'ast' }, prTopAll: {}, prOpen: {} };
 let F;
 try {
-  F = new Function('state', 'esc', names.map(lift).join('\n') + '\nreturn { nbaPicksProps, nbaUnderLegs, nbaTodayParts, legCardHtml, legDkChipHtml, PICK_OPEN };')(state, esc);
+  F = new Function('state', 'esc', names.map(lift).join('\n') + '\nreturn { nbaPicksProps, nbaUnderLegs, nbaTodayParts, legCardHtml, legDkChipHtml, mlBookChipHtml, PICK_OPEN };')(state, esc);
 } catch (e) { console.log(`  FAIL  the NBA cards lift out of app.js (${e.message})`); process.exit(1); }
 const cards = (h) => h.split('<li class="lc').slice(1);
 const cardOf = (h, name) => cards(h).find((r) => r.includes(`<b>${name}</b>`)) || '';
@@ -107,6 +107,14 @@ ok(!/lc-trend-d/.test(F.legCardHtml(spurs, false, '')), 'before the form is read
 state.teamForm = { nba: TF.nba, nhl: TF.nhl };
 const sp = F.legCardHtml(spurs, false, ''), spDesk = deskOf(sp);
 console.log(`        ${text(spDesk).slice(0, 150)}`);
+// Its price on the card's face as a player leg's line is (2026-12-08, the owner: "for the money line
+// let's also show above the line and price ... similar to the display the picks are").
+const mlChip = (/<span class="lc-bk lc-bk-ml"[\s\S]*?<\/span><\/span>/.exec(sp) || [''])[0];
+ok(text(mlChip) === 'DK ML -354' && /title="DraftKings' moneyline price on the Spurs"/.test(mlChip) && /<\/span>(?:<\/span>)*<span class="lc-bk lc-bk-ml"/.test(sp.split('lc-game')[1] || ''),
+  `the Spurs' card: "${text(mlChip)}" under the game line, DraftKings' price (the books list it at -354)`);
+const fdOnly = { ...spurs, odds: -350, books: spurs.books.filter((b) => b.book !== 'draftkings') };
+ok(/^FD ML -350$/.test(text(F.mlBookChipHtml(fdOnly))) && F.mlBookChipHtml({ ...spurs, odds: null }) === '' && /^Book ML -354$/.test(text(F.mlBookChipHtml({ ...spurs, books: [] }))),
+  "a price DraftKings doesn't quote names its book (FanDuel's -350 the first at it); no price, no chip; no books, \"Book\"");
 ok(/^<span class="pp-projbar"/.test(spDesk) && /-354 needs 78%/.test(text(spDesk)) && /2\.4 points short/.test(text(spDesk)), 'the Spurs: their chance against -354 first, "2.4 points short"');
 ok(/<div class="tf-wrap tf-short"><table class="tf">/.test(spDesk) && /\/teamlogos\/nba\/500\/sa\.png/.test(spDesk) && /\/teamlogos\/nba\/500\/mem\.png/.test(spDesk) && (spDesk.match(/class="tf-g"/g) || []).length === 10,
   "then both clubs' form, each under its mark, five games a side");
