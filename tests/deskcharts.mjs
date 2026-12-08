@@ -96,6 +96,28 @@ const cc = cardOf(all, 'Cedric Coward');
 const ccChip = (cc.match(/<span class="lc-bk"[\s\S]*?<\/span><\/span>(?:<span class="lc-bk-gap">[^<]*<\/span>)?<\/span>/) || [''])[0];
 ok(/^FD U7\.5 -122/.test(text(ccChip)) && /title="FanDuel's line/.test(ccChip) && !/tc-bk|book u/.test(cc), `Cedric Coward, at FanDuel's line alone: "${text(ccChip)}", no small tag`);
 
+console.log("\n-- Picks' moneylines --");
+// "Let's do the same for Picks" (2026-12-08): a moneyline's folded card on a wide screen shows its
+// chance against the price and the two clubs' form where the takeaways were. The read is the page's
+// own: production /api/team-form for the NBA and the NHL that day, as served.
+const TF = JSON.parse(read('tests/fixtures/deskcharts-teamform-20261208.json'));
+const spurs = PK.legs.find((x) => x.kind === 'nba_ml'), fav = PK.legs.find((x) => x.kind === 'soccer_fav');
+const deskOf = (h) => (/<div class="lc-trend-d">([\s\S]*?)(?=<ul class="lt lc-take")/.exec(h) || [])[1] || '';
+ok(!/lc-trend-d/.test(F.legCardHtml(spurs, false, '')), 'before the form is read: no block, the takeaways as they were');
+state.teamForm = { nba: TF.nba, nhl: TF.nhl };
+const sp = F.legCardHtml(spurs, false, ''), spDesk = deskOf(sp);
+console.log(`        ${text(spDesk).slice(0, 150)}`);
+ok(/^<span class="pp-projbar"/.test(spDesk) && /-354 needs 78%/.test(text(spDesk)) && /2\.4 points short/.test(text(spDesk)), 'the Spurs: their chance against -354 first, "2.4 points short"');
+ok(/<div class="tf-wrap"><table class="tf">/.test(spDesk) && /\/teamlogos\/nba\/500\/sa\.png/.test(spDesk) && /\/teamlogos\/nba\/500\/mem\.png/.test(spDesk) && (spDesk.match(/class="tf-g"/g) || []).length === 10,
+  "then both clubs' form, each under its mark, five games a side");
+ok(/<ul class="lt lc-take"/.test(sp) && /class="lc-why"[^>]*aria-expanded="false"/.test(sp) && !/class="lc-case"/.test(sp), 'the takeaways stay in the card for a phone; For and Against behind Why');
+ok(!/lc-trend-d/.test(F.legCardHtml(fav, false, '')), 'a soccer favourite, with no form read: no block, its takeaways shown');
+F.PICK_OPEN.add((/data-leg="([^"]+)"/.exec(sp) || [])[1]);
+const spOpen = F.legCardHtml(spurs, false, '');
+F.PICK_OPEN.clear();
+ok(!/lc-trend-d|pp-projbar/.test(spOpen) && /class="lc-case"/.test(spOpen) && /class="tf-wrap"/.test(spOpen), "open, as since 2026-11-16: the gap in Against, no bar; the form under it");
+state.teamForm = undefined;
+
 console.log('\n-- the props card --');
 const CARD = ['LEG_OFFERS', 'offerLeg', 'pct0', 'r1', 'miniBar', 'projLineHtml', 'trendBarsHtml', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'soccerKick', 'shortDay', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'nbaCardInjTag', 'injOut', 'outLast',
   'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'legOppText', 'propStartTag', 'PROP_STATS', 'PROP_NOTE', 'propNick', 'propCodes', 'PROP_STRONG', 'PROP_TOP_N', 'propKey', 'propData', 'propGames', 'propVals', 'propView', 'propLeg', 'propFind', 'propSlipSync',

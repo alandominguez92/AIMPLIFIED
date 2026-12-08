@@ -6680,10 +6680,16 @@
     // graphs", their pick "bigger, and open on desktop"); a phone keeps them behind Why (CSS).
     // Then the owner's "let's show more of image one, rather than two" (2026-12-08): the open card's
     // top -- his projection against the line, then his games -- ahead of the takeaways.
-    const deskBar = fold && !team ? pickBarHtml(x, x.spec) : '';
-    const more = compact ? '' : fold ? (deskBar || trendBlock ? `<div class="lc-trend-d">${deskBar}${trendBlock}</div>` : '')
+    // A moneyline's the same on Picks (the owner, 2026-12-08: "let's do the same for Picks"): its
+    // chance against what the price needs, then the two clubs' form, where the form is known; a
+    // soccer favourite has none, so it keeps its takeaways.
+    const deskBar = fold && (!team || formBlock) ? pickBarHtml(x, x.spec) : '';
+    const deskForm = fold && team ? formBlock : '';
+    const more = compact ? '' : fold ? (deskBar || trendBlock || deskForm ? `<div class="lc-trend-d">${deskBar}${trendBlock}${deskForm}</div>` : '')
       + legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') + whyBtn(false) : [
-      // A player leg's projection against its line and his last games, as the boards draw them.
+      // A player leg's projection against its line and his last games, as the boards draw them. A
+      // moneyline's gap is its Against item here (tests/legcard.mjs); folded, For and Against are
+      // behind Why, so the wide screen's block above draws the bar instead.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
       caseBlock,
