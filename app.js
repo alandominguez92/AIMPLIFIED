@@ -6549,6 +6549,23 @@
     const m = /^(Under|Over) (\d+(?:\.\d+)?)( .+)?$/.exec(String(pick || ''));
     return m ? `${m[1]} <b class="lc-ln">${m[2]}</b>${esc(m[3] || '')}` : esc(pick);
   }
+  // DraftKings' line on the card's face (2026-12-08, the owner: "the U3.5 -122 perhaps be more
+  // visible", and their pick of both sides with the gap): "DK U6.5 −144 · O6.5 +112", the pick's side
+  // first and bold, then where DraftKings' line sits against PrizePicks' when the two differ. The open
+  // card's DraftKings line keeps the edge at its price.
+  const halfPts = (d) => (d === 0.5 ? 'half a point' : d === 1 ? 'a point' : `${d} points`);
+  function legDkChipHtml(x, dko, pp) {
+    const side = x.spec && x.spec.side;
+    // The side's letter in the sans face ("O", not a mono zero), the dot with the side after it, so a
+    // narrow card breaks the chip between the sides with no dot left hanging.
+    const one = (k, v, i) => `<span class="lc-bk-s${side === k ? ' on' : ''}">${i ? '<span class="lc-bk-dot">· </span>' : ''}<i>${k[0]}</i>${esc(String(dko[0]))} ${esc(AM(v))}</span>`;
+    const order = side === 'Over' ? [['Over', dko[1]], ['Under', dko[2]]] : [['Under', dko[2]], ['Over', dko[1]]];
+    const sides = order.filter(([, v]) => typeof v === 'number').map(([k, v], i) => one(k, v, i));
+    if (!sides.length) return '';
+    const gap = pp != null ? Math.round((dko[0] - pp) * 10) / 10 : 0;
+    const gapW = gap ? `<span class="lc-bk-gap">DK's line ${halfPts(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} PrizePicks' ${esc(String(pp))}</span>` : '';
+    return `<span class="lc-bk" title="DraftKings' line and its price on each side"><span class="lc-bk-k">DK</span> ${sides.join(' ')}${gapW}</span>`;
+  }
   function legCardHtml(x, compact, foot, best, ctx) {
     if (best) compact = false;
     const cx = ctx || { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null };
@@ -6645,12 +6662,16 @@
     const dkSide = (k, v) => (typeof v !== 'number' ? '' : `<span class="lc-ou${x.spec && x.spec.side === k ? ' on' : ''}"><i>${k[0]}</i> ${esc(AM(v))}</span>`);
     const ou = !dko ? '' : `<span class="lc-ouk" title="DraftKings' own line and its price on each side${dkPp != null ? `. PrizePicks has ${esc(String(dkPp))}` : ''}">DraftKings ${esc(String(dko[0]))}`
       + `${dkPp != null ? ` <span class="lc-oupp">(PP ${esc(String(dkPp))})</span>` : ''}</span>${dkSide('Over', dko[1])}${dkSide('Under', dko[2])}`;
+    const dkChip = dko && !out ? legDkChipHtml(x, dko, dkPp) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
     const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
     const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
-    const more = compact ? '' : fold ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') + whyBtn(false) : [
+    // Folded, a wide screen shows his games all the same (2026-12-08, the owner: "show more of the
+    // graphs", their pick "bigger, and open on desktop"); a phone keeps them behind Why (CSS).
+    const more = compact ? '' : fold ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take')
+      + (trendBlock ? `<div class="lc-trend-d">${trendBlock}</div>` : '') + whyBtn(false) : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
@@ -6704,7 +6725,7 @@
         + `<div class="lc-bh"><h3 class="lc-kick" id="${hid}">${esc(kicker)}</h3><span class="lc-meta">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span></div>`
         // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size").
         + `<div class="lc-top">${pickFace(x, 52)}`
-        + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}`
+        + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}${dkChip}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`
         + (more ? `<div class="lc-more${fold ? ' lc-folded' : ''}">${more}</div>` : '')
@@ -6720,7 +6741,7 @@
       + `<div class="lc-what"><span class="lc-name">${tap
         ? `<button type="button" class="lc-nb" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${opened}">${who}</button>` : who}</span>`
       // A soccer leg's league says the sport; the others name it.
-      + `<span class="lc-game">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span>`
+      + `<span class="lc-game">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span>${dkChip}`
       // Out, only what ESPN lists: his run, the model's bit and the line tags are numbers too.
       + ((out ? injTags : tags).length ? `<span class="lc-tags">${(out ? injTags : tags).join(' ')}</span>` : '')
       + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span>${tap ? `<span class="lc-chev" aria-hidden="true">${opened ? 'less ▴' : 'more ▾'}</span>` : ''}</div></div>`
@@ -8393,7 +8414,7 @@
   function ppBookLine(x, mid) {
     const parts = [];
     // With DraftKings' line both ways read (2026-12-05), the open card says it in full instead.
-    if (x.book_line != null && !Array.isArray(x.dk_ou)) parts.push(`book u${esc(String(x.book_line))}${x.book_under != null ? ' ' + esc(AM(x.book_under)) : ''}`);
+    if (x.book_line != null && !Array.isArray(x.dk_ou)) parts.push(`<b class="tc-bk" title="The book's line and its Under price">book u${esc(String(x.book_line))}${x.book_under != null ? ' ' + esc(AM(x.book_under)) : ''}</b>`);
     const sh = mid !== undefined ? mid : sharpTag(x.sharp_under, x.sharp_src);
     if (sh) parts.push(sh);
     if (x.l10_n > 0) parts.push(`<span title="His games this season against this line">season: under ${x.l10_under} of ${x.l10_n}</span>`);
@@ -10264,6 +10285,8 @@
       + (v.src === 'none' ? (v.proj != null ? `<span class="pr-clear dots"><span class="dots-in"><span>proj <b>${esc(String(v.proj))}</b></span>${v.vals.length ? ` <span><span class="dot">·</span> avg ${esc(String(r1(v.vals.reduce((a, x) => a + x, 0) / v.vals.length)))} in last ${v.vals.length}</span>` : ''}</span></span>` : '')
         : `${projLineHtml(v.proj, v.line, v.side)}${v.vals.length ? `<span class="pr-clear">over ${esc(String(v.line))} in ${v.over} of last ${v.vals.length}</span>` : ''}`) + `</span>`
       + `</button>`
+      // Closed, a wide screen shows his games under the row (2026-12-08, "bigger, and open on desktop").
+      + (!open && trend ? `<div class="sp-trend-d">${trend}</div>` : '')
       + (open ? `<div class="sp-set"><span class="sp-sh"><span class="sp-lbl">PrizePicks line</span><span class="sp-both">${both}</span></span>`
         + `<span class="sp-line">`
         + `<button type="button" class="sp-step" data-action="pr-line" data-key="${esc(key)}" data-d="-0.5" aria-label="Lower the line">−</button>`

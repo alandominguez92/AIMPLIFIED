@@ -1,0 +1,123 @@
+// The last-games chart without a tap on a wide screen, and DraftKings' line on the card's face
+// (2026-12-08). The owner: "lets show more of the graphs for the under or overs. I like how it shows
+// the teams and vs which it shows. Let's keep hiding the For model and against for when they click
+// to enlarge the pick. Let's also show example: the U3.5 -122 perhaps be more visible. Should we also
+// consider the Over where the line stands in sports bets", then their picks: "Bigger, and open on
+// desktop" and "Chip with both sides + gap". What has to hold:
+//   - a folded leg card carries its chart (bars over the clubs he played), shown 1000px and wider
+//     only (style.css); For and Against stay behind Why, and the Why button stays
+//   - a closed props-card row carries its chart the same way; an open row shows it once, in its setter
+//   - a leg with DraftKings' line both ways shows a chip on its face, "DK U3.5 -116 · O3.5 -114", the
+//     pick's side first and bold, the side letter not a mono zero; where DraftKings' line differs from
+//     PrizePicks', it says by how much and which way
+//   - a leg priced at another book's line alone keeps its "book u…" tag, now in bold
+//   - the wide screen's chart is bigger: taller bars, larger marks
+//
+// Real data (tests/fixtures/deskcharts-20261208.json): production's /api/nba-pp, /api/picks and
+// /api/nba-props as read Dec 8 2026 (the props form rebuilt with the clubs at 09:16 UTC): Paul
+// George's assists Under 3.5 with DraftKings at U -116 / O -114, Cedric Coward's rebounds Under 7.5
+// priced at FanDuel's line alone.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
+const src = read('app.js');
+const css = read('style.css');
+const FX = JSON.parse(read('tests/fixtures/deskcharts-20261208.json'));
+const PP = FX.nbaPp, PK = FX.picks, PR = FX.props;
+const RealDate = Date;
+let NOW = RealDate.parse('2026-12-08T17:30:00Z');
+globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
+let fail = 0;
+const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) fail++; };
+// Ends a const at the semicolon that closes it (a bracket-only close takes in the next const too).
+function lift(name) {
+  let at = src.indexOf(`function ${name}(`);
+  const isConst = at < 0;
+  if (isConst) at = src.indexOf(`const ${name} =`);
+  if (at < 0) throw new Error(`app.js has no ${name}`);
+  let depth = 0;
+  for (let i = at; i < src.length; i++) {
+    const c = src[i];
+    if (c === '{' || c === '(' || c === '[') depth++;
+    else if (c === '}' || c === ')' || c === ']') { depth--; if (!isConst && c === '}' && depth === 0) return src.slice(at, i + 1); }
+    else if (isConst && c === ';' && depth === 0 && src[i + 1] === '\n') return src.slice(at, i + 1);
+  }
+  throw new Error(`could not close ${name}`);
+}
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'LEG_OFFERS', 'offerLeg',
+  'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
+  'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'legDkChipHtml', 'legCardHtml',
+  'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propGames', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
+  'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'tabMlCardLegs',
+  'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
+  'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'sharpTag', 'ppBookLine', 'ppLineTags',
+  'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs',
+  'nbaRebHeldHtml', 'nbaPpCardHtml', 'nbaBlkMoreHtml', 'nbaTodayParts'];
+const state = { slip: {}, nbaPp: PP, picks: PK, props: { nba: PR }, legView: 'detailed', entrySize: 2, ppLines: {}, prStat: { nba: 'ast' }, prTopAll: {}, prOpen: {} };
+let F;
+try {
+  F = new Function('state', 'esc', names.map(lift).join('\n') + '\nreturn { nbaPicksProps, nbaUnderLegs, nbaTodayParts, legCardHtml, legDkChipHtml, PICK_OPEN };')(state, esc);
+} catch (e) { console.log(`  FAIL  the NBA cards lift out of app.js (${e.message})`); process.exit(1); }
+const cards = (h) => h.split('<li class="lc').slice(1);
+const cardOf = (h, name) => cards(h).find((r) => r.includes(`<b>${name}</b>`)) || '';
+
+console.log('-- the folded leg card --');
+const parts = F.nbaTodayParts();
+const all = Object.values(parts).filter((v) => typeof v === 'string').join('');
+const pg = cardOf(all, 'Paul George');
+ok(!!pg, "Paul George's assists Under is on the NBA tab");
+const desk = (/<div class="lc-trend-d">([\s\S]*?)<button type="button" class="lc-why"/.exec(pg) || [])[1] || '';
+ok(/class="lgm-bars"/.test(desk) && /class="lgm-opps"/.test(desk), 'folded, it carries his chart, bars over the clubs he played');
+ok((desk.match(/\/i\/teamlogos\/nba\/500\//g) || []).length >= 10, `with each club's mark (${(desk.match(/\/i\/teamlogos\/nba\/500\//g) || []).length})`);
+ok(!/class="lc-case"/.test(pg) && /class="lc-why"[^>]*aria-expanded="false"/.test(pg), 'For and Against stay behind Why, its button still there');
+ok(/class="lc-more lc-folded"/.test(pg) && /class="lt lc-take"/.test(pg), 'the takeaways as before');
+F.PICK_OPEN.add((/data-leg="([^"]+)"/.exec(pg) || [])[1]);
+const opened = cardOf(Object.values(F.nbaTodayParts()).filter((v) => typeof v === 'string').join(''), 'Paul George');
+ok(/class="lc-case"/.test(opened) && !/lc-trend-d/.test(opened) && (opened.match(/class="lgm-bars"/g) || []).length === 1, 'opened on Why: For and Against, and his chart once');
+F.PICK_OPEN.clear();
+
+console.log('\n-- the DraftKings chip --');
+const chip = (/<span class="lc-bk"[^>]*>([\s\S]*?)<\/span><\/span>(?:<span class="lc-tags">|<\/div>)/.exec(pg) || [])[0] || '';
+ok(text(chip) === 'DK U3.5 -116 · O3.5 -114', `on the card's face: "${text(chip)}"`);
+ok(/<span class="lc-bk-s on"><i>U<\/i>3\.5 -116<\/span>/.test(chip) && /<span class="lc-bk-s"><span class="lc-bk-dot">· <\/span><i>O<\/i>3\.5 -114<\/span>/.test(chip), "the pick's side first and bold, each letter in the sans face, the dot with the second side");
+ok(!/lc-bk-gap/.test(chip), "DraftKings' line is PrizePicks': no gap said");
+const geo = { spec: { side: 'Under' } };
+ok(text(F.legDkChipHtml(geo, [3.5, -114, -116], 4.5)) === "DK U3.5 -116 · O3.5 -114DK's line a point below PrizePicks' 4.5", 'PrizePicks at 4.5: "DK\'s line a point below PrizePicks\' 4.5"');
+ok(/half a point above PrizePicks' 3/.test(text(F.legDkChipHtml({ spec: { side: 'Over' } }, [3.5, -114, -116], 3))) && /^DK O3\.5 -114 · U3\.5 -116/.test(text(F.legDkChipHtml({ spec: { side: 'Over' } }, [3.5, -114, -116], 3))), 'an Over leads with the Over; half a point above');
+ok(F.legDkChipHtml(geo, [3.5, null, null], null) === '', 'no price either side: no chip');
+const cc = cardOf(all, 'Cedric Coward');
+ok(!/class="lc-bk"/.test(cc) && /<b class="tc-bk"[^>]*>book u7\.5 -122<\/b>/.test(cc), "Cedric Coward, at FanDuel's line alone: no chip, his book tag in bold");
+
+console.log('\n-- the props card --');
+const CARD = ['LEG_OFFERS', 'offerLeg', 'pct0', 'r1', 'miniBar', 'projLineHtml', 'trendBarsHtml', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'soccerKick', 'shortDay', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'nbaCardInjTag', 'injOut', 'outLast',
+  'nbaNick', 'nhlNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'legOppText', 'propStartTag', 'PROP_STATS', 'PROP_NOTE', 'propNick', 'propCodes', 'PROP_STRONG', 'PROP_TOP_N', 'propKey', 'propData', 'propGames', 'propVals', 'propView', 'propLeg', 'propFind', 'propSlipSync',
+  'propSaveHtml', 'PROP_AGAINST', 'propAgainstTag', 'PROP_MIN_MOVE', 'propMinTag', 'legMinutes', 'toiText', 'minutesTagHtml', 'propLateTag', 'PROP_PARTS', 'propFairAt', 'propDisagreeTag',
+  'TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'initialsOf', 'avatarHtml', 'clubMarkHtml', 'propFace', 'propRow', 'spBarHtml', 'ptDayOf', 'PROP_GAME_HOURS', 'propDay', 'propDayName', 'propDayTitle', 'propDayWait', 'propKick', 'propsCardHtml'];
+let C;
+try {
+  C = new Function('state', 'esc', 'persistSlip', 'renderSlip', CARD.map(lift).join('\n') + '\nreturn { propsCardHtml, propKey };')(state, esc, () => {}, () => {});
+} catch (e) { console.log(`  FAIL  the props card lifts out of app.js (${e.message})`); process.exit(1); }
+const rowsOf = (h) => h.split('<li class="sp-row').slice(1).map((r) => r.split('</li>')[0]);
+const pgP = PR.players.find((p) => p.name === 'Paul George'), g = PR.games[pgP.g];
+state.prMatch = { [g.id]: true };                                  // the Celtics' game opened, as a tap does
+const closed = rowsOf(C.propsCardHtml('nba')).find((r) => r.includes('<b>Paul George</b>')) || '';
+ok(/<div class="sp-trend-d">[\s\S]*class="lgm-opps"/.test(closed), 'a closed row carries his chart, with the clubs');
+state.prOpen = { [C.propKey('nba', g, pgP, 'ast')]: true };
+const open = rowsOf(C.propsCardHtml('nba')).find((r) => r.includes('<b>Paul George</b>') && r.includes('sp-set')) || '';
+ok(open && !/sp-trend-d/.test(open) && (open.match(/class="lgm-bars"/g) || []).length === 1, 'open, it shows once, in the setter');
+
+console.log('\n-- style.css --');
+const rule = (sel, body) => new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{]*\\{[^}]*' + body).test(css);
+const wide = (/@media \(min-width:1000px\) \{\n  \.lc-trend-d, \.sp-trend-d \{ display:block; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
+ok(rule('.lc-trend-d, .sp-trend-d', 'display:none'), 'under 1000px the chart stays behind the tap');
+ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:26px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: shown, taller bars, larger marks, a wider chart');
+ok(/\.lc-bk-s\.on \{[^}]*font-weight:700/.test(css) && /\.lc-bk-s i \{[^}]*font-family:var\(--sans\)/.test(css), "the chip's side bold, its letter in the sans face");
+
+console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
+process.exit(fail ? 1 : 0);
