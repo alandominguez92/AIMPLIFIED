@@ -9985,6 +9985,9 @@ async function ensureDayPickSchema(db) {
   // The player's photo id as the leg carried it (2026-12-06, histFace): ESPN's for the NBA and UFC,
   // the NHL's own, MLB's. Rows before have none, and show their club.
   await addColumns(db, 'daypicks', [['photo_id', 'TEXT']]);
+  // A soccer favourite's club mark, as histFacesMend first finds it on ESPN's scoreboard (2026-12-08,
+  // the owner's "save the crests"): kept, so a cold server never shows the row without it.
+  await addColumns(db, 'daypicks', [['logo', 'TEXT']]);
 }
 
 // Every leg that clears its kind's bar, for games starting in the next day.
@@ -11111,7 +11114,7 @@ function gmDropWhy(g, r, other) {
 // listed: the list's on_list rows (date, label, p, game_id), for the leg that
 // held a dropped leg's game at its start.
 async function dayPickDrops(db, now, listed) {
-  const off = (await db.prepare(`SELECT date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, seen_at, commence, photo_id FROM daypicks
+  const off = (await db.prepare(`SELECT date, leg_id, kind, src_date, game_id, player_key, market, team, label, p, seen_at, commence, photo_id, logo FROM daypicks
       WHERE on_list = 0 AND seen_at IS NOT NULL AND date >= ? AND julianday(commence) <= julianday(?) ORDER BY date DESC, p DESC LIMIT ?`)
     .bind(ptDateOf(now - PICK_DROP_DAYS * 86400e3), new Date(now).toISOString(), PICK_DROP_MAX).all()).results || [];
   const one = (sql, ...a) => db.prepare(sql).bind(...a).first();
@@ -11304,10 +11307,15 @@ function histDayEntries(l, tots) {
 // any size or referrer). Soccer's marks come from a scoreboard read, so a soccer leg has none, nor
 // has a passing-TD under (its row keeps no club) or a series; the page writes those as text.
 const NBA_LOGO_FILES = new Set(Object.values(NBA_LOGO));
+const HIST_LOGO_SAVED = /^(?:soccer|countries)\/500\/[a-z0-9]+\.png$/;
 function histFace(r) {
   const k = String((r && r.kind) || ''), sport = k.startsWith('soccer') ? 'soccer' : k.split('_')[0];
   const t = String(r.team || '').trim();
   const pid = r.photo_id != null && r.photo_id !== '' ? String(r.photo_id) : null;
+  // What histFacesMend found once and saved (2026-12-08): a soccer favourite's mark, a passing-TD
+  // under's quarterback by ESPN's id.
+  if (sport === 'soccer' && HIST_LOGO_SAVED.test(String(r.logo || ''))) return { sport, logo: r.logo };
+  if (k === 'nfl_ptd' && pid && /^\d+$/.test(pid)) return { sport: 'nfl-espn', pid };
   // A photo's club by its code (the NHL's photos are filed under it); a fighter's row names him.
   if (pid && ['nba', 'nhl', 'ufc'].includes(sport) && /^\d+$/.test(pid)) return { sport, pid, ...(/^[A-Z]{2,4}$/.test(t) ? { team: t } : {}) };
   if (!t) return null;
@@ -11324,7 +11332,11 @@ const histRowOf = (out, row) => Object.defineProperty(out, 'row', { value: row, 
 // kept ten minutes an isolate), the league and clubs from its gmpicks row. Both are read after the
 // log is written (ptdFaces, soccerPickLogos), so the rows never kept them. The scoreboards are
 // waited on SOC_LOGO_WAIT_MS at most: a leg not found by then keeps its name alone.
+// What's found is saved on its row (2026-12-08, the owner's "save the crests": a cold server showed
+// Dec 6's soccer rows bare for a read), photo_id and logo, so each is looked up once.
 async function histFacesMend(db, items, waitMs = SOC_LOGO_WAIT_MS) {
+  const save = [];
+  const keep = (x, col, v) => { if (x.row.date && x.row.leg_id) save.push([col, v, x.row.date, x.row.leg_id]); };
   // A quarterback's club mark (a row with his club) gives way to his photo.
   const need = items.filter((x) => x && x.row && ((x.row.kind === 'nfl_ptd' && !(x.face && x.face.pid)) || (x.row.kind === 'soccer_fav' && !x.face)));
   const ptd = need.filter((x) => x.row.kind === 'nfl_ptd');
@@ -11332,11 +11344,15 @@ async function histFacesMend(db, items, waitMs = SOC_LOGO_WAIT_MS) {
     const ids = await nflPlayerIds(db).catch(() => new Map());
     for (const x of ptd) {
       const q = ids.get(nbaBaseName(String(x.row.game_id || '').split('|')[1] || ''));
-      if (q) x.face = { sport: 'nfl-espn', pid: q.id };
+      if (q) { x.face = { sport: 'nfl-espn', pid: q.id }; keep(x, 'photo_id', String(q.id)); }
     }
   }
   const soc = need.filter((x) => x.row.kind === 'soccer_fav' && x.row.src_date && x.row.game_id != null);
-  if (!soc.length) return;
+  if (soc.length) await histSocLogos(db, soc, waitMs, keep);
+  // Never a saved value over another: a leg's id or mark is the same each time it's found.
+  if (save.length) await db.batch(save.map(([col, v, date, id]) => db.prepare(`UPDATE daypicks SET ${col} = ? WHERE date = ? AND leg_id = ? AND ${col} IS NULL`).bind(v, date, id)));
+}
+async function histSocLogos(db, soc, waitMs, keep) {
   const dates = [...new Set(soc.map((x) => x.row.src_date))], gids = [...new Set(soc.map((x) => String(x.row.game_id)))];
   const gm = (await db.prepare(`SELECT date, game_id, league, home, away FROM gmpicks WHERE sport = 'soccer' AND date IN (${dates.map(() => '?').join(',')}) AND game_id IN (${gids.map(() => '?').join(',')})`)
     .bind(...dates, ...gids).all()).results || [];
@@ -11351,7 +11367,7 @@ async function histFacesMend(db, items, waitMs = SOC_LOGO_WAIT_MS) {
     const club = x.row.team || String(x.row.label || '').replace(/ ML$/, '');
     const mine = m && [m.home, m.away].find((y) => clubMatch(y.name, club));
     const path = mine && SOC_LOGO_PATH.exec(mine.logo);
-    if (path && !x.face) x.face = { sport: 'soccer', logo: path[1].toLowerCase() };
+    if (path && !x.face) { x.face = { sport: 'soccer', logo: path[1].toLowerCase() }; keep(x, 'logo', x.face.logo); }
   }));
   let timer;
   await Promise.race([find, new Promise((r) => { timer = setTimeout(r, waitMs); })]);
@@ -11441,7 +11457,7 @@ async function dayPickRecord(db, deadline = null) {
   await ensureDayPickSchema(db);
   // One read for the list's rows and the entry pool's (2026-10-28).
   // The leg's club and photo id too, for its face on the chips (2026-12-06): the same rows.
-  const both = (await db.prepare('SELECT date, kind, label, p, first_p, result, game_id, src_date, on_list, in_pool, pool_p, in_ml, ml_p, team, photo_id FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
+  const both = (await db.prepare('SELECT date, leg_id, kind, label, p, first_p, result, game_id, src_date, on_list, in_pool, pool_p, in_ml, ml_p, team, photo_id, logo FROM daypicks WHERE on_list = 1 OR in_pool = 1 OR in_ml = 1').all()).results || [];
   const all = both.filter((r) => r.on_list === 1);
   const rows = all.filter((r) => r.result != null);
   const dec = rows.filter((r) => r.result === 'hit' || r.result === 'miss');
@@ -21298,7 +21314,7 @@ function ppPropAt54(sharp, result) {
 const NBA_PROP_MIN = 18;                   // minutes over his last five, to be listed with no number up
 const PP_PROP_WINDOW_DAYS = 45;             // a free scan of what a last-ten needs, not a season's box scores
 const PP_PROP_LAST_DAYS = 21;               // how far back PrizePicks' last number for him is looked for
-const PP_PROP_FORM_V = 3;                   // a form saved before starts and last numbers (2), or the NBA's minutes (3), is built again
+const PP_PROP_FORM_V = 4;                   // a form saved before starts and last numbers (2), the NBA's minutes (3), or the clubs he played (4), is built again
 const NHL_PROP_GOALIE_START_MIN = 30;       // a goalie in net this long started, not came on in relief
 const NFL_PROP_ROLE_MIN = 0.5;              // his share of a game's passes, carries or targets that counts as a role
 const NBA_PROP_COLS = ['pts', 'reb', 'ast', 'threes', 'blk', 'stl', 'tov'];
@@ -21486,9 +21502,22 @@ async function ppPropFormDue(db, key, gamesTable, now) {
   return age < PP_PROP_FORM_STALE_MS && hit.data.done === n ? null : { done: n };
 }
 const ppPropFrom = (now, seasonFrom) => { const from = ptDateOf(now - PP_PROP_WINDOW_DAYS * 864e5); return from > seasonFrom ? from : seasonFrom; };
+// The club across from him in each game (2026-12-08, the owner's "the teams played against under
+// graph history"): the other team with a row in the same game, in the box scores' own codes, the
+// ones the Picks legs' charts carry. Each set of rows is looked in (the NHL's skaters and goalies).
+function ppPropOpps(...sets) {
+  const teams = new Map();
+  for (const rows of sets) for (const r of rows || []) {
+    if (r.game_id == null || !r.team) continue;
+    if (!teams.has(r.game_id)) teams.set(r.game_id, new Set());
+    teams.get(r.game_id).add(r.team);
+  }
+  return (r) => { const t = [...(teams.get(r.game_id) || [])].filter((x) => x !== r.team); return t.length === 1 ? t[0] : null; };
+}
 // Rows newest first, each his box score's line: one entry a player (pure). `priorOf(id, stat)` is
-// last season's per game, or null; `nameOf` his full name where the box has less.
-function ppPropPlayers(rows, c, priorOf, nameOf = (r) => r.player, extra = {}) {
+// last season's per game, or null; `nameOf` his full name where the box has less; `oppOf(row)` the
+// club he played.
+function ppPropPlayers(rows, c, priorOf, nameOf = (r) => r.player, extra = {}, oppOf = ppPropOpps(rows)) {
   const byId = new Map();
   for (const r of rows) {
     if (!byId.has(r.player_id)) byId.set(r.player_id, []);
@@ -21502,7 +21531,10 @@ function ppPropPlayers(rows, c, priorOf, nameOf = (r) => r.player, extra = {}) {
     const mm = c.perMin ? ppPropMinutes(last, c.k, priorOf(id, 'min')) : null;
     out.push({ id, k: c.name(name), name, team: last[0].team, min: mins.length ? round1(mins.reduce((a, b) => a + b, 0) / mins.length) : null,
       ...(mm ? { mw: round1(mm.was) } : {}),
-      log: last.slice().reverse().map((r) => c.cols.map((k) => (r[k] === undefined ? null : r[k]))), proj: ppPropProjections(last, c, (st) => priorOf(id, st)), ...extra });
+      log: last.slice().reverse().map((r) => c.cols.map((k) => (r[k] === undefined ? null : r[k]))),
+      // Beside log, game for game: [the club he played, "MM-DD"].
+      og: last.slice().reverse().map((r) => [oppOf(r), r.date ? String(r.date).slice(5, 10) : null]),
+      proj: ppPropProjections(last, c, (st) => priorOf(id, st)), ...extra });
   }
   return out;
 }
@@ -21632,11 +21664,12 @@ async function nhlPropsFormTick(env, now = Date.now()) {
   const prior = (await nhlHotPrior(env).catch(() => null)) || {};
   const current = new Map([...(await nhlSkaters(env, NHL_SEASONS.current, 3 * 3600e3)).values()].filter(Boolean).map((x) => [x.id, x.name]));
   const gPrior = await nhlGoalies(env, NHL_SEASONS.prior, null), gCur = await nhlGoalies(env, NHL_SEASONS.current, 3 * 3600e3);
+  const opps = ppPropOpps(skaters, goalies);
   const players = [
     ...ppPropPlayers(skaters, c, (id, st) => { const x = prior[id]; return x && x.gp >= NHL_HOT_PRIOR_GP && x[st] != null ? x[st] / x.gp : null; },
-      (r) => (prior[r.player_id] && prior[r.player_id].n) || current.get(r.player_id) || r.player),
+      (r) => (prior[r.player_id] && prior[r.player_id].n) || current.get(r.player_id) || r.player, {}, opps),
     ...ppPropPlayers(goalies, c, (id, st) => { const x = gPrior[id]; return st === 'saves' && x && x.gp >= NHL_PROP_GOALIE_GP ? x.saves / x.gp : null; },
-      (r) => (gCur[r.player_id] && gCur[r.player_id].n) || (gPrior[r.player_id] && gPrior[r.player_id].n) || r.player, { goalie: true }),
+      (r) => (gCur[r.player_id] && gCur[r.player_id].n) || (gPrior[r.player_id] && gPrior[r.player_id].n) || r.player, { goalie: true }, opps),
   ];
   const played = ppPropStarts(skaters, () => true), inGoal = ppPropStarts(goalies, (r) => (r.min || 0) >= NHL_PROP_GOALIE_START_MIN);
   for (const p of players) p.st = (p.goalie ? inGoal : played)(p.id, p.team);
@@ -21877,7 +21910,7 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
           // goalie with a quote on him, or ESPN's name for the net: that's how to tell who starts.
           if (!up && (p.goalie ? !Object.keys(mine).length && !gl : !(p.min >= c.minMin) || (inj && inj.out))) continue;
           placed.add(`${g.date}|${p.k}`);
-          out.players.push({ id: p.id, k: p.k, name: p.name, team: p.team, g: gi, min: p.min, ...(p.mw != null ? { mw: p.mw } : {}), log: p.log, proj: p.proj, lines: mine,
+          out.players.push({ id: p.id, k: p.k, name: p.name, team: p.team, g: gi, min: p.min, ...(p.mw != null ? { mw: p.mw } : {}), log: p.log, ...(p.og ? { og: p.og } : {}), proj: p.proj, lines: mine,
             ...(p.st ? { st: p.st } : {}), ...(p.last ? { last: p.last } : {}), ...(p.qb1 ? { qb1: true } : {}), ...(gl ? { gl } : {}), ...(inj ? { inj } : {}) });
         }
       }

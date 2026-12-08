@@ -43,6 +43,24 @@ globalThis.Date = class extends RealDate {
 
 let fail = 0;
 const ok = (c, m) => { console.log(`  ${c ? 'ok  ' : 'FAIL'}  ${m}`); if (!c) fail++; };
+// The clubs he played, game for game beside his log (2026-12-08, the owner's "the teams played
+// against under graph history"): each the other side of that game in the box scores. These box
+// fixtures hold some games from one side only (production's tables hold the league): there, none.
+function oppCheck(form, tables, label, wantSome = true) {
+  let bad = 0, n = 0, named = 0;
+  const q = (sql, ...a) => tables.flatMap((t) => sq.prepare(sql.replace('$T', t)).all(...a));
+  for (const p of form.players) {
+    if (!Array.isArray(p.og) || p.og.length !== p.log.length) { bad++; continue; }
+    for (const [opp, md] of p.og) {
+      n++;
+      const other = [...new Set(q('SELECT game_id, team FROM $T WHERE player_id = ? AND substr(date, 6, 5) = ?', p.id, md)
+        .flatMap((g) => q('SELECT DISTINCT team FROM $T WHERE game_id = ? AND team <> ?', g.game_id, g.team).map((r) => r.team)))];
+      if (other.length ? opp !== other[0] || other.length !== 1 : opp !== null) bad++;
+      if (opp) named++;
+    }
+  }
+  ok(n > 0 && bad === 0 && (!wantSome || named > 0), `${label}: every game in every log has the club he played where the box has it (${n} games, ${named} named, ${bad} off)`);
+}
 
 const sq = new DatabaseSync(':memory:');
 const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
@@ -183,6 +201,7 @@ await tick();
 ok(scans.length === 0, 'the box scores aren\'t re-read each tick');
 const form0 = JSON.parse(sq.prepare("SELECT data FROM feed_cache WHERE key = 'pp_props_form:nba'").get().data);
 ok(form0 && form0.players.length > 20, `${form0.players.length} players on one row`);
+oppCheck(form0, ['nba_box'], 'NBA', false);
 const was = NOW;
 NOW = was + 2.1 * 3600e3;
 await tick();
@@ -295,7 +314,7 @@ addProp('Franz Wagner', 'pra', 34.5, null);
 sq.prepare('INSERT INTO pp_props (sport, date, pkey, market, player, read_point, result) VALUES (?,?,?,?,?,?,?)').run('nba', '2026-10-10', P('Franz Wagner').k, 'pts_reb', 'Franz Wagner', 30.5, 'under');
 nbapp('Wendell Carter Jr.', 'reb', 7.5, '{}', { date: BEFORE, game_id: 'g-1103', close_point: 8.5, close_under: 55, close_at: new RealDate(TIP - 49 * 3600e3).toISOString() });
 const old0 = JSON.parse(sq.prepare("SELECT data FROM feed_cache WHERE key = 'pp_props_form:nba'").get().data);
-ok(old0.v === 3, 'the form row says which shape it is (3 since the minutes)');
+ok(old0.v === 4, 'the form row says which shape it is (4 since the clubs he played)');
 old0.v = 2;
 save('pp_props_form:nba', old0);
 scans.length = 0;

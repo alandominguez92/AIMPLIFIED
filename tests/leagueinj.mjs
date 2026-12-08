@@ -226,7 +226,7 @@ const wlift = (name) => {
 };
 const nameKey = new Function(['normName', 'NFL_NAME_SUFFIX', 'nflBaseName', 'nbaBaseName'].map(wlift).join('\n') + '\nreturn nbaBaseName;')();
 save('pp_props_slate:nhl', { at: NOW, games: [{ id: '2025020414', commence: BOS_AT, home: 'BOS', away: 'VAN', homeNick: 'Bruins', awayNick: 'Canucks' }] });
-save('pp_props_form:nhl', { v: 3, builtAt: NOW, done: 1, players: [
+save('pp_props_form:nhl', { v: 4, builtAt: NOW, done: 1, players: [
   form({ id: '8477956', k: nameKey('David Pastrnak'), name: 'David Pastrnak', team: 'BOS', min: 19.4 }),
   form({ id: '8479325', k: nameKey('Charlie McAvoy'), name: 'Charlie McAvoy', team: 'BOS', min: 23.1 }),
   form({ id: '8480078', k: nameKey('Filip Chytil'), name: 'Filip Chytil', team: 'VAN', min: 15.6 }),
@@ -250,7 +250,7 @@ ok(!hp.has('G. Brisebois') && hp.get('F. Brunet') && !('inj' in hp.get('F. Brune
 ok(hp.get('Elias Pettersson') && !('inj' in hp.get('Elias Pettersson')) && hp.get('Elias Pettersson').team === 'BOS',
   "the Bruin named as the Canucks' Pettersson: read against the Bruins' list, so kept and plain");
 save('pp_props_slate:nfl', { at: NOW, games: [{ id: '401873093', commence: LAC_AT, home: 'LAC', away: 'NE', homeNick: 'Chargers', awayNick: 'Patriots' }] });
-save('pp_props_form:nfl', { v: 3, builtAt: NOW, done: 1, players: [
+save('pp_props_form:nfl', { v: 4, builtAt: NOW, done: 1, players: [
   form({ id: '4038941', k: nameKey('Justin Herbert'), name: 'Justin Herbert', team: 'LAC', min: 3.2, qb1: true }),
   form({ id: '3123076', k: nameKey('David Njoku'), name: 'David Njoku', team: 'LAC', min: 1.1 }),
   form({ id: '4612826', k: nameKey('Ladd McConkey'), name: 'Ladd McConkey', team: 'LAC', min: 1.4 }),

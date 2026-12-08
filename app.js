@@ -7874,10 +7874,14 @@
   // break-even a leg at the entry size picked. The worker sends the season's games (t.g, oldest
   // first, [value, opponent, 'MM-DD']); a trend without them (the props cards' last ten) has its
   // values only. The boxes above stay as a setting (state.trendLook, "Squares").
+  // The props cards' last ten (2026-12-08, the owner's "the teams played against under graph
+  // history") bring the clubs beside the values, t.vo and t.vd, value for value: their last ten
+  // only, so the rates over them stay L5 and L10, never Season.
   function trendGamesOf(t) {
     if (!t) return [];
     if (Array.isArray(t.g) && t.g.length) return t.g.filter((e) => Array.isArray(e) && typeof e[0] === 'number').map((e) => ({ v: e[0], o: e[1] || null, d: e[2] || null }));
-    return Array.isArray(t.vals) ? t.vals.filter((v) => typeof v === 'number').map((v) => ({ v, o: null, d: null })) : [];
+    const vo = Array.isArray(t.vo) ? t.vo : [], vd = Array.isArray(t.vd) ? t.vd : [];
+    return Array.isArray(t.vals) ? t.vals.map((v, i) => ({ v, o: vo[i] || null, d: vd[i] || null })).filter((e) => typeof e.v === 'number') : [];
   }
   // The season's games as a trend at a line (the tab feeds' x.g): its last ten and their hits, as
   // the worker's trendOf makes it.
@@ -9078,8 +9082,8 @@
     const d = propData(sport);
     const p = d && x.player_id != null && (d.players || []).find((q) => String(q.id) === String(x.player_id));
     if (!p || !(d.cols || []).includes(x.market)) return null;
-    const vals = propVals(d, p, x.market).slice(-10);
-    return vals.length ? { vals, line: x.point, side, hit: vals.filter((v) => (side === 'under' ? v < x.point : v > x.point)).length } : null;
+    const gs = propGames(d, p, x.market).slice(-10), vals = gs.map((e) => e.v);
+    return vals.length ? { vals, vo: gs.map((e) => e.o), vd: gs.map((e) => e.d), line: x.point, side, hit: vals.filter((v) => (side === 'under' ? v < x.point : v > x.point)).length } : null;
   }
   const nhlTrend = (x) => propTrend('nhl', x, 'over');
   function nhlGoaliesOf(gameId) {
@@ -10035,12 +10039,17 @@
   const PROP_TOP_N = 8;
   const propKey = (sport, g, p, s) => `${sport}:${g.date}:${p.k}:${s}`;
   const propData = (sport) => (state.props && state.props[sport]) || null;
-  function propVals(d, p, s) {
+  // His games in one stat, oldest first: { v, o, d }, with the club he played and the day where
+  // the worker sent them (p.og, game for game beside p.log). A game with no number in it is left out.
+  function propGames(d, p, s) {
     const at = (k) => d.cols.indexOf(k);
     const parts = d.sums && d.sums[s] ? d.sums[s] : [s];
     if (parts.some((k) => at(k) < 0)) return [];
-    return (p.log || []).map((r) => parts.reduce((sum, k) => (sum == null || r[at(k)] == null ? null : sum + r[at(k)]), 0)).filter((v) => v != null);
+    const og = Array.isArray(p.og) ? p.og : [];
+    return (p.log || []).map((r, i) => ({ v: parts.reduce((sum, k) => (sum == null || r[at(k)] == null ? null : sum + r[at(k)]), 0),
+      o: (og[i] && og[i][0]) || null, d: (og[i] && og[i][1]) || null })).filter((e) => e.v != null);
   }
+  const propVals = (d, p, s) => propGames(d, p, s).map((e) => e.v);
   // A row as it reads now. Its line is one set here, else the one its starred leg was taken at
   // (so a reload doesn't show a starred leg at another number), else PrizePicks' as read. Before
   // that's up (2026-11-05, the owner's call): the sharp books' main line, else PrizePicks' last
@@ -10061,8 +10070,8 @@
     const fair = ln && line === ln.l && ln.u != null ? ln.u : ((ln && ln.fairs) || []).reduce((a, f) => (f[0] === line ? f[1] : a), null);
     const side = (state.prSide && state.prSide[key]) || (leg && leg.spec && leg.spec.side)
       || (real && fair != null ? (fair >= 50 ? 'Under' : 'Over') : proj != null && proj > line ? 'Over' : 'Under');
-    const vals = propVals(d, p, s);
-    return { key, ln, line, src, last, real, proj, fair, side, vals, over: vals.filter((v) => v > line).length,
+    const games = propGames(d, p, s), vals = games.map((e) => e.v);
+    return { key, ln, line, src, last, real, proj, fair, side, vals, games, over: vals.filter((v) => v > line).length,
       // The big figure is the chance at PrizePicks' number, never at a number of the app's.
       p: fair == null || !real ? null : side === 'Under' ? fair : Math.round((100 - fair) * 10) / 10 };
   }
@@ -10243,9 +10252,11 @@
       : sharpAt != null && sharpAt !== v.line ? `No sharp price at ${esc(String(v.line))}: theirs is ${esc(String(sharpAt))}`
         : 'No sharp price here';
     const side = (x) => `<button type="button" class="sp-save pr-side${v.side === x ? ' on' : ''}" data-action="pr-side" data-key="${esc(key)}" data-side="${x}" aria-pressed="${v.side === x}">${x}</button>`;
-    // His last ten as the leg cards draw them (step 3), with no opponents: this feed has none.
-    const trend = v.vals.length ? trendHtml({ vals: v.vals, line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over },
-      { stat: label[0], lineWord: v.src === 'pp' ? 'PrizePicks' : v.src === 'sharp' ? 'Books’ line' : v.src === 'last' ? 'PrizePicks’ last' : v.src === 'none' ? 'Line' : 'Your line' }) : '';
+    // His last ten as the leg cards draw them (step 3), each bar over the club he played and
+    // tonight's at the end (2026-12-08), where the form row has them.
+    const tonight = p.team && p.team === g.homeAb ? g.awayAb : p.team && p.team === g.awayAb ? g.homeAb : null;
+    const trend = v.vals.length ? trendHtml({ vals: v.vals, vo: v.games.map((e) => e.o), vd: v.games.map((e) => e.d), line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over },
+      { stat: label[0], opp: tonight || null, sport, lineWord: v.src === 'pp' ? 'PrizePicks' : v.src === 'sharp' ? 'Books’ line' : v.src === 'last' ? 'PrizePicks’ last' : v.src === 'none' ? 'Line' : 'Your line' }) : '';
     return `<li class="sp-row${open ? ' open' : ''}">${star}<div class="tc-leg">`
       + `<button type="button" class="sp-tap sp-hs" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">${propFace(sport, p)}`
       + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : ''}</span>`

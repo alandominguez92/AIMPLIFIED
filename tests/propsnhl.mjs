@@ -46,6 +46,24 @@ const ISO = new RealDate(TIP).toISOString();
 
 let fail = 0;
 const ok = (c, m) => { console.log(`  ${c ? 'ok  ' : 'FAIL'}  ${m}`); if (!c) fail++; };
+// The clubs he played, game for game beside his log (2026-12-08, the owner's "the teams played
+// against under graph history"): each the other side of that game in the box scores. These box
+// fixtures hold some games from one side only (production's tables hold the league): there, none.
+function oppCheck(form, tables, label, wantSome = true) {
+  let bad = 0, n = 0, named = 0;
+  const q = (sql, ...a) => tables.flatMap((t) => sq.prepare(sql.replace('$T', t)).all(...a));
+  for (const p of form.players) {
+    if (!Array.isArray(p.og) || p.og.length !== p.log.length) { bad++; continue; }
+    for (const [opp, md] of p.og) {
+      n++;
+      const other = [...new Set(q('SELECT game_id, team FROM $T WHERE player_id = ? AND substr(date, 6, 5) = ?', p.id, md)
+        .flatMap((g) => q('SELECT DISTINCT team FROM $T WHERE game_id = ? AND team <> ?', g.game_id, g.team).map((r) => r.team)))];
+      if (other.length ? opp !== other[0] || other.length !== 1 : opp !== null) bad++;
+      if (opp) named++;
+    }
+  }
+  ok(n > 0 && bad === 0 && (!wantSome || named > 0), `${label}: every game in every log has the club he played where the box has it (${n} games, ${named} named, ${bad} off)`);
+}
 
 const sq = new DatabaseSync(':memory:');
 const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
@@ -153,6 +171,7 @@ NOW += 2.1 * 3600e3;
 await tick();
 ok(scoreReads > scoreThen, 'and is, two hours on');
 const form = cache('pp_props_form:nhl');
+oppCheck(form, ['nhl_box', 'nhl_goalie_box'], 'NHL');
 const F = (n) => form.players.find((p) => p.name === n);
 ok(F('Tage Thompson') && F('Tage Thompson').team === 'BUF', 'a box score\'s "T. Thompson" under his full name');
 const mineTT = [...old.filter((r) => r.player_id === '8479420'), { ...thompson, date: '2026-11-03' }].sort((a, c) => (a.date < c.date ? 1 : -1)).slice(0, 10);

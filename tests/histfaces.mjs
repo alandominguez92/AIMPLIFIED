@@ -107,13 +107,27 @@ ok(ratt && !ratt.face, 'Rattler, not on the NFL list: his name alone');
 ok(!JSON.stringify(p.record).includes('"row"') && !JSON.stringify(p.record).includes('src_date'), 'the rows the faces came from are not sent');
 ok(reads.length > 0 && reads.every((r) => ['ita.1-20261206', 'esp.1-20261207', 'ger.1-20261205'].includes(r)), `the scoreboards read: ${[...new Set(reads)].join(', ')}`);
 
-// ---- ESPN down: the record comes back, names alone ---------------------------------------------
+// ---- saved (2026-12-08, the owner's "save the crests") ------------------------------------------
+const saved = (re) => sq.prepare('SELECT logo, photo_id FROM daypicks WHERE label LIKE ?').get(re) || {};
+ok(saved('AC Milan%').logo === logo('AC Milan') && saved('Sevilla%').logo === logo('Sevilla') && saved('Juventus%').logo === logo('Juventus'),
+  `each club's mark is saved on its row, the off one's too (${saved('AC Milan%').logo})`);
+ok(saved('C.J. Stroud%').photo_id === '4432577' && saved('J.J. McCarthy%').photo_id === '4433970', "the quarterbacks' ESPN ids too");
+ok(saved('Spencer Rattler%').photo_id == null, 'and nothing on the one not found');
+
+// ---- ESPN down and a cold server: the saved marks stay; one never found waits, then its name --
 espnDown = true; NOW += 11 * 60e3;                                // past the ten-minute memo
+sq.prepare("UPDATE daypicks SET logo = NULL WHERE label LIKE 'Sevilla%'").run();   // as if never found
+sq.prepare("DELETE FROM feed_cache WHERE key = 'pp_props_form:nfl'").run();          // the NFL list gone too
+reads.length = 0;
 const t0 = RealDate.now();
 p = await get('/api/picks');
-const sevilla = ((p.record && p.record.history.days.find((x) => x.date === '2026-12-07')) || { legs: [] }).legs.find((x) => /Sevilla/.test(x.label));
-ok(sevilla && !sevilla.face && RealDate.now() - t0 < 10000, 'with ESPN down the record still comes back, the soccer leg with its name alone');
-ok(((p.record.history.days.find((x) => x.date === '2026-12-06') || { legs: [] }).legs.find((x) => /Stroud/.test(x.label)) || {}).face, "and the quarterback's photo, which needs no read, stays");
+const legAt = (d, re) => ((p.record && p.record.history.days.find((x) => x.date === d)) || { legs: [] }).legs.find((x) => re.test(x.label)) || {};
+const sevilla = legAt('2026-12-07', /Sevilla/);
+ok(!sevilla.face && RealDate.now() - t0 < 10000, 'with ESPN down the record still comes back, the unsaved soccer leg with its name alone');
+ok(legAt('2026-12-06', /AC Milan/).face && legAt('2026-12-06', /AC Milan/).face.logo === logo('AC Milan'), 'AC Milan keeps its saved mark with ESPN down');
+ok(legAt('2026-12-05', /Leverkusen/).face && legAt('2026-12-05', /Leverkusen/).face.logo === logo('Bayer Leverkusen'), 'so does Leverkusen');
+ok(reads.every((r) => r === 'esp.1-20261207'), `only the unsaved one's scoreboard is asked for (${[...new Set(reads)].join(', ') || 'none'})`);
+ok((legAt('2026-12-06', /Stroud/).face || {}).pid === '4432577', "and the quarterback's photo stays with the NFL list gone");
 espnDown = false; NOW += 11 * 60e3;
 p = await get('/api/picks');
 

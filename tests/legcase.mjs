@@ -78,7 +78,7 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'legCardHtml',
-  'propData', 'propVals', 'propTrend', 'MARKET_SHORT', 'NBA_MK', 'nbaPpLeg', 'ppMovedTag', 'ppLineTags', 'ppBookLine', 'sharpBooksText', 'injOut', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'PP_LINE_MARKETS', 'nbaLegAtLine',
+  'propData', 'propGames', 'propVals', 'propTrend', 'MARKET_SHORT', 'NBA_MK', 'nbaPpLeg', 'ppMovedTag', 'ppLineTags', 'ppBookLine', 'sharpBooksText', 'injOut', 'NBA_SHARP_BOOKS', 'sharpAtLine', 'PP_LINE_MARKETS', 'nbaLegAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg',
   'NHL_MK', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'ppMoreLineHtml', 'nhlNick', 'NHL_PROVEN_N', 'nhlMoreRecord', 'nhlTrend', 'nhlGoaliesOf', 'nhlMoreCardLeg'].filter(have);
 const state = { slip: {} };
