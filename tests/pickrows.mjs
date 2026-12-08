@@ -52,7 +52,7 @@ function lift(name) {
 // The leg card's own lift list (tests/legcard.mjs), and the rows'.
 const lc = read('tests/legcard.mjs');
 const base = new Function(`return ${lc.slice(lc.indexOf('const names = [') + 'const names = '.length, lc.indexOf('];', lc.indexOf('const names = [')) + 1)};`)();
-const names = [...new Set([...base.filter((n) => n !== 'legCardHtml'), 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'ROW_HEAD', 'legRowHeadHtml', 'chanceGaugeHtml', 'legRowHtml', 'halfPts', 'legDkChipHtml', 'legCardHtml'])];
+const names = [...new Set([...base.filter((n) => n !== 'legCardHtml'), 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'ROW_HEAD', 'legRowHeadHtml', 'chanceGaugeHtml', 'legRowHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'legCardHtml'])];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {}, entrySize: 2 };
@@ -120,13 +120,15 @@ F.PICK_OPEN.clear();
 ok(/class="lc-case"/.test(open) && /class="lc-more"/.test(open) && /aria-expanded="true">Less ▴<\/button>/.test(open) && !/lc-take/.test(open), 'tapped: For and Against, his games, the books, and Less');
 // Folded, his games ride along for a wide screen only (2026-12-08, the owner's "bigger, and open on
 // desktop"; tests/deskcharts.mjs): set aside, the card is as it was.
-const noDesk = (h) => h.replace(/<div class="lc-trend-d">[\s\S]*?<\/div>(?=<button type="button" class="lc-why")/, '');
+const noDesk = (h) => h.replace(/<div class="lc-trend-d">[\s\S]*?(?=<ul class="lt lc-take"|<button type="button" class="lc-why")/, '');
 const tab = F.legCardHtml(wa, true, '', true, { ...PICKS, sport: 'nfl' });
 ok(!/class="lc-case"|lgm-/.test(noDesk(tab)) && /class="lc-why"[^>]*aria-expanded="false"/.test(tab), 'a sport tab\'s large card folds the same');
 const djD = F.legCardHtml(dj, false, '', false, PICKS);
-ok(/^<li class="lc"><div class="lc-top">/.test(djD) && !/class="lc-case"|lgm-|pk-books/.test(noDesk(djD)) && /<div class="lc-more lc-folded"><ul class="lt lc-take" aria-label="Takeaways">/.test(djD)
+ok(/^<li class="lc"><div class="lc-top">/.test(djD) && !/class="lc-case"|lgm-|pk-books/.test(noDesk(djD)) && /<div class="lc-more lc-folded"><ul class="lt lc-take" aria-label="Takeaways">/.test(noDesk(djD))
   && /class="lc-why"[^>]*aria-expanded="false">Why: for and against, his games, every book ▾/.test(djD), 'Detailed: each card its takeaways and Why, no For and Against, bars or books');
-ok(/<div class="lc-trend-d"><span class="lgm">/.test(djD), 'and his games for a wide screen, under the takeaways');
+// Since 2026-12-08 the wide screen's block sits above the takeaways and opens with the pick's bar,
+// as the open card has it.
+ok(/<div class="lc-more lc-folded"><div class="lc-trend-d">[\s\S]*?<span class="lgm">[\s\S]*?<ul class="lt lc-take"/.test(djD), 'and his games for a wide screen, above the takeaways');
 F.PICK_OPEN.add(F.pickLeg(dj).id);
 const djDo = F.legCardHtml(dj, false, '', false, PICKS);
 F.PICK_OPEN.clear();

@@ -3571,21 +3571,24 @@ b.tr-kind-mu { color:var(--textDim); }
 /* DraftKings on the card's face (2026-12-08, the owner: "the U3.5 -122 perhaps be more visible"):
    a chip, "DK U6.5 −144 · O6.5 +112", the pick's side bold in the text color, where DraftKings'
    line sits against PrizePicks' under it when the two differ. */
-.lc-bk { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 4px; align-self:flex-start; width:fit-content; max-width:100%; margin-top:5px;
-  padding:3px 8px; border:1px solid var(--border); border-radius:8px; background:color-mix(in srgb, var(--text) 5%, transparent);
-  font-family:var(--mono); font-size:13px; line-height:1.4; color:var(--textDim); font-variant-numeric:tabular-nums; }
-.lc-bk-k { font-family:var(--sans); font-weight:700; color:var(--textDim); }
+.lc-bk { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 5px; align-self:flex-start; width:fit-content; max-width:100%; margin-top:6px;
+  padding:4px 10px; border:1px solid var(--border); border-radius:8px; background:color-mix(in srgb, var(--text) 5%, transparent);
+  font-family:var(--mono); font-size:15px; line-height:1.4; color:var(--textDim); font-variant-numeric:tabular-nums; }
+.lc-bk-k { font-family:var(--sans); font-size:13px; font-weight:800; letter-spacing:.03em; color:var(--accent); }
 .lc-bk-s { white-space:nowrap; }
-.lc-bk-s.on { color:var(--text); font-weight:700; font-size:14px; }
+.lc-bk-s.on { color:var(--text); font-weight:700; font-size:18px; }
 .lc-bk-dot { color:var(--textFaint); }
 .lc-bk-s i { font-style:normal; font-family:var(--sans); }
-.lc-bk-gap { flex-basis:100%; font-family:var(--sans); font-size:12px; color:var(--accent); }
+.lc-bk-gap { flex-basis:100%; font-family:var(--sans); font-size:13px; color:var(--accent); }
 .tc-bk { color:var(--text); font-weight:700; }
 /* His games on a folded card and a closed props row (2026-12-08, the owner's "bigger, and open on
    desktop"): a wide screen shows them without a tap; a phone keeps them behind Why or the row's tap. */
 .lc-trend-d, .sp-trend-d { display:none; }
 @media (min-width:1000px) {
   .lc-trend-d, .sp-trend-d { display:block; }
+  /* The chart in the takeaways' place (the owner, 2026-12-08: "left image showing rather than
+     right"); a card with no chart keeps its takeaways. */
+  .lc-trend-d + .lc-take { display:none; }
   .sp-trend-d { margin:4px 0 2px; }
   .lgm { max-width:560px; }
   .lgm-bars { max-width:calc(var(--lgm-n, 10) * 52px - 6px); }

@@ -52,12 +52,12 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'legDkChipHtml', 'legCardHtml',
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'legCardHtml',
   'NBA_MK', 'NHL_MK', 'MARKET_SHORT', 'PP_MORE_MIN', 'ppMoreP', 'ppMoreMk', 'ppMoreLeg', 'ppMoreTop', 'injOut', 'outLast', 'ppMoreLineHtml', 'propData', 'propGames', 'propVals', 'propTrend', 'sameGameMap', 'pickLegView',
   'tabLegViewHtml', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabTodayHtml', 'tabMlHtml', 'priceFmt', 'priceFmtHtml', 'tabMlCardLegs',
   'NBA_ROTATION_MIN', 'nbaPpLeg', 'nbaOversLineHtml', 'ppMovedTag', 'ppCloseLineHtml', 'sharpBooksText', 'ppGameLineHtml', 'PP_LINE_MARKETS', 'nbaLegAtLine', 'NBA_SHARP_BOOKS', 'sharpAtLine',
   'NBA_BANDS', 'NBA_BAND_MIN', 'nbaModelBit', 'nbaNick', 'sharpTag', 'ppBookLine', 'ppLineTags',
-  'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs',
+  'NBA_SHARP_BANDS', 'NBA_PROVEN_N', 'NBA_MORE_MODEL_W', 'nbaRot', 'nbaUnderRecord', 'nbaGameSub', 'nbaBookChip', 'nbaUnderCardLeg', 'nbaBlkCardLeg', 'nbaPicksProps', 'nbaUnderLegs', 'nbaBlkLegs',
   'nbaRebHeldHtml', 'nbaPpCardHtml', 'nbaBlkMoreHtml', 'nbaTodayParts'];
 const state = { slip: {}, nbaPp: PP, picks: PK, props: { nba: PR }, legView: 'detailed', entrySize: 2, ppLines: {}, prStat: { nba: 'ast' }, prTopAll: {}, prOpen: {} };
 let F;
@@ -92,7 +92,9 @@ ok(text(F.legDkChipHtml(geo, [3.5, -114, -116], 4.5)) === "DK U3.5 -116 · O3.5 
 ok(/half a point above PrizePicks' 3/.test(text(F.legDkChipHtml({ spec: { side: 'Over' } }, [3.5, -114, -116], 3))) && /^DK O3\.5 -114 · U3\.5 -116/.test(text(F.legDkChipHtml({ spec: { side: 'Over' } }, [3.5, -114, -116], 3))), 'an Over leads with the Over; half a point above');
 ok(F.legDkChipHtml(geo, [3.5, null, null], null) === '', 'no price either side: no chip');
 const cc = cardOf(all, 'Cedric Coward');
-ok(!/class="lc-bk"/.test(cc) && /<b class="tc-bk"[^>]*>book u7\.5 -122<\/b>/.test(cc), "Cedric Coward, at FanDuel's line alone: no chip, his book tag in bold");
+// Since 2026-12-08 FanDuel's line alone gets the chip too, named for FanDuel, and the small tag goes.
+const ccChip = (cc.match(/<span class="lc-bk"[\s\S]*?<\/span><\/span>(?:<span class="lc-bk-gap">[^<]*<\/span>)?<\/span>/) || [''])[0];
+ok(/^FD U7\.5 -122/.test(text(ccChip)) && /title="FanDuel's line/.test(ccChip) && !/tc-bk|book u/.test(cc), `Cedric Coward, at FanDuel's line alone: "${text(ccChip)}", no small tag`);
 
 console.log('\n-- the props card --');
 const CARD = ['LEG_OFFERS', 'offerLeg', 'pct0', 'r1', 'miniBar', 'projLineHtml', 'trendBarsHtml', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'soccerKick', 'shortDay', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'nbaCardInjTag', 'injOut', 'outLast',
@@ -117,6 +119,7 @@ const rule = (sel, body) => new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
 const wide = (/@media \(min-width:1000px\) \{\n  \.lc-trend-d, \.sp-trend-d \{ display:block; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
 ok(rule('.lc-trend-d, .sp-trend-d', 'display:none'), 'under 1000px the chart stays behind the tap');
 ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:26px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: shown, taller bars, larger marks, a wider chart');
+ok(/\.lc-trend-d \+ \.lc-take \{ display:none; \}/.test(wide) && !/\.lc-take \{ display:none/.test(css.replace(wide, '')), "at 1000px and wider the chart takes the takeaways' place (2026-12-08); a phone keeps them");
 ok(/\.lc-bk-s\.on \{[^}]*font-weight:700/.test(css) && /\.lc-bk-s i \{[^}]*font-family:var\(--sans\)/.test(css), "the chip's side bold, its letter in the sans face");
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

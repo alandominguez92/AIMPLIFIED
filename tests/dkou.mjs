@@ -194,15 +194,15 @@ const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText', 'heroInjLine', 'heroLegHtml',
-  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'legDkChipHtml', 'legCardHtml',
-  'MARKET_SHORT', 'NBA_MK', 'NHL_MK', 'ppMoreMk', 'ppMoreLeg', 'sharpBooksText', 'sharpTag', 'ppBookLine'];
+  'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'legCardHtml',
+  'MARKET_SHORT', 'NBA_MK', 'NHL_MK', 'ppMoreMk', 'ppMoreLeg', 'sharpBooksText', 'sharpTag', 'ppBookLine', 'nbaBookChip'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const state = { slip: {} };
 let F = null;
 try {
   F = new Function('state', 'esc', names.filter((n) => src.includes(`function ${n}(`) || src.includes(`const ${n} =`)).map(lift).join('\n')
-    + `\n${legRowSrc}\nreturn { legRow, legTrendHtml, ppBookLine, ppMoreLeg, legCardHtml };`)(state, esc);
+    + `\n${legRowSrc}\nreturn { legRow, legTrendHtml, ppBookLine, ppMoreLeg, legCardHtml, nbaBookChip };`)(state, esc);
 } catch (e) { ok(false, `the leg card lifts out of app.js (${e.message})`); }
 if (F && YNG) {
   const c = F.legRow(YNG, false), t = text(c);
@@ -233,7 +233,10 @@ if (F) {
   // The NBA tab's third line.
   const bt = text(F.ppBookLine(fl(nb, 'Jayson Tatum', 'reb'), '')), bp = text(F.ppBookLine(fl(nb, 'Payton Pritchard', 'ast'), ''));
   console.log(`  NBA tab: Tatum "${bt}" | Pritchard "${bp}"`);
-  ok(!/book u/.test(bt) && /^book u4\.5 -128/.test(bp), "the NBA tab's \"book u…\" tag goes where DraftKings' line is on the card; Pritchard's, at FanDuel's line alone, stays");
+  // Since 2026-12-08 the tag is gone from both; Pritchard's FanDuel line is a chip of its own.
+  const pc = F.nbaBookChip(fl(nb, 'Payton Pritchard', 'ast'));
+  ok(!/book u/.test(bt) && !/book u/.test(bp) && F.nbaBookChip(fl(nb, 'Jayson Tatum', 'reb')) === null && pc && pc.line === 4.5 && pc.price === -128 && pc.src === 'FD',
+    `the NBA tab's "book u…" tag gone; Tatum's line is DraftKings' chip, Pritchard's a chip of FanDuel's: ${JSON.stringify(pc)}`);
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

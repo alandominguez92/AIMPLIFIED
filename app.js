@@ -6554,7 +6554,11 @@
   // first and bold, then where DraftKings' line sits against PrizePicks' when the two differ. The open
   // card's DraftKings line keeps the edge at its price.
   const halfPts = (d) => (d === 0.5 ? 'half a point' : d === 1 ? 'a point' : `${d} points`);
-  function legDkChipHtml(x, dko, pp) {
+  // A leg priced at one book's line alone (2026-12-08, the owner, of "book u3.5 -122": "How can we make
+  // that stand out more and be easier to read? enlarge it"): the same chip with that book's name, its
+  // Under price only, as the log keeps it. The log takes DraftKings' line first, else FanDuel's.
+  const BOOK_CHIP = { DK: 'DraftKings', FD: 'FanDuel', Book: 'The book' };
+  function legDkChipHtml(x, dko, pp, label = 'DK') {
     const side = x.spec && x.spec.side;
     // The side's letter in the sans face ("O", not a mono zero), the dot with the side after it, so a
     // narrow card breaks the chip between the sides with no dot left hanging.
@@ -6564,7 +6568,8 @@
     if (!sides.length) return '';
     const gap = pp != null ? Math.round((dko[0] - pp) * 10) / 10 : 0;
     const gapW = gap ? `<span class="lc-bk-gap">DK's line ${halfPts(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} PrizePicks' ${esc(String(pp))}</span>` : '';
-    return `<span class="lc-bk" title="DraftKings' line and its price on each side"><span class="lc-bk-k">DK</span> ${sides.join(' ')}${gapW}</span>`;
+    const who = BOOK_CHIP[label] || label;
+    return `<span class="lc-bk" title="${esc(`${who}'s line and its price${sides.length > 1 ? ' on each side' : ', the Under'}`)}"><span class="lc-bk-k">${esc(label)}</span> ${sides.join(' ')}${gapW.replace("DK's line", `${esc(label === 'Book' ? "The book's" : `${label}'s`)} line`)}</span>`;
   }
   function legCardHtml(x, compact, foot, best, ctx) {
     if (best) compact = false;
@@ -6662,7 +6667,10 @@
     const dkSide = (k, v) => (typeof v !== 'number' ? '' : `<span class="lc-ou${x.spec && x.spec.side === k ? ' on' : ''}"><i>${k[0]}</i> ${esc(AM(v))}</span>`);
     const ou = !dko ? '' : `<span class="lc-ouk" title="DraftKings' own line and its price on each side${dkPp != null ? `. PrizePicks has ${esc(String(dkPp))}` : ''}">DraftKings ${esc(String(dko[0]))}`
       + `${dkPp != null ? ` <span class="lc-oupp">(PP ${esc(String(dkPp))})</span>` : ''}</span>${dkSide('Over', dko[1])}${dkSide('Under', dko[2])}`;
-    const dkChip = dko && !out ? legDkChipHtml(x, dko, dkPp) : '';
+    const bc = !dko && !team && x.bookChip && typeof x.bookChip.line === 'number' && typeof x.bookChip.price === 'number' ? x.bookChip : null;
+    const ppLine = x.spec && x.spec.pp && typeof x.spec.pp.line === 'number' ? x.spec.pp.line : null;
+    const dkChip = out ? '' : dko ? legDkChipHtml(x, dko, dkPp)
+      : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
     const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
     const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null) : '';
@@ -6670,8 +6678,11 @@
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
     // Folded, a wide screen shows his games all the same (2026-12-08, the owner: "show more of the
     // graphs", their pick "bigger, and open on desktop"); a phone keeps them behind Why (CSS).
-    const more = compact ? '' : fold ? legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take')
-      + (trendBlock ? `<div class="lc-trend-d">${trendBlock}</div>` : '') + whyBtn(false) : [
+    // Then the owner's "let's show more of image one, rather than two" (2026-12-08): the open card's
+    // top -- his projection against the line, then his games -- ahead of the takeaways.
+    const deskBar = fold && !team ? pickBarHtml(x, x.spec) : '';
+    const more = compact ? '' : fold ? (deskBar || trendBlock ? `<div class="lc-trend-d">${deskBar}${trendBlock}</div>` : '')
+      + legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') + whyBtn(false) : [
       // A player leg's projection against its line and his last games, as the boards draw them.
       team ? '' : pickBarHtml(x, x.spec),
       trendBlock,
@@ -8411,10 +8422,17 @@
   // this season against today's number (context: recent form regresses). Given
   // `mid`, that goes in the sharp chance's place: the NBA card leads with the
   // sharp chance since 2026-11-16 and puts the model's here (nbaModelBit).
+  // The book's line went to a chip on the card's face (2026-12-08, nbaBookChip): DraftKings' where it
+  // has the line, else FanDuel's, by the book quotes the log keeps.
+  function nbaBookChip(x) {
+    if (x.book_line == null || typeof x.book_under !== 'number' || Array.isArray(x.dk_ou)) return null;
+    let q = null;
+    try { q = typeof x.bookUnders === 'string' ? JSON.parse(x.bookUnders) : x.bookUnders; } catch (e) { q = null; }
+    const at = (bk) => !!(q && Array.isArray(q[bk]) && q[bk][0] === x.book_line);
+    return { line: x.book_line, price: x.book_under, src: at('draftkings') ? 'DK' : at('fanduel') ? 'FD' : 'Book' };
+  }
   function ppBookLine(x, mid) {
     const parts = [];
-    // With DraftKings' line both ways read (2026-12-05), the open card says it in full instead.
-    if (x.book_line != null && !Array.isArray(x.dk_ou)) parts.push(`<b class="tc-bk" title="The book's line and its Under price">book u${esc(String(x.book_line))}${x.book_under != null ? ' ' + esc(AM(x.book_under)) : ''}</b>`);
     const sh = mid !== undefined ? mid : sharpTag(x.sharp_under, x.sharp_src);
     if (sh) parts.push(sh);
     if (x.l10_n > 0) parts.push(`<span title="His games this season against this line">season: under ${x.l10_under} of ${x.l10_n}</span>`);
@@ -8560,7 +8578,7 @@
       // The slip takes it with the model's chance in its spec, as the entry log reads it.
       proj: x.proj, spec: { ...leg.spec, playerId: x.player_id || null }, record: nbaUnderRecord(r, x),
       // How old the read is comes with ppLineTags: only rebounds and assists lines move between reads.
-      readAt: null, dkOu: Array.isArray(x.dk_ou) ? x.dk_ou : null,
+      readAt: null, dkOu: Array.isArray(x.dk_ou) ? x.dk_ou : null, bookChip: nbaBookChip(x),
       // A player ESPN lists, and only him: on a tab of a few rows "no injury listed" would be on them all.
       vsBook: x.vsBook, inj: x.inj && x.inj.status ? x.inj : null, injUnread: true,
       trend, lineSet: x.lineSet || null, lineStep: moves,
