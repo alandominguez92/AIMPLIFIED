@@ -7193,7 +7193,7 @@
         const e = g.es && g.es[k];
         // An entry a void or tie cut down pays as the smaller one (2026-11-01).
         if (e) rows.push(`<li><span>${label}${e.legs ? ` <i>as a ${e.legs}-pick</i>` : ''}</span><b class="${e.net > 0 ? 'u' : e.net < 0 ? 'o' : ''}">${e.refund ? 'refund' : units(e.net)}</b></li>`);
-        else if (k === 'f6' && g.entry && g.all.length < 6 && !g.allGo) rows.push(`<li class="rc-short"><span>${label}</span><i>${g.all.length} legs logged</i></li>`);
+        else if (k === 'f6' && g.entry && g.all.length < 6 && !g.allGo) rows.push(`<li class="rc-short"><span>${label}</span><i>${g.all.length} leg${g.all.length === 1 ? '' : 's'} logged</i></li>`);
       }
       const past = g.past.length ? `<div class="rc-past">Past the top ${RECAP_ENTRY_MAX}, in no entry: ${g.past.map((x) => `${esc(glyph[x.result] || '·')} ${esc(shortLeg(x.label))}`).join(' · ')}</div>` : '';
       const body = `<div class="rc-chips">${chips}</div>${rows.length ? `<ul class="rc-lines">${rows.join('')}</ul>` : ''}${past}`;

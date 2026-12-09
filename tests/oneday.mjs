@@ -100,6 +100,8 @@ const text = (x) => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const store = {};
 const penv = {
   esc, Date: globalThis.Date,
+  // The legs' faces since 2026-12-06 (tests/histfaces.mjs); not what this test reads.
+  faceHtml: () => '',
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
   AM: (n) => (n == null ? '—' : (n > 0 ? '+' + n : String(n))), bkLabel: (k) => ({ draftkings: 'DK', fanduel: 'FD' }[k] || String(k).toUpperCase()),
   ptDayOf: (ms) => (ms ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new RealDate(ms)) : null),
@@ -120,6 +122,14 @@ const todayBlocks = C.recapDay(P.record.history, P.edgeRecord, '2026-11-14', tru
 console.log('  today: ' + todayBlocks.map((b) => b.slice(0, 120)).join(' || '));
 ok(!/Top \d/.test(todayBlocks.find((b) => /^PrizePicks/.test(b)) || 'x Top 2') && /Top 3 Flex \+1\.25u Top 6 Flex 4 legs logged/.test(todayBlocks.find((b) => /^Moneyline/.test(b)) || ''),
   "today: the PrizePicks entry waits for LaCombe, no lines; the moneyline entry's four have all graded, \"Top 6 Flex 4 legs logged\"");
+// Dec 8's PrizePicks entry logged one leg, and the box said "1 legs logged" (page check 2026-12-09):
+// production's /api/picks of Dec 9, 1 AM PT (tests/fixtures/picks-20261209.json).
+NOW = RealDate.parse('2026-12-09T09:10:00Z');
+const P9 = fx('picks-20261209.json');
+const dec8 = C.recapDay(P9.record.history, P9.edgeRecord, '2026-12-08', false).split('<div class="rc-ent">').slice(1).map(text);
+const pp8 = dec8.find((b) => /^PrizePicks entry/.test(b)) || '';
+console.log('  Dec 8: ' + pp8.slice(0, 120));
+ok(/Top 6 Flex 1 leg logged/.test(pp8) && !/1 legs/.test(pp8), 'Dec 8, one PrizePicks leg: "Top 6 Flex 1 leg logged"');
 ok(/\['f6', 'Top 6 Flex'\]\]/.test(constLine('HIST_DAY_KEYS')), 'the day cards name the 6-Flex too');
 
 console.log('\n-- a short entry says when the next day\'s takes over --');
