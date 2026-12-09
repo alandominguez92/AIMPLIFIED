@@ -3623,6 +3623,38 @@ b.tr-kind-mu { color:var(--textDim); }
   .lc-pct { font-size:28px; }
   .lc-case > div { padding:7px 9px; }
 }
+/* Calm tags (2026-12-09, the owner: "yes, mock up 1 and 2", then "yes, ship it"): a card's tags as
+   one quiet line, dots between, in place of stacked tinted pills; colour only where it warns
+   (caution) or helps (teal), gold for the day's best moneyline. Every width. [data-theme] outranks
+   the light theme's tinted .tc-wait. */
+.lc-tags { display:block; font-family:var(--sans); font-size:13px; line-height:1.55; color:var(--textDim); }
+.lc-tags > span, [data-theme] .lc-tags > span { display:inline; padding:0; border:0; border-radius:0; background:none; font-family:inherit; font-size:inherit; white-space:normal; }
+.lc-tags > span + span::before { content:"·"; margin:0 7px 0 6px; color:var(--textFaint); font-weight:400; }
+.lc-tags > .tc-wait, .lc-tags > .tc-gap.lower { color:var(--caution); }
+.lc-tags > .tc-gap { color:var(--positive); }
+.lc-tags > .lc-bestml { color:var(--accent); font-weight:700; }
+.lc-tags > .tc-book, .lc-tags > .tc-book * { font-family:inherit; font-size:inherit; color:var(--textDim); }
+/* Room on a phone (2026-12-09, same approval): the card's text takes the card's width. Face and
+   name, the star small in the corner (36px, as Simple's rows); the game line across; the price chip
+   and the chance side by side; the tags under. Measured on Dec 8's cards: 7-9% shorter at 390px,
+   13-17% at 320px. Desktop keeps its columns. */
+@media (max-width:640px) {
+  .lc-top { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face name star" "game game game" "chip chip pct" "tags tags tags";
+    row-gap:6px; column-gap:10px; align-items:center; }
+  .lc-top > .lc-what { display:contents; }
+  .lc-top > .hs { grid-area:face; margin-top:0; }
+  .lc-top > .lc-star { grid-area:star; align-self:start; justify-self:end; width:36px; height:36px; font-size:16px; }
+  .lc-top .lc-name { grid-area:name; }
+  .lc-top .lc-game { grid-area:game; }
+  .lc-top .lc-bk { grid-area:chip; margin-top:0; }
+  .lc-top .lc-tags { grid-area:tags; margin-top:0; }
+  .lc-top > .lc-p { grid-area:pct; display:flex; align-items:center; gap:6px; padding:0; text-align:left; }
+  .lc-top > .lc-p .lc-pk { margin-top:0; }
+  .lc-top > .lc-p .lc-chev { margin-top:0; }
+  .lc-best .lc-top { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face bn bn" "face bp bp" "chip chip pct" "tags tags tags"; }
+  .lc-best .lc-top .lc-bn { grid-area:bn; }
+  .lc-best .lc-top .lc-bp { grid-area:bp; }
+}
 
 /* Today's legs (2026-11-16, the page brief's step 3): one list for every prop and moneyline that
    clears its bar, on the page rather than in a panel, each leg its own card. */
