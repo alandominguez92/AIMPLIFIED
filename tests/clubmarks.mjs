@@ -206,7 +206,7 @@ ok(/class="rc-chip rc-hit has-hs">✓ <span class="hs hs-team"[^>]*><span class=
 ok(new RegExp(`<span class="hs"[^>]*><span class="hs-mono">[A-Z]+</span><img class="hs-img" src="https://a\\.espncdn\\.com/combiner/i\\?img=/i/headshots/nba/players/full/${wcj.spec.playerId}\\.png`).test(recap),
   `${wcj.spec.player}'s chip: his photo`);
 ok(/class="rc-chip rc-hit">✓ Roma|class="rc-chip rc-hit">✓ AS Roma/.test(recap), 'a leg with no face: the chip as it was');
-ok(/\.rc-chip\.has-hs\s*\{[^}]*display:inline-flex[^}]*\}/.test(css) && /\.rc-chip \.hs\s*\{[^}]*--hs-size:18px/.test(css), 'the chip lines its face up with the text, at 18px');
+ok(/\.rc-chip\.has-hs\s*\{[^}]*display:inline-flex[^}]*\}/.test(css) && /\.rc-chip \.hs\s*\{[^}]*--hs-size:22px/.test(css), 'the chip lines its face up with the text, at 22px');
 // The history card's rows, each day's legs under it: the same faces before each label.
 let H;
 try {
@@ -318,12 +318,12 @@ ok(jr && jr.team === 'NYY' && !('pid' in jr) && /team-logos\/147\.svg/.test(T.ro
 
 // ---- the CSS ---------------------------------------------------------------------------------------
 console.log('\n-- the CSS --');
-ok(/\.lgm-opps \.hs\s*\{[^}]*--hs-size:18px/.test(css) && /@media \(max-width:350px\)\s*\{[^@]*\.lgm-opps \.hs\s*\{[^}]*--hs-size:16px/.test(css),
-  'the chart\'s marks at 18px, 16px on a 320 phone where eleven columns come to 20px');
+ok(/\.lgm-opps \.hs\s*\{[^}]*--hs-size:22px/.test(css) && /@media \(max-width:350px\)\s*\{[^@]*\.lgm-opps \.hs\s*\{[^}]*--hs-size:20px/.test(css),
+  'the chart\'s marks at 22px, 20px on a 320 phone (18 and 16 until 2026-12-09; the columns measure 22px there)');
 ok(/\.lgm-opps \.lgm-tn \.hs:not\(\.hs-none\)\s*\{[^}]*box-shadow:0 0 0 2px var\(--accent\)/.test(css) && /\.lgm-opps \.hs\.hs-none\s*\{[^}]*background:none/.test(css),
   'tonight\'s mark ringed; a code with no mark is plain text');
-ok(/\.tf thead th \.hs\s*\{[^}]*--hs-size:22px/.test(css) && /\.tf-o \.hs\s*\{[^}]*--hs-size:16px/.test(css), 'the team form\'s marks: 22px over a column, 16px in Last 5');
-ok(/\.tr-pick\s*\{[^}]*display:flex[^}]*justify-content:flex-end/.test(css) && /\.tr-pick \.hs\s*\{[^}]*--hs-size:30px/.test(css),
+ok(/\.tf thead th \.hs\s*\{[^}]*--hs-size:28px/.test(css) && /\.tf-o \.hs\s*\{[^}]*--hs-size:20px/.test(css), 'the team form\'s marks: 28px over a column, 20px in Last 5');
+ok(/\.tr-pick\s*\{[^}]*display:flex[^}]*justify-content:flex-end/.test(css) && /\.tr-pick \.hs\s*\{[^}]*--hs-size:36px/.test(css),
   'the log\'s mark beside the name at 30px, both at the right of the column as the name was (on a phone they sat apart)');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASS');

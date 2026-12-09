@@ -310,7 +310,7 @@ ok(/\.tf-o \.hs\.hs-none \{[^}]*display:none/.test(css)
 const fmH = P.teamFormHtml('nhl', 'Florida Panthers', 'Montréal Canadiens', FT, null);
 ok(/<th scope="col"><span class="hs hs-team"[^>]*><span class="hs-mono">FLA<\/span><img class="hs-img" src="[^"]*\/teamlogos\/nhl\/500\/fla\.png&/.test(fmH)
   && /<span class="tf-nm">Canadiens<\/span><\/th>/.test(fmH), 'Panthers at Canadiens: each column under its club\'s mark, the name beside it');
-ok(/\.tf-o \.hs \{[^}]*--hs-size:16px/.test(css) && /\.tf thead th \.hs \{[^}]*--hs-size:22px/.test(css), 'the marks at 16px in Last 5, 22px over a column');
+ok(/\.tf-o \.hs \{[^}]*--hs-size:20px/.test(css) && /\.tf thead th \.hs \{[^}]*--hs-size:28px/.test(css), 'the marks at 20px in Last 5, 28px over a column');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

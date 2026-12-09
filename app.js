@@ -6753,8 +6753,8 @@
       // Folded as every card is (fold): its takeaways and Why, the slip button under them.
       return `<article class="lc lc-best" aria-labelledby="${hid}">`
         + `<div class="lc-bh"><h3 class="lc-kick" id="${hid}">${esc(kicker)}</h3><span class="lc-meta">${pickTeamTag(x)}<span class="pk-sport">${sportName}</span> · ${esc(x.sub)} · <span class="pk-when">${esc(soccerKick(x.commence))}</span></span></div>`
-        // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size").
-        + `<div class="lc-top">${pickFace(x, 52)}`
+        // The face at the size the big card has had (the owner, 2026-11-16: "keep photos at today's size"; 52 -> 60px on 2026-12-09, "a bit bigger").
+        + `<div class="lc-top">${pickFace(x, 60)}`
         + `<div class="lc-what"><b class="lc-bn">${esc(name)}</b>${pick ? `<span class="lc-bp">${legPickHtml(pick)}</span>` : ''}${dkChip}`
         + (tags.length ? `<span class="lc-tags">${tags.join(' ')}</span>` : '')
         + `</div><div class="lc-p">${pctB}<span class="lc-pk">${pkWord}</span></div></div>`

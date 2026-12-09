@@ -1904,7 +1904,7 @@ footer { border-top:1px solid var(--border); margin-top:30px; padding:26px 0 40p
 .tr-team { font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); margin-left:5px; }
 /* The log's player photo (2026-12-06), beside his name and line. */
 .tr-pick { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-width:0; }
-.tr-pick .hs { --hs-size:30px; }
+.tr-pick .hs { --hs-size:36px; }
 .tr-pick > span:last-child { min-width:0; }
 .tr-line { display:block; font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); margin-top:3px; }
 .tr-date { font-family:var(--mono); font-size:var(--fsSm); color:var(--textFaint); font-variant-numeric:tabular-nums; }
@@ -3089,8 +3089,8 @@ b.tr-kind-mu { color:var(--textDim); }
 .lgm-opps .lgm-tn { color:var(--accent); font-weight:600; }
 /* Each team's mark (2026-12-06), centred in its column, tonight's ringed in the accent. Where there
    is no mark, or one fails, the code shows as the text it was. */
-.lgm-opps .lgm-c { display:flex; justify-content:center; align-items:center; min-height:20px; margin-top:2px; }
-.lgm-opps .hs { --hs-size:18px; }
+.lgm-opps .lgm-c { display:flex; justify-content:center; align-items:center; min-height:24px; margin-top:2px; }
+.lgm-opps .hs { --hs-size:22px; }
 .lgm-opps .lgm-tn .hs:not(.hs-none) { box-shadow:0 0 0 2px var(--accent); }
 .lgm-opps .hs.hs-none { width:auto; height:auto; border-radius:0; overflow:visible; background:none; color:inherit; }
 .lgm-opps .hs.hs-none .hs-mono { font:inherit; }
@@ -3098,7 +3098,7 @@ b.tr-kind-mu { color:var(--textDim); }
 @media (max-width:350px) {
   .lgm-plot, .lgm-vals, .lgm-opps { gap:2px; }
   .lgm-vals, .lgm-opps { letter-spacing:-.04em; }
-  .lgm-opps .hs { --hs-size:16px; }
+  .lgm-opps .hs { --hs-size:20px; }
 }
 /* Bars or squares, with the entry size (Today's legs), behind the "?" on a phone. */
 .pk-tlook .pk-view { gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; width:max-content; }
@@ -3337,7 +3337,7 @@ b.tr-kind-mu { color:var(--textDim); }
 /* A props card's row (2026-12-07, the owner's "for players lets show their images"): the face sits
    inside the row's tap, so a tap on it opens the row too; the line setter under it keeps the width. */
 .sp-tap.sp-hs { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:11px; align-items:start; }
-.sp-tap.sp-hs > .hs { grid-row:1 / span 2; margin-top:1px; }
+.sp-tap.sp-hs > .hs { --hs-size:44px; grid-row:1 / span 2; margin-top:1px; }
 .sp-tap.sp-hs > :not(.hs) { grid-column:2; min-width:0; }
 .sp-out .sp-tap.sp-hs > .hs { opacity:.55; }
 
@@ -3432,7 +3432,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .rc-chip { font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:var(--textDim); white-space:nowrap; }
 /* A leg's face in its chip (2026-12-06), between the result and the leg. */
 .rc-chip.has-hs { display:inline-flex; align-items:center; gap:5px; padding-left:5px; }
-.rc-chip .hs { --hs-size:18px; }
+.rc-chip .hs { --hs-size:22px; }
 .rc-chip.rc-hit { color:var(--positive); border-color:color-mix(in srgb, var(--positive) 45%, var(--border)); background:color-mix(in srgb, var(--positive) 10%, transparent); }
 .rc-chip.rc-miss { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 45%, var(--border)); background:color-mix(in srgb, var(--danger) 10%, transparent); }
 .rc-lines { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:4px; font-size:13px; }
@@ -3515,7 +3515,10 @@ b.tr-kind-mu { color:var(--textDim); }
 /* A player ESPN lists out: the star's room is kept, empty, and a dash stands in for the chance. */
 .lc-star.lc-star-off { visibility:hidden; }
 .lc-pct.lc-out { color:var(--textFaint); }
-.lc-top > .hs { margin-top:4px; }
+/* Bigger logos and photos (2026-12-09, the owner: "lets make the logos a bit bigger and pictures on
+   both mobile and also deskptop"): a card's face 36 -> 48px, a club's mark filling more of it. */
+.lc-top > .hs { --hs-size:48px; margin-top:4px; }
+.lc-top > .hs-team .hs-img { padding:11%; }
 .lc-what { min-width:0; display:flex; flex-direction:column; gap:3px; }
 .lc-name { font-size:15px; line-height:1.3; color:var(--text); overflow-wrap:break-word; }
 .lc-name b { font-weight:700; }
@@ -3604,8 +3607,8 @@ b.tr-kind-mu { color:var(--textDim); }
   .lgm-plot { height:84px; }
   .lgm-plot, .lgm-vals, .lgm-opps { gap:6px; }
   .lgm-vals { font-size:13px; }
-  .lgm-opps .lgm-c { min-height:30px; }
-  .lgm-opps .hs { --hs-size:26px; }
+  .lgm-opps .lgm-c { min-height:36px; }
+  .lgm-opps .hs { --hs-size:32px; }
 }
 /* His last games filled where they went his way, as the design draws them. */
 .lc .tb-boxes i.h { background:var(--positive); border-color:var(--positive); color:var(--field); }
@@ -4117,11 +4120,11 @@ b.tr-kind-mu { color:var(--textDim); }
 .tf-r { font-style:normal; font-family:var(--sans); font-weight:700; display:inline-block; min-width:1.3em; }
 .tf-o { color:var(--textFaint); }
 /* The clubs' marks (2026-12-06): over each column, and before each Last 5 opponent. */
-.tf thead th .hs { --hs-size:22px; vertical-align:middle; margin-right:6px; }
+.tf thead th .hs { --hs-size:28px; vertical-align:middle; margin-right:6px; }
 .tf-nm { vertical-align:middle; }
 /* Last 5: the mark in place of the code, centred on the line. The code stays for screen readers
    and shows again where the mark fails (hs-none). */
-.tf-o .hs { --hs-size:16px; vertical-align:middle; margin:-2px 0 0 4px; }
+.tf-o .hs { --hs-size:20px; vertical-align:middle; margin:-2px 0 0 4px; }
 .tf-o .hs.hs-none { display:none; }
 .tf-o .hs:not(.hs-none) + .tf-oc { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .tf-inj td { color:var(--textDim); }
