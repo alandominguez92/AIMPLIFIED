@@ -3589,14 +3589,16 @@ b.tr-kind-mu { color:var(--textDim); }
   .lc-bk-s.on { font-size:15px; }
 }
 /* His games on a folded card and a closed props row (2026-12-08, the owner's "bigger, and open on
-   desktop"): a wide screen shows them without a tap; a phone keeps them behind Why or the row's tap. */
-.lc-trend-d, .sp-trend-d { display:none; }
+   desktop"): a wide screen shows them without a tap, larger. */
+/* The chart in the takeaways' place (the owner, 2026-12-08: "left image showing rather than
+   right"); a card with no chart keeps its takeaways. On a phone too since 2026-12-09 (the owner:
+   "For mobile let's keep it similar to desktop ... hide the for and the against and keep the rest
+   just as desktop"): For and Against stay behind Why. A props row's chart stays behind its tap
+   on a phone. */
+.sp-trend-d { display:none; }
+.lc-trend-d + .lc-take { display:none; }
 @media (min-width:1000px) {
-  .lc-trend-d, .sp-trend-d { display:block; }
-  /* The chart in the takeaways' place (the owner, 2026-12-08: "left image showing rather than
-     right"); a card with no chart keeps its takeaways. */
-  .lc-trend-d + .lc-take { display:none; }
-  .sp-trend-d { margin:4px 0 2px; }
+  .sp-trend-d { display:block; margin:4px 0 2px; }
   .lgm { max-width:560px; }
   .lgm-bars { max-width:calc(var(--lgm-n, 10) * 52px - 6px); }
   .lgm-plot { height:84px; }

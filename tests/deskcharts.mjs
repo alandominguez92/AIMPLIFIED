@@ -150,10 +150,13 @@ ok(open && !/sp-trend-d/.test(open) && (open.match(/class="lgm-bars"/g) || []).l
 
 console.log('\n-- style.css --');
 const rule = (sel, body) => new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{]*\\{[^}]*' + body).test(css);
-const wide = (/@media \(min-width:1000px\) \{\n  \.lc-trend-d, \.sp-trend-d \{ display:block; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
-ok(rule('.lc-trend-d, .sp-trend-d', 'display:none'), 'under 1000px the chart stays behind the tap');
+const wide = (/@media \(min-width:1000px\) \{\n  \.sp-trend-d \{ display:block; margin:4px 0 2px; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
+// A phone too since 2026-12-09 (the owner: "For mobile let's keep it similar to desktop ... hide the
+// for and the against and keep the rest just as desktop"); a props row's chart stays behind its tap.
+const outside = css.replace(wide, '');
+ok(/\n\.sp-trend-d \{ display:none; \}/.test(outside) && !/\.lc-trend-d[^+{]*\{[^}]*display:none/.test(css) && !/\.lc-trend-d, \.sp-trend-d/.test(css), "a card's block shows at every width; a props row's chart only at 1000px and wider");
 ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:26px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: shown, taller bars, larger marks, a wider chart');
-ok(/\.lc-trend-d \+ \.lc-take \{ display:none; \}/.test(wide) && !/\.lc-take \{ display:none/.test(css.replace(wide, '')), "at 1000px and wider the chart takes the takeaways' place (2026-12-08); a phone keeps them");
+ok(/\n\.lc-trend-d \+ \.lc-take \{ display:none; \}/.test(outside) && !/\.lc-take \{ display:none/.test(wide), "the chart takes the takeaways' place at every width (2026-12-08 on desktop, 2026-12-09 on a phone)");
 // At 320px "FD U3.5 -122" at 18px ran out of the chip (measured: page check 2026-12-08).
 const small = (/@media \(max-width:359px\) \{\n  \.lc-bk \{[^}]*\}[\s\S]*?\n\}/.exec(css) || [''])[0];
 ok(/\.lc-bk-s\.on \{ font-size:15px; \}/.test(small) && /\.lc-bk \{ padding:3px 7px;/.test(small), 'under 360px the chip a step smaller, so the price stays inside it');
