@@ -3629,7 +3629,7 @@ b.tr-kind-mu { color:var(--textDim); }
    the light theme's tinted .tc-wait. */
 .lc-tags { display:block; font-family:var(--sans); font-size:13px; line-height:1.55; color:var(--textDim); }
 .lc-tags > span, [data-theme] .lc-tags > span { display:inline; padding:0; border:0; border-radius:0; background:none; font-family:inherit; font-size:inherit; white-space:normal; }
-.lc-tags > span + span::before { content:"·"; margin:0 7px 0 6px; color:var(--textFaint); font-weight:400; }
+.lc-tags > span:not(:last-child)::after { content:"·"; margin:0 3px 0 6px; color:var(--textFaint); font-weight:400; }
 .lc-tags > .tc-wait, .lc-tags > .tc-gap.lower { color:var(--caution); }
 .lc-tags > .tc-gap { color:var(--positive); }
 .lc-tags > .lc-bestml { color:var(--accent); font-weight:700; }

@@ -30,7 +30,9 @@ const span = body('.lc-tags > span, [data-theme] .lc-tags > span');
 ok(!!span && /display:inline/.test(span) && /background:none/.test(span) && /border:0/.test(span) && /padding:0/.test(span),
   'each tag inline, no box, no tint, in either theme');
 ok(/\.lc-tags \{ display:block;[^}]*font-size:13px/.test(css), 'the tags a block of text at 13px (typefloor holds)');
-ok(/\.lc-tags > span \+ span::before \{ content:"·";/.test(css), 'a dot between tags');
+// A dot leading a wrapped line read as a stray bullet at 320px (page check 2026-12-09): the dot
+// ends a tag, and the line breaks at the space after it.
+ok(/\.lc-tags > span:not\(:last-child\)::after \{ content:"·";/.test(css) && !/\.lc-tags > span \+ span::before/.test(css), 'a dot ends each tag but the last, so a wrapped line never starts with one');
 ok(/\.lc-tags > \.tc-wait, \.lc-tags > \.tc-gap\.lower \{ color:var\(--caution\); \}/.test(css), 'a warning or a lower gap in caution');
 ok(/\.lc-tags > \.tc-gap \{ color:var\(--positive\); \}/.test(css), 'a helping gap in teal');
 ok(/\.lc-tags > \.lc-bestml \{ color:var\(--accent\); font-weight:700; \}/.test(css), "today's best moneyline in gold, bold");
