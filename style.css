@@ -3640,9 +3640,11 @@ b.tr-kind-mu { color:var(--textDim); }
 /* Room on a phone (2026-12-09, same approval): the card's text takes the card's width. Face and
    name, the star small in the corner (36px, as Simple's rows); the game line across; the price chip
    and the chance side by side; the tags under. Measured on Dec 8's cards: 7-9% shorter at 390px,
-   13-17% at 320px. Desktop keeps its columns. */
+   13-17% at 320px. Desktop keeps its columns. The star has a column of its own (36px) and the chance
+   spans it and the one before: sharing one column, "79% win chance" widened the star's and the name
+   broke mid-word at 320px ("Timberwolve-s", page check 2026-12-10). */
 @media (max-width:640px) {
-  .lc-top { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face name star" "game game game" "chip chip pct" "tags tags tags";
+  .lc-top { grid-template-columns:auto minmax(0, 1fr) auto 36px; grid-template-areas:"face name name star" "game game game game" "chip chip pct pct" "tags tags tags tags";
     row-gap:6px; column-gap:10px; align-items:center; }
   .lc-top > .lc-what { display:contents; }
   .lc-top > .hs { grid-area:face; margin-top:0; }

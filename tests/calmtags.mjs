@@ -38,9 +38,12 @@ ok(/\.lc-tags > \.tc-gap \{ color:var\(--positive\); \}/.test(css), 'a helping g
 ok(/\.lc-tags > \.lc-bestml \{ color:var\(--accent\); font-weight:700; \}/.test(css), "today's best moneyline in gold, bold");
 
 console.log('\n-- room on a phone --');
-const phone = (/@media \(max-width:640px\) \{\n  \.lc-top \{ grid-template-columns:auto minmax\(0, 1fr\) auto;[\s\S]*?\n\}/.exec(css) || [''])[0];
+const phone = (/@media \(max-width:640px\) \{\n  \.lc-top \{ grid-template-columns:auto minmax\(0, 1fr\) auto[ ;][\s\S]*?\n\}/.exec(css) || [''])[0];
 ok(!!phone, 'a 640px query lays the card top out as a grid');
-ok(/grid-template-areas:"face name star" "game game game" "chip chip pct" "tags tags tags"/.test(phone), 'face, name and star; game across; chip beside chance; tags under');
+ok(/grid-template-areas:"face name name star" "game game game game" "chip chip pct pct" "tags tags tags tags"/.test(phone), 'face, name and star; game across; chip beside chance; tags under');
+// The star's own 36px column, the chance across it and the one before (2026-12-10): in one shared
+// column the chance set its width, and at 320px "Timberwolves" broke mid-word.
+ok(/\.lc-top \{ grid-template-columns:auto minmax\(0, 1fr\) auto 36px;/.test(phone), "the star's column 36px, so the chance doesn't narrow the name");
 ok(/\.lc-top > \.lc-what \{ display:contents; \}/.test(phone), "the text's own box gives way so its parts take the grid");
 ok(/\.lc-top > \.lc-star \{ grid-area:star;[^}]*justify-self:end; width:36px; height:36px;/.test(phone), 'the star in the corner, 36px');
 ok(/\.lc-top > \.lc-p \{ grid-area:pct; display:flex;/.test(phone), 'the chance on one line beside the chip');
