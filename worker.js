@@ -9915,7 +9915,7 @@ function soccerLogoDay(slug, ymd) {
   const k = `${slug}|${ymd}`;
   const hit = socLogoDays.get(k);
   if (hit && Date.now() - hit.at < SOC_LOGO_TTL_MS) return hit.games;
-  const side = (c) => ({ name: (c.team && (c.team.displayName || c.team.name)) || '', logo: (c.team && c.team.logo) || '' });
+  const side = (c) => ({ name: (c.team && (c.team.displayName || c.team.name)) || '', logo: (c.team && c.team.logo) || '', id: c.team && c.team.id != null ? String(c.team.id) : null });
   const games = espnScoreboard(`soccer/scoreboard?xhr=1&league=${slug}&date=${ymd}`).then((evs) => evs.map((ev) => {
     const cs = ((ev.competitions || [])[0] || {}).competitors || [];
     const h = cs.find((c) => c.homeAway === 'home'), a = cs.find((c) => c.homeAway === 'away');
@@ -9936,6 +9936,11 @@ async function soccerPickLogos(legs) {
     const mine = g && [g.home, g.away].find((x) => clubMatch(x.name, l.spec.team));
     const m = mine && SOC_LOGO_PATH.exec(mine.logo);
     if (m) l.spec.logo = m[1].toLowerCase();
+    // Each club's ESPN id, as the leg names its sides, for its team form (2026-12-10).
+    if (g && g.home.id && g.away.id) {
+      const straight = clubMatch(g.home.name, home) && clubMatch(g.away.name, away);
+      l.spec.clubIds = { home: straight ? g.home.id : g.away.id, away: straight ? g.away.id : g.home.id };
+    }
   }));
 }
 // The regulars missing from each side's posted eleven, on a soccer favourite (2026-11-29, the owner's
@@ -10444,12 +10449,138 @@ function teamFormPrevFor(prev, teams, now = Date.now()) {
   }
   return { season: prev.season, games: prev.games.filter((g) => want.has(pair(g[1], g[2]))) };
 }
+// ---- Soccer team form (2026-12-10, the owner: "add the other sports the previous teams they've
+// played against and with the results ... like we've done for NBA, NFL, NHL"; their pick "Soccer
+// clubs") ---------------------------------------------------------------------------------------
+// The same block the other moneylines have, for the clubs playing in the next two days. A league has
+// some twenty clubs and the European cups thirty-six, so not every club of every league: each club
+// in the fixtures (socUpcoming), from ESPN's all-competitions schedule (league, cups and Europe in one
+// read; friendlies left out), kept an hour a club; last season's the same way, kept a week, for the
+// meetings. Clubs by ESPN's id: codes repeat across leagues, and the crests are filed by it.
+const SOC_FORM_EVERY_MS = 60 * 60e3;
+const SOC_FORM_PREV_EVERY_MS = 7 * 86400e3;
+const SOC_FORM_LANES = 6;
+const SOC_FORM_MAX_READS = 60;           // schedules a request reads at most; the rest wait their turn
+// A club's season (pure) from ESPN's schedule: [start, the other club's id, 1 at home, its goals,
+// theirs, 1 settled on penalties], oldest first; a game to come only within TEAM_FORM_AHEAD_MS.
+// abs: each other club's code, for the page's words.
+function socFormOf(feed, now = Date.now()) {
+  const me = feed && feed.team && feed.team.id != null ? String(feed.team.id) : null;
+  if (!me) return null;
+  const games = [], abs = {};
+  const goals = (x) => { const s = x && x.score; const v = s && typeof s === 'object' ? (typeof s.value === 'number' ? s.value : parseFloat(s.displayValue)) : parseFloat(s); return Number.isFinite(v) ? v : null; };
+  for (const e of feed.events || []) {
+    if (/friendly/i.test(String((e.league && e.league.slug) || ''))) continue;
+    const c = (e.competitions || [])[0];
+    const us = c && (c.competitors || []).find((x) => x && x.team && String(x.team.id) === me);
+    const them = c && (c.competitors || []).find((x) => x && x !== us && x.team);
+    const t = Date.parse(e.date || (c && c.date));
+    if (!us || !them || !Number.isFinite(t)) continue;
+    const s = (c.status && c.status.type) || {}, id = String(them.team.id), home = us.homeAway === 'home' ? 1 : 0;
+    abs[id] = them.team.abbreviation || them.team.shortDisplayName || id;
+    if (s.completed) {
+      if (goals(us) == null || goals(them) == null) continue;
+      games.push([new Date(t).toISOString(), id, home, goals(us), goals(them), /pen/i.test(String(s.shortDetail || s.detail || '')) ? 1 : 0]);
+    } else if (t < now + TEAM_FORM_AHEAD_MS && t > now - 86400e3 && !/postpon|cancel|suspend/i.test(`${s.name || ''} ${s.description || ''}`)) {
+      games.push([new Date(t).toISOString(), id, home, null, null, 0]);
+    }
+  }
+  games.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { id: me, ab: feed.team.abbreviation || null, name: feed.team.displayName || null, short: feed.team.shortDisplayName || null,
+    season: feed.season && feed.season.year != null ? Number(feed.season.year) : null, games, abs };
+}
+// GET /api/team-form?sport=soccer: the clubs in the next two days' fixtures, by ESPN id, and last
+// season's meetings of each fixture's two (prev, as the other sports' route sends them).
+async function socFormRoute(env, now = Date.now()) {
+  const out = { sport: 'soccer', at: null, teams: {}, inj: null, prev: null };
+  if (!env || !env.DB) return out;
+  const db = env.DB;
+  const fx = await socUpcoming(env, now).catch(() => []);
+  const pairs = fx.filter((f) => f.homeId && f.awayId);
+  const ids = [...new Set(pairs.flatMap((f) => [String(f.homeId), String(f.awayId)]))];
+  if (!ids.length) return out;
+  const get = async (u) => { try { const r = await fetch(u, { headers: { accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  // Each club's two rows with their ages (loadFeedCaches gives the data alone).
+  const kept = new Map();
+  try {
+    await ensureFeedCacheSchema(db);
+    const keys = ids.flatMap((id) => [`soc_form:${id}`, `soc_form_prev:${id}`]);
+    for (let i = 0; i < keys.length; i += 90) {
+      const chunk = keys.slice(i, i + 90);
+      for (const r of ((await db.prepare(`SELECT key, data, updated_at FROM feed_cache WHERE key IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all()).results || [])) {
+        if (r.data) kept.set(r.key, { present: true, ageMs: now - (r.updated_at || 0), data: JSON.parse(r.data) });
+      }
+    }
+  } catch (e) { /* read them all again */ }
+  const todo = [];
+  for (const id of ids) {
+    const c = kept.get(`soc_form:${id}`), p = kept.get(`soc_form_prev:${id}`);
+    if (!(c && c.present && c.ageMs < SOC_FORM_EVERY_MS)) todo.push({ id, prev: false });
+    if (!(p && p.present && p.ageMs < SOC_FORM_PREV_EVERY_MS)) todo.push({ id, prev: true });
+  }
+  const club = new Map(ids.map((id) => { const c = kept.get(`soc_form:${id}`); return [id, c && c.present ? c.data : null]; }));
+  const last = new Map(ids.map((id) => { const p = kept.get(`soc_form_prev:${id}`); return [id, p && p.present ? p.data : null]; }));
+  // This season's first: last season's needs its year.
+  const queue = todo.sort((a, b) => Number(a.prev) - Number(b.prev)).slice(0, SOC_FORM_MAX_READS), saves = [];
+  const runLane = async (prev) => {
+    for (let q = queue.find((x) => x.prev === prev && !x.taken); q; q = queue.find((x) => x.prev === prev && !x.taken)) {
+      q.taken = true;
+      const cur = club.get(q.id);
+      if (prev && !(cur && cur.season)) continue;
+      const f = socFormOf(await get(`${ESPN_SITE_V2}/soccer/all/teams/${q.id}/schedule${prev ? `?season=${cur.season - 1}` : ''}`), now);
+      if (!f) continue;
+      (prev ? last : club).set(q.id, f);
+      saves.push([`${prev ? 'soc_form_prev' : 'soc_form'}:${q.id}`, f]);
+    }
+  };
+  await Promise.all(Array.from({ length: SOC_FORM_LANES }, () => runLane(false)));
+  await Promise.all(Array.from({ length: SOC_FORM_LANES }, () => runLane(true)));
+  for (const [k, v] of saves) await saveFeedCache(db, k, v).catch(() => null);
+  let newest = 0;
+  for (const id of ids) {
+    const c = club.get(id);
+    if (!c) continue;
+    // The fixture itself as the game to come: ESPN's schedule lists results only, and the block
+    // reads home or away and the rest before it from this game.
+    const games = c.games.slice(), abs = { ...c.abs };
+    for (const f of pairs) {
+      const home = String(f.homeId) === id ? 1 : String(f.awayId) === id ? 0 : null;
+      if (home == null) continue;
+      const other = String(home ? f.awayId : f.homeId), at = new Date(Date.parse(f.commence)).toISOString();
+      if (!abs[other]) abs[other] = (home ? f.away : f.home) || other;
+      if (!games.some((g) => g[1] === other && Math.abs(Date.parse(g[0]) - Date.parse(at)) < 12 * 3600e3)) games.push([at, other, home, null, null, 0]);
+    }
+    games.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    out.teams[id] = { ab: c.ab, name: c.name, short: c.short, rec: null, games, abs };
+    const k = kept.get(`soc_form:${id}`);
+    newest = Math.max(newest, saves.some((s) => s[0] === `soc_form:${id}`) ? now : (k && k.present ? now - k.ageMs : 0));
+  }
+  out.at = newest ? new Date(newest).toISOString() : null;
+  // Last season's meetings of each fixture's two clubs, as [start, away, home, away's goals, home's,
+  // on penalties, 0], from either club's read.
+  const seen = new Map();
+  for (const f of pairs) {
+    const h = String(f.homeId), a = String(f.awayId);
+    for (const [me, other] of [[h, a], [a, h]]) {
+      const r = last.get(me);
+      for (const g of (r && r.games) || []) {
+        if (g[1] !== other || typeof g[3] !== 'number') continue;
+        const away = g[2] ? other : me, home = g[2] ? me : other, k = `${g[0]}|${away}|${home}`;
+        if (!seen.has(k)) seen.set(k, [g[0], away, home, g[2] ? g[4] : g[3], g[2] ? g[3] : g[4], g[5] ? 1 : 0, 0]);
+      }
+    }
+  }
+  if (seen.size || [...last.values()].some(Boolean)) out.prev = { games: [...seen.values()].sort((x, y) => (x[0] < y[0] ? -1 : 1)) };
+  return out;
+}
+
 // GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code, each
 // club's injuries (teamFormInj) and last season's meetings of the clubs playing soon
 // (teamFormPrevFor). Free. Its query is in KEYED_BY_QUERY.
 async function teamFormRoute(env, url) {
   const sport = String(url.searchParams.get('sport') || '').toLowerCase();
-  if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl or nfl' };
+  if (sport === 'soccer') return socFormRoute(env);
+  if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl, nfl or soccer' };
   const d = await teamFormLoad(env, sport);
   const inj = env && env.DB ? await teamFormInj(env.DB, sport).catch(() => null) : null;
   const now = Date.now();

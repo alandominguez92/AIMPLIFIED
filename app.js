@@ -2071,13 +2071,16 @@
     nfl: { WAS: 'wsh', LA: 'lar' },
   };
   function clubLogoPath(sport, code) {
+    // A soccer club's crest by ESPN's id (team form, 2026-12-10), filed as its scoreboards file it.
+    if (sport === 'soccer' && /^\d+$/.test(String(code || '').trim())) return `soccer/500/${String(code).trim()}.png`;
     const files = CLUB_FILES[sport], c = String(code || '').trim().toUpperCase();
     if (!files || !c) return null;
     const f = (CLUB_FILE_ALIAS[sport] || {})[c] || c.toLowerCase();
     return files.split(' ').includes(f) ? `${sport}/500/${f}.png` : null;
   }
   // A club's small mark by its code, over the code itself, which shows with no mark or a failed one.
-  const clubMarkHtml = (sport, code, size) => avatarHtml({ sport, isTeam: true, team: code, logo: clubLogoPath(sport, code), name: code, size });
+  // label: the words under a mark keyed by an id (a soccer club's code, 2026-12-10).
+  const clubMarkHtml = (sport, code, size, label) => avatarHtml({ sport, isTeam: true, team: label || code, logo: clubLogoPath(sport, code), name: label || code, size });
   // A face the worker sent with a row ({ sport, pid, team, logo }: history's legs, the edge bets):
   // the player's photo by pid, else the club's mark; name gives the initials under it.
   function faceHtml(f, name, size) {
@@ -6060,7 +6063,7 @@
     // Team form for the moneylines and the players' home or away games (2026-12-05), read apart so
     // the list never waits on it; each league's redraws Picks, and its own tab where that's open.
     for (const s of TEAM_FORM_SPORTS) {
-      teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl })[s](); });
+      teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl, soccer: renderSoccer })[s](); });
     }
     const pp = soc && await soc;
     if (pp && Array.isArray(pp.matches)) {
@@ -6703,7 +6706,9 @@
       : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src)
       : team ? mlBookChipHtml(x) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
-    const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
+    // A soccer favourite's by ESPN's ids (spec.clubIds, 2026-12-10): its feed's names aren't ESPN's.
+    const ids = x.spec && x.spec.clubIds;
+    const [tfAway, tfHome] = team && !compact ? (ids ? [ids.away, ids.home] : String(x.sub || '').split(' @ ')) : [];
     // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).
     const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
@@ -8119,7 +8124,9 @@
   // every club, read with its tab or Picks. Context, not in the chance: the Nov 8 replay found team
   // scoring and defence added nothing to the books'. Counted from the games before the one shown,
   // so a card says the same before the game as after it.
-  const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl'];
+  // Soccer from 2026-12-10 (the owner's "Soccer clubs"): the clubs playing in the next two days, by
+  // ESPN's id, from each one's all-competitions schedule (socFormRoute).
+  const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl', 'soccer'];
   const TEAM_FORM_TTL = 15 * 60e3;
   // A league's clubs, read at most every quarter hour (the route's own cache is as long: its injuries
   // move faster than its records). True when
@@ -8144,6 +8151,7 @@
     const d = state.teamForm && state.teamForm[sport];
     if (!d || !d.teams || !name) return null;
     if (d.teams[name]) return { code: name, ...d.teams[name] };
+    if (sport === 'soccer') return null;          // by ESPN's id alone: names repeat across leagues
     const nick = (sport === 'nhl' ? NHL_CODE_NICK : sport === 'nba' ? NBA_CODE_NICK : NFL_CODE_NICK)[name] || name;
     const code = Object.keys(d.teams).find((k) => tfKey(d.teams[k].name) === tfKey(nick));
     return code ? { code, ...d.teams[code] } : null;
@@ -8156,8 +8164,10 @@
   function teamFormLine(club, sport, t, opp) {
     const before = (club.games || []).filter((g) => Date.parse(g[0]) < t - 3600e3);
     const played = before.filter((g) => typeof g[3] === 'number' && typeof g[4] === 'number');
-    const res = (g) => (g[3] > g[4] ? 'W' : g[3] === g[4] ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L');
-    const rec = (gs) => { const n = { W: 0, L: 0, OT: 0, T: 0 }; for (const g of gs) n[res(g)]++; return sport === 'nhl' ? `${n.W}-${n.L}-${n.OT}` : `${n.W}-${n.L}${n.T ? `-${n.T}` : ''}`; };
+    // Soccer's draw is a D and its record W-D-L, as the tables print it (2026-12-10).
+    const res = (g) => (g[3] > g[4] ? 'W' : g[3] === g[4] ? (sport === 'soccer' ? 'D' : 'T') : sport === 'nhl' && g[5] ? 'OT' : 'L');
+    const rec = (gs) => { const n = { W: 0, L: 0, OT: 0, T: 0, D: 0 }; for (const g of gs) n[res(g)]++;
+      return sport === 'soccer' ? `${n.W}-${n.D}-${n.L}` : sport === 'nhl' ? `${n.W}-${n.L}-${n.OT}` : `${n.W}-${n.L}${n.T ? `-${n.T}` : ''}`; };
     const way = (g) => (res(g) === 'OT' ? 'L' : res(g));
     let run = '';
     if (played.length) {
@@ -8170,7 +8180,8 @@
     const home = game ? game[2] === 1 : null;
     const prev = before.length ? before[before.length - 1] : null;
     const days = prev ? Math.round((Date.parse(ptDayOf(t)) - Date.parse(ptDayOf(Date.parse(prev[0])))) / 86400e3) : null;
-    const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
+    // oc: the other club's code for the words (a soccer club is keyed by its id).
+    const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], oc: (club.abs && club.abs[g[1]]) || g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
     // Points (the NHL's goals) for and against a game, the season's and the last five's
     // (2026-12-06, the owner's "yes, add both after the NFL build").
     const avg = (gs, i) => (gs.length ? gs.reduce((s, g) => s + g[i], 0) / gs.length : null), l5 = played.slice(-5);
@@ -8188,7 +8199,7 @@
     if (!p || !Array.isArray(p.games)) return null;
     const old = p.games.filter((g) => (g[1] === A.code && g[2] === H.code) || (g[1] === H.code && g[2] === A.code)).map((g) => {
       const h = g[2] === A.code, us = h ? g[4] : g[3], them = h ? g[3] : g[4];
-      return { r: us > them ? 'W' : us === them ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L', s: `${us}-${them}`, o: H.code, h, d: g[0], ot: g[5] === 1, po: g[6] === 1, last: true };
+      return { r: us > them ? 'W' : us === them ? (sport === 'soccer' ? 'D' : 'T') : sport === 'nhl' && g[5] ? 'OT' : 'L', s: `${us}-${them}`, o: H.code, h, d: g[0], ot: g[5] === 1, po: g[6] === 1, last: true };
     });
     return [...(h2h || []), ...old].sort((x, y) => Date.parse(y.d) - Date.parse(x.d)).slice(0, 6);
   }
@@ -8212,29 +8223,31 @@
     // A price row's injuries: Picks' moneyline leg's where it has one, else each club's from the read.
     // An open moneyline card passes none: its tags above already say them.
     const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H, t)) : null;
-    const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
+    const nm = (c) => (sport === 'soccer' ? c.short || c.name : sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
     const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
     // Each club's mark (2026-12-06, the owner's "show team logos and pictures on all stats"): over
     // its column, and in place of each Last 5 opponent's code. On a phone a column is ~130px: the mark
     // and the code side by side ran into the next column, so the code (tf-oc) stays for screen
     // readers and the hover title, and shows only where there is no mark or it fails.
-    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))} ${g.h ? 'v' : '@'} ${esc(g.o)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o) : ''}<span class="tf-oc">${esc(g.o)}</span></span></span>`).join('') : '—');
+    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))} ${g.h ? 'v' : '@'} ${esc(g.oc || g.o)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' || g.r === 'D' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o, undefined, g.oc) : ''}<span class="tf-oc">${esc(g.oc || g.o)}</span></span></span>`).join('') : '—');
     const rest = (f) => { const r = teamRestText(sport, f.days); return r ? `<span class="${r === 'Back-to-back' || /^Short/.test(r) ? 'tf-b2b' : ''}">${esc(r)}</span>` : '—'; };
     const row = (k, fa, fh, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${k}</th><td>${fa}</td><td>${fh}</td></tr>`;
-    const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : 'l'}">${esc(f.run)}</span>` : ''}`;
+    const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : f.run[0] === 'D' ? 't' : 'l'}">${esc(f.run)}</span>` : ''}`;
     const at = (f) => (f.at == null ? '—' : `${f.home ? 'Home' : 'Road'} ${esc(f.at)}`);
     // Each side's outs and doubtfuls as its leg's injury read has them.
     const sideInj = (c) => (Array.isArray(inj) ? inj.find((x) => tfKey(x.team) === tfKey(c.name)) : null);
     const injCell = (c) => { const x = sideInj(c); if (!x) return '—'; const l = [...(x.out || []).map((p) => p.n), ...(x.gtd || []).map((p) => `${p.n} (?)`)]; return l.length ? esc(l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '')) : 'None listed'; };
     // Each meeting as who won and where ("Pistons won 121-113 at home"), not "at Pistons", which
     // read oddly when the home side won. The score is the winner's first; a tie says so.
-    const lead = (gs) => { const w = gs.filter((g) => g.r === 'W').length, tie = gs.filter((g) => g.r === 'T').length, l = gs.length - w - tie;
+    const lead = (gs) => { const w = gs.filter((g) => g.r === 'W').length, tie = gs.filter((g) => g.r === 'T' || g.r === 'D').length, l = gs.length - w - tie;
       return (w === l ? `Even ${w}-${l}` : w > l ? `${nm(A)} ${w}-${l}` : `${nm(H)} ${l}-${w}`) + (tie ? `-${tie}` : ''); };
     // A score never breaks at its hyphen ("121-" / "113").
     const sc = (s) => `<span class="tf-s">${esc(s)}</span>`;
     // Last season's with its year ("Apr 25, 2026") and a playoff game marked.
     const when = (g) => esc(g.last ? new Date(Date.parse(g.d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }) : day(g.d)) + (g.po ? ' (playoffs)' : '');
+    // A soccer draw "drew", one settled on penalties said so (2026-12-10).
     const what = (g) => { if (g.r === 'T') return `tied ${sc(g.s)}`;
+      if (g.r === 'D') return `drew ${sc(g.s)}${g.ot ? ', penalties after' : ''}`;
       const aWon = g.r === 'W', winHome = aWon ? g.h : !g.h;
       return `${esc(aWon ? nm(A) : nm(H))} won ${sc(aWon ? g.s : g.s.split('-').reverse().join('-'))} ${winHome ? 'at home' : 'on the road'}${g.ot ? ' in OT' : ''}`; };
     const one = (g) => `${when(g)}: ${what(g)}`;
@@ -8252,10 +8265,10 @@
     const dp = sport === 'nhl' ? 2 : 1;
     const per = (v, v5) => (v == null ? '—' : `${v.toFixed(dp)}${v5 != null ? ` <span class="tf-l5v">· L5 ${v5.toFixed(dp)}</span>` : ''}`);
     if (short) return `<div class="tf-wrap tf-short"><table class="tf"><caption>Team form</caption>`
-      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code, undefined, c.ab) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h)) + row('Last 5', games(a), games(h), 'tf-l5') + '</tbody></table></div>';
     return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
-      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code, undefined, c.ab) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h))
       + row('Venue', at(a), at(h))
       + row('Rest', rest(a), rest(h))
