@@ -10915,7 +10915,16 @@ async function picksCandidates(env, now) {
     const lol = (await db.prepare(`SELECT match_id, league, date, start, bo, team1, team2, p1, maps1, maps2 FROM lolseries
         WHERE start > ? AND start <= ? AND graded_at IS NULL AND ff IS NULL AND p1 IS NOT NULL`)
       .bind(new Date(now).toISOString(), new Date(until).toISOString()).all()).results || [];
-    for (const s of lol) { const l = lolPickLeg(s); if (l) legs.push(l); }
+    let L;
+    for (const s of lol) {
+      const l = lolPickLeg(s);
+      if (!l) continue;
+      // Both teams' last series and their meetings (2026-12-10), the picked one first.
+      if (L === undefined) L = await lolLastLoad(db, now).catch(() => null);
+      const f = lolLastFor(L, s.team1, s.team2), me = l.src.team, opp = me === s.team1 ? s.team2 : s.team1;
+      if (f) l.lolLast = { me: { name: me, series: f[me] }, opp: { name: opp, series: f[opp] }, met: f.met };
+      legs.push(l);
+    }
   } catch (e) {
     // A refused read leaves the list's LoL rows as they were; no table yet has none to leave.
     if (!/no such table/i.test(String((e && e.message) || e))) unavailable.add('lol_ml');
@@ -11979,6 +11988,8 @@ async function picksBoard(env) {
       ...(l.lineMine != null ? { lineMine: l.lineMine } : {}),
       // A UFC leg's two fighters' last fights and their meetings (2026-12-10, ufcLastFights).
       ...(l.ufcLast ? { ufcLast: l.ufcLast } : {}),
+      // A LoL leg's two teams' last series and their meetings (2026-12-10, lolLastLoad).
+      ...(l.lolLast ? { lolLast: l.lolLast } : {}),
       // His projection, for the bar under a player leg (2026-10-28).
       ...(l.proj != null ? { proj: l.proj } : {}),
       // And its spread, for a line set on the page (2026-11-01).
@@ -14728,6 +14739,49 @@ function lolRecordOf(rows) {
     byLeague: Object.fromEntries(LOL_LEAGUES.map((L) => [L, tally(g.filter((x) => x.league === L && x.p >= 65))])) };
 }
 
+// ---- Each team's last series (2026-12-10, the owner: "add the other sports the previous teams
+// they've played against and with the results of those stats like we've done for NBA, NFL, NHL";
+// their pick "LoL teams") ---------------------------------------------------------------------------
+// From the series log, free: for every team with a series from a day back to eight days on, its last
+// LOL_LAST_N finished series, newest first, each [day (Pacific), the other team, 1 won or 0, its maps,
+// theirs, best of, league]; and every series of each pair to play in the last two years, as [day,
+// team1, team2, maps1, maps2, best of, league]. A forfeit is left out. One feed_cache row, read again
+// every half hour: Picks reads it on every load, the tab with its board.
+const LOL_LAST_KEY = 'lol_last', LOL_LAST_MS = 30 * 60e3, LOL_LAST_N = 5, LOL_MEET_DAYS = 730;
+const lolPair = (a, b) => [String(a), String(b)].sort().join('|');
+// The lists (pure): up, the series to come [{ team1, team2 }]; done, finished ones newest first.
+function lolLastOf(up, done) {
+  const want = new Set(up.flatMap((x) => [x.team1, x.team2]).filter(Boolean)), pairs = new Set(up.map((x) => lolPair(x.team1, x.team2)));
+  const last = {}, met = {};
+  for (const s of done) {
+    if (s.winner !== 1 && s.winner !== 2) continue;
+    const day = ptDateOf(Date.parse(s.start));
+    for (const [me, opp, us, them, won] of [[s.team1, s.team2, s.score1, s.score2, s.winner === 1], [s.team2, s.team1, s.score2, s.score1, s.winner === 2]]) {
+      if (!want.has(me)) continue;
+      const l = last[me] || (last[me] = []);
+      if (l.length < LOL_LAST_N) l.push([day, opp, won ? 1 : 0, us == null ? null : us, them == null ? null : them, s.bo, s.league]);
+    }
+    const k = lolPair(s.team1, s.team2);
+    if (pairs.has(k)) (met[k] || (met[k] = [])).push([day, s.team1, s.team2, s.score1 == null ? null : s.score1, s.score2 == null ? null : s.score2, s.bo, s.league]);
+  }
+  return { last, met };
+}
+async function lolLastLoad(db, now = Date.now()) {
+  const hit = await loadFeedCache(db, LOL_LAST_KEY).catch(() => null);
+  if (hit && hit.present && hit.data && hit.ageMs < LOL_LAST_MS) return hit.data;
+  await ensureLolSchema(db);
+  const up = (await db.prepare('SELECT team1, team2 FROM lolseries WHERE start >= ? AND start <= ?')
+    .bind(new Date(now - 864e5).toISOString(), new Date(now + 8 * 864e5).toISOString()).all()).results || [];
+  const done = up.length ? (await db.prepare(`SELECT start, league, bo, team1, team2, winner, score1, score2 FROM lolseries
+      WHERE start >= ? AND start < ? AND winner IS NOT NULL AND ff IS NULL ORDER BY start DESC`)
+    .bind(new Date(now - LOL_MEET_DAYS * 864e5).toISOString(), new Date(now).toISOString()).all()).results || [] : [];
+  const out = { at: new Date(now).toISOString(), ...lolLastOf(up, done) };
+  await saveFeedCache(db, LOL_LAST_KEY, out).catch(() => null);
+  return out;
+}
+// One series' two teams as the board and a Picks leg carry them, team1 first; null without the lists.
+const lolLastFor = (L, a, b) => (L ? { [a]: (L.last && L.last[a]) || [], [b]: (L.last && L.last[b]) || [], met: (L.met && L.met[lolPair(a, b)]) || [] } : null);
+
 // ---- On Picks (2026-11-28, step two: "PrizePicks has LoL team picks") ----------------------------
 // Both teams eight maps into the season, and the favourite's chance, from a lolseries row.
 const lolWarm = (s) => (s.maps1 || 0) >= LOL_WARM_MAPS && (s.maps2 || 0) >= LOL_WARM_MAPS;
@@ -15024,6 +15078,7 @@ async function lolTick(env, now = Date.now()) {
     out.props = await lolLogProps(db, now).catch((e) => ({ error: String(e && e.message || e).slice(0, 120) }));
     await saveFeedCache(db, LOL_STATE_KEY, st);
     await saveFeedCache(db, LOL_BOARD_KEY, null);
+    await saveFeedCache(db, LOL_LAST_KEY, null);    // a result in: the last series again on the next read
   }
   return out;
 }
@@ -15050,6 +15105,8 @@ async function lolBoardData(env, now = Date.now()) {
   if (!byYear.has(year)) byYear.set(year, await lolRatings(db, year, now));
   const season = byYear.get(year);
   out.season = { year, maps: season.games, teams: Object.keys(season.teams).length };
+  // Each team's last series and the pair's meetings (lolLastLoad).
+  const L = rows.length ? await lolLastLoad(db, now).catch(() => null) : null;
   out.matches = rows.map((s) => {
     // A result counts from the start only (a replay's schedule carries the results to come).
     const started = Date.parse(s.start) <= now, done = started && (s.winner != null || !!s.ff);
@@ -15063,7 +15120,8 @@ async function lolBoardData(env, now = Date.now()) {
       teams: [{ name: s.team1, p: p1, maps: c.maps1 || 0, won: done && s.winner === 1 }, { name: s.team2, p: p1 == null ? null : round1(100 - p1), maps: c.maps2 || 0, won: done && s.winner === 2 }],
       fav, pFav: pf, warm, score: done && s.score1 != null ? [s.score1, s.score2] : null, result: s.result || null,
       // The Picks bar (step two): 75%+ with both teams eight maps in.
-      bar: pf != null && pf >= 75 && warm, props: null };
+      bar: pf != null && pf >= 75 && warm, props: null,
+      last: !started ? lolLastFor(L, s.team1, s.team2) : null };
   });
   // Each player's lines (2026-11-28): the stand-in line and the rule's side, and once graded what he
   // did. PrizePicks' typed lines are the entries key's (/api/lol-lines), not shown here.

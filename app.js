@@ -6712,7 +6712,10 @@
     // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).
     // A UFC leg's two fighters' last fights in its place (2026-12-10), the picked one first.
     const ul = !compact && x.ufcLast && x.ufcLast.me && x.ufcLast.opp ? x.ufcLast : null;
+    // A LoL leg's two teams' last series the same way (2026-12-10).
+    const ll = !compact && x.lolLast && x.lolLast.me && x.lolLast.opp ? x.lolLast : null;
     const formBlock = ul ? ufcLastHtml(ul.me, ul.opp, ul.met, fold)
+      : ll ? lolLastHtml(ll.me, ll.opp, ll.met, fold)
       : tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
@@ -9544,6 +9547,8 @@
     return m ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : '';
   }
   function ufcLastHtml(a, b, met, short) {
+    // Nothing to say for either and no meeting: no block (and no fold for it).
+    if (!((a && a.fights) || []).length && !((b && b.fights) || []).length && !(met || []).length) return '';
     const one = (f) => {
       const fs = (f && f.fights) || [];
       const n = { W: 0, L: 0, D: 0 };
@@ -9583,8 +9588,8 @@
         : ufcTimeHtml(b) + ufcEndsHtml(b) + (b.state === 'in' ? now : ufcPpHtml(b));
     // Their last fights (2026-12-10), folded: a card has a dozen bouts.
     const L = b.last, f0 = b.fighters[0], f1 = b.fighters[1];
-    const lastFold = L && !b.result ? `<details class="ufl-fold"><summary>Last fights${(L.met || []).length ? ' · they met before' : ''}</summary>`
-      + ufcLastHtml({ ...f0, fights: L[f0.id] || [] }, { ...f1, fights: L[f1.id] || [] }, L.met) + '</details>' : '';
+    const lastIn = L && !b.result ? ufcLastHtml({ ...f0, fights: L[f0.id] || [] }, { ...f1, fights: L[f1.id] || [] }, L.met) : '';
+    const lastFold = lastIn ? `<details class="ufl-fold"><summary>Last fights${(L.met || []).length ? ' · they met before' : ''}</summary>${lastIn}</details>` : '';
     return `<article class="ufc-bout"><div class="ufc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>`
       + `<div class="ufc-pair">${fighter(b.fighters[0])}<span class="ufc-vs">v</span>${fighter(b.fighters[1])}</div>${body}${lastFold}</article>`;
   }
@@ -9822,6 +9827,33 @@
       + '<span class="ufc-rec-note">Each series’ favourite, at the chance on show when it started. In the replay of the 2026 season, 75%+ with both teams eight maps in won 131 of 160 (82%, about 83% shown); 65–75% was noisy. The ★ ones go on Picks and in its moneyline entry.</span>'
       + '</div>';
   }
+  // Each team's last series (2026-12-10, the owner's "previous teams they've played against and with
+  // the results", their pick "LoL teams"): from the series log (lolLastLoad in worker.js), newest
+  // first, [day, the other team, 1 won, its maps, theirs, best of, league]; met: the two teams'
+  // series in the last two years, [day, team1, team2, maps1, maps2, best of, league]. a, b:
+  // { name, series }. short: the folded card's line a team, the results alone.
+  function lolLastHtml(a, b, met, short) {
+    if (!((a && a.series) || []).length && !((b && b.series) || []).length && !(met || []).length) return '';   // as ufcLastHtml
+    const one = (t) => {
+      const ss = (t && t.series) || [];
+      const w = ss.filter((x) => x[2] === 1).length;
+      const rec = ss.length ? `${w}-${ss.length - w} in its last ${ss.length} series` : 'no finished series in the log';
+      const head = `<div class="ufl-h"><b>${esc(lolName(t.name))}</b><span class="ufl-rec">${esc(rec)}</span></div>`;
+      if (short) return `<div class="ufl-f">${head}<span class="ufl-rs" aria-hidden="true">${ss.map((x) => `<i class="tf-r tf-${x[2] ? 'w' : 'l'}">${x[2] ? 'W' : 'L'}</i>`).join('')}</span></div>`;
+      const rows = ss.map((x) => `<li><i class="tf-r tf-${x[2] ? 'w' : 'l'}">${x[2] ? 'W' : 'L'}</i>`
+        + `<span class="ufl-how">${x[3] != null && x[4] != null ? esc(`${x[3]}-${x[4]}`) : ''}</span>`
+        + `<span class="ufl-v">v ${esc(lolName(x[1]))}</span>`
+        + `<span class="ufl-st">${esc([x[5] > 1 ? `Best of ${x[5]}` : 'One map', x[6], ufcDay(x[0])].filter(Boolean).join(' · '))}</span></li>`).join('');
+      return `<div class="ufl-f">${head}${rows ? `<ol class="ufl-list">${rows}</ol>` : ''}</div>`;
+    };
+    const said = (met || []).slice(0, 6).map((x) => {
+      const w = x[3] != null && x[4] != null ? (x[3] > x[4] ? 1 : 2) : null;
+      const sc = w ? `${Math.max(x[3], x[4])}-${Math.min(x[3], x[4])}` : '';
+      return `${ufcDay(x[0])}: ${w ? `${esc(lolName(w === 1 ? x[1] : x[2]))} won${sc ? ` ${esc(sc)}` : ''}` : 'played'}`;
+    });
+    const metLine = said.length && !short ? `<div class="ufl-met">Last ${said.length === 1 ? 'meeting' : `${said.length} meetings`}: ${said.join('; ')}.</div>` : '';
+    return `<div class="ufl${short ? ' short' : ''}"><div class="ufl-t">Last series</div>${one(a)}${one(b)}${metLine}</div>`;
+  }
   function lolMatchHtml(m, view = 'ml') {
     const t = m.teams || [], warmAt = (state.lol && state.lol.warmMaps) || 8;
     const when = m.state === 'post' ? 'Final' : m.state === 'void' ? 'Forfeit · not graded' : m.state === 'in' ? 'Under way' : kickWhole(m.start);
@@ -9843,8 +9875,12 @@
       : m.state === 'pre' && cold.length ? `${cold.map((x) => lolName(x.name)).join(' and ')} ${cold.length === 1 ? 'has' : 'have'} played fewer than ${warmAt} maps this season: an early number.`
         : '';
     const body = view !== 'ml' ? lolPropsHtml(m, view) : `${split}${foot ? `<p class="lol-foot">${esc(foot)}</p>` : ''}`;
+    // Their last series (2026-12-10), folded, before the start, on the series view.
+    const L = m.last, n0 = t[0] && t[0].name, n1 = t[1] && t[1].name;
+    const lastIn = L && view === 'ml' && m.state === 'pre' && n0 && n1 ? lolLastHtml({ name: n0, series: L[n0] || [] }, { name: n1, series: L[n1] || [] }, L.met) : '';
+    const lastFold = lastIn ? `<details class="ufl-fold"><summary>Last series${(L.met || []).length ? ' · they met before' : ''}</summary>${lastIn}</details>` : '';
     return `<article class="ufc-bout lol-m"><div class="ufc-tags">${tags.map((x) => `<span>${esc(x)}</span>`).join('')}</div>`
-      + `<div class="lol-pair">${row(t[0] || {}, 0)}${row(t[1] || {}, 1)}</div>${body}</article>`;
+      + `<div class="lol-pair">${row(t[0] || {}, 0)}${row(t[1] || {}, 1)}</div>${body}${lastFold}</article>`;
   }
 
   // Each player's kills, assists and deaths (2026-11-28, the rest of step one), one stat at a time as

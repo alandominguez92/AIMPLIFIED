@@ -151,13 +151,14 @@ ok(new RegExp(`${L.name}.* 0-1 in his last 1 .*L ${how}`).test(text), 'the loser
 ok(/They met before: Nov 14, 2026: Ciryl Gane won by decision, 5 rds\./.test(text), 'and the meeting, said');
 const short = P.ufcLastHtml({ ...W, fights: again.last[W.id] }, { ...L, fights: again.last[L.id] }, again.last.met, true);
 ok(/ufl short/.test(short) && !/They met/.test(short) && (short.match(/tf-r tf-[wl]/g) || []).length === 2, 'folded: the results alone');
-ok(/no UFC fight since January 2024/.test(P.ufcLastHtml({ id: '1', name: 'A', fights: [] }, { id: '2', name: 'B', fights: [] }, [], false)), 'a fighter with none says so');
+ok(/no UFC fight since January 2024/.test(P.ufcLastHtml({ id: '1', name: 'A', fights: [] }, { ...W, fights: again.last[W.id] }, [], false)), 'a fighter with none says so, beside one with fights');
 
 console.log('-- the wiring --');
 const w = fs.readFileSync(BOARD + '/worker.js', 'utf8').replace(/\r\n/g, '\n');
 ok(/ufcLast: hist \? \{ me: \{ id: f\.id, name: f\.name/.test(w) && /\.\.\.\(l\.ufcLast \? \{ ufcLast: l\.ufcLast \} : \{\}\),/.test(w), 'a UFC leg carries its fighters\' last fights, the picked one first, and Picks sends it');
 ok(/const formBlock = ul \? ufcLastHtml\(ul\.me, ul\.opp, ul\.met, fold\)/.test(app), "the Picks card draws it in team form's place");
 ok(/<details class="ufl-fold"><summary>Last fights/.test(app), 'the UFC tab: folded under each bout to come');
+ok(P.ufcLastHtml({ id: '1', name: 'A', fights: [] }, { id: '2', name: 'B', fights: [] }, [], false) === '' && /lastIn \? `<details class="ufl-fold"><summary>Last fights/.test(app), 'neither with a fight and no meeting: no block, no fold');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
