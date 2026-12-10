@@ -6710,7 +6710,10 @@
     const ids = x.spec && x.spec.clubIds;
     const [tfAway, tfHome] = team && !compact ? (ids ? [ids.away, ids.home] : String(x.sub || '').split(' @ ')) : [];
     // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).
-    const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
+    // A UFC leg's two fighters' last fights in its place (2026-12-10), the picked one first.
+    const ul = !compact && x.ufcLast && x.ufcLast.me && x.ufcLast.opp ? x.ufcLast : null;
+    const formBlock = ul ? ufcLastHtml(ul.me, ul.opp, ul.met, fold)
+      : tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
     // Folded, a wide screen shows his games all the same (2026-12-08, the owner: "show more of the
@@ -9524,6 +9527,42 @@
       + '<span class="ufc-rec-note">Favourites at 65%+ go on Picks. Fight time stays off Picks until its record clears the bar; how it ends is information only. Both count only the fights DraftKings prices.</span>'
       + '</div>';
   }
+  // ---- UFC fighters' last fights (2026-12-10, the owner's "previous teams they've played against
+  // and with the results of those stats", their pick "UFC fighters") ----------------------------------
+  // Each fighter's last five in the UFC since January 2024 (ufcLastFights in worker.js): the result,
+  // how and when it ended, who against, and his significant strikes and takedowns there; and any
+  // fight the two have had. f: { id, name, record, fights: [[day, opp, oppId, 'W'|'L'|'D', how,
+  // minutes, rounds, sig, td]] }. short: the folded card's line a fighter, the results alone.
+  const UFC_HOW_SHORT = { ko: 'KO/TKO', sub: 'Sub', dec: 'Dec', draw: 'Draw' };
+  function ufcWhen(how, minutes, rounds) {
+    if (how === 'dec' || how === 'draw' || !(minutes > 0)) return `${rounds || 3} rds`;
+    const r = Math.min(rounds || 5, Math.floor((minutes - 1e-6) / 5) + 1), t = Math.round((minutes - (r - 1) * 5) * 60);
+    return `R${r} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  function ufcDay(d) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || '');
+    return m ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : '';
+  }
+  function ufcLastHtml(a, b, met, short) {
+    const one = (f) => {
+      const fs = (f && f.fights) || [];
+      const n = { W: 0, L: 0, D: 0 };
+      for (const x of fs) n[x[3]] = (n[x[3]] || 0) + 1;
+      const rec = fs.length ? `${n.W}-${n.L}${n.D ? `-${n.D}` : ''} in his last ${fs.length}` : 'no UFC fight since January 2024';
+      const head = `<div class="ufl-h">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 28 })}<b>${esc(f.name)}</b>`
+        + `<span class="ufl-rec">${esc(rec)}${f.record ? ` · ${esc(f.record)} overall` : ''}</span></div>`;
+      if (short) return `<div class="ufl-f">${head}<span class="ufl-rs" aria-hidden="true">${fs.map((x) => `<i class="tf-r tf-${x[3] === 'W' ? 'w' : x[3] === 'D' ? 't' : 'l'}">${x[3]}</i>`).join('')}</span></div>`;
+      const rows = fs.map((x) => `<li><i class="tf-r tf-${x[3] === 'W' ? 'w' : x[3] === 'D' ? 't' : 'l'}">${x[3]}</i>`
+        + `<span class="ufl-how">${esc(UFC_HOW_SHORT[x[4]] || x[4] || '')} ${esc(ufcWhen(x[4], x[5], x[6]))}</span>`
+        + `<span class="ufl-v">v ${esc(x[1] || 'unknown')}</span>`
+        + `<span class="ufl-st">${typeof x[7] === 'number' ? `${x[7]} sig` : ''}${typeof x[8] === 'number' ? ` · ${x[8]} TD` : ''} · ${esc(ufcDay(x[0]))}</span></li>`).join('');
+      return `<div class="ufl-f">${head}${rows ? `<ol class="ufl-list">${rows}</ol>` : ''}</div>`;
+    };
+    const ids = { [a.id]: a.name, [b.id]: b.name };
+    const meets = (met || []).map((m) => `${ufcDay(m[0])}: ${m[1] ? `${esc(ids[m[1]] || 'the other')} won by ${esc(UFC_HOW[m[2]] || m[2])}, ${esc(ufcWhen(m[2], m[3], m[4]))}` : 'a draw'}`);
+    const metLine = meets.length && !short ? `<div class="ufl-met">They met before: ${meets.join('; ')}.</div>` : '';
+    return `<div class="ufl${short ? ' short' : ''}"><div class="ufl-t">Last fights</div>${one(a)}${one(b)}${metLine}</div>`;
+  }
   function ufcBoutHtml(b, view = 'time') {
     const ml = b.ml || {};
     const won = (f) => !!(b.result && b.result.winner === f.id);
@@ -9542,8 +9581,12 @@
     const body = b.result ? ufcResultHtml(b)
       : view === 'sig' || view === 'td' ? ufcTimeHtml(b) + (b.state === 'in' ? now : ufcPropsHtml(b, view))
         : ufcTimeHtml(b) + ufcEndsHtml(b) + (b.state === 'in' ? now : ufcPpHtml(b));
+    // Their last fights (2026-12-10), folded: a card has a dozen bouts.
+    const L = b.last, f0 = b.fighters[0], f1 = b.fighters[1];
+    const lastFold = L && !b.result ? `<details class="ufl-fold"><summary>Last fights${(L.met || []).length ? ' · they met before' : ''}</summary>`
+      + ufcLastHtml({ ...f0, fights: L[f0.id] || [] }, { ...f1, fights: L[f1.id] || [] }, L.met) + '</details>' : '';
     return `<article class="ufc-bout"><div class="ufc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>`
-      + `<div class="ufc-pair">${fighter(b.fighters[0])}<span class="ufc-vs">v</span>${fighter(b.fighters[1])}</div>${body}</article>`;
+      + `<div class="ufc-pair">${fighter(b.fighters[0])}<span class="ufc-vs">v</span>${fighter(b.fighters[1])}</div>${body}${lastFold}</article>`;
   }
   // The PrizePicks payouts doc's fixes (2026-11-27): no number where DraftKings has none. Machado Garry
   // v Amosov, three rounds, carried DraftKings' 4.5 and read "Over 0%"; with no goes-the-distance

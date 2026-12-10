@@ -10889,7 +10889,12 @@ async function picksCandidates(env, now) {
       const bout = ufcBoutOf(ufcNow, r.home, r.away);
       const f = bout && bout.fighters.find((x) => ufcSameFighter(x.name, r.pick));
       const opp = r.pick === r.home ? r.away : r.home;
+      // Both fighters' last fights and their meetings (2026-12-10), the picked one first.
+      const o = bout && bout.fighters.find((x) => x !== f);
+      const hist = f && o ? await ufcLastFights(db, [f.id, o.id], r.commence || new Date().toISOString()).catch(() => null) : null;
       legs.push({ ...base, gameKey: 'ufc:' + r.game_id, legId: `ufc:ml:${r.game_id}:${r.side}`,
+        ufcLast: hist ? { me: { id: f.id, name: f.name, record: f.record || null, fights: hist.last[f.id] || [] },
+          opp: { id: o.id, name: o.name, record: o.record || null, fights: hist.last[o.id] || [] }, met: hist.meet(f.id, o.id) } : null,
         title: `${r.pick} ML`, sub: `v ${opp}${bout && bout.weight ? ` · ${bout.weight}` : ''}`,
         spec: { sport: 'ufc', date: day, gamePk: r.game_id, player: r.pick, playerId: f ? f.id : null, team: null, market: 'ml', side: r.side,
           logo: null, book, pp: null } });
@@ -11972,6 +11977,8 @@ async function picksBoard(env) {
       ...(l.modelP != null ? { modelP: l.modelP } : {}),
       // A soccer prop at a line you set on the card (2026-12-10), not the app's own.
       ...(l.lineMine != null ? { lineMine: l.lineMine } : {}),
+      // A UFC leg's two fighters' last fights and their meetings (2026-12-10, ufcLastFights).
+      ...(l.ufcLast ? { ufcLast: l.ufcLast } : {}),
       // His projection, for the bar under a player leg (2026-10-28).
       ...(l.proj != null ? { proj: l.proj } : {}),
       // And its spread, for a line set on the page (2026-11-01).
@@ -13990,6 +13997,40 @@ async function ensureUfcHistSchema(db) {
     PRIMARY KEY (bout_id, fighter_id))`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS ufcfights_fighter ON ufcfights (fighter_id)').run();
 }
+// Each fighter's last fights (2026-12-10, the owner: "add the other sports the previous teams they've
+// played against and with the results of those stats"; their pick "UFC fighters"), from the history
+// above, free: newest first, UFC_LAST_N a fighter, each [day (Pacific), the other fighter's name, his ESPN id,
+// 'W', 'L' or 'D', how it ended ('ko', 'sub', 'dec', 'draw'), minutes fought, the fight's rounds,
+// significant strikes landed, takedowns]. A no contest or disqualification isn't in the history, so
+// isn't here. meet(a, b): every fight between the two in it, newest first, as [day, the winner's
+// id or null, how, minutes, rounds]. Only fights before `before`.
+const UFC_LAST_N = 5;
+const ufcPtDay = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? ptDateOf(t) : ''; };   // the card's day in California
+async function ufcLastFights(db, ids, before) {
+  const last = {}, meets = new Map();
+  const want = [...new Set((ids || []).filter((x) => x != null && x !== '').map(String))];
+  const meet = (a, b) => meets.get([String(a), String(b)].sort().join('|')) || [];
+  if (!want.length || !db) return { last, meet };
+  await ensureUfcHistSchema(db);
+  const rs = (await db.prepare(`SELECT a.bout_id, a.fighter_id, a.commence, a.method, a.minutes, a.rounds, a.won, a.sig, a.td, a.opp_id, b.name AS opp
+    FROM ufcfights a LEFT JOIN ufcfights b ON b.bout_id = a.bout_id AND b.fighter_id = a.opp_id
+    WHERE a.fighter_id IN (${want.map(() => '?').join(',')}) AND a.commence < ? ORDER BY a.commence DESC`).bind(...want, before).all()).results || [];
+  const seen = new Set();
+  for (const r of rs) {
+    const l = last[r.fighter_id] || (last[r.fighter_id] = []);
+    if (l.length < UFC_LAST_N) {
+      l.push([ufcPtDay(r.commence), r.opp || null, r.opp_id != null ? String(r.opp_id) : null, r.method === 'draw' ? 'D' : r.won ? 'W' : 'L',
+        r.method, r.minutes, r.rounds, r.sig, r.td]);
+    }
+    if (r.opp_id != null && !seen.has(r.bout_id)) {
+      seen.add(r.bout_id);
+      const k = [String(r.fighter_id), String(r.opp_id)].sort().join('|');
+      if (!meets.has(k)) meets.set(k, []);
+      meets.get(k).push([ufcPtDay(r.commence), r.method === 'draw' ? null : String(r.won ? r.fighter_id : r.opp_id), r.method, r.minutes, r.rounds]);
+    }
+  }
+  return { last, meet };
+}
 // A division as the history keys it; a catchweight bout counts toward the whole UFC's only.
 const ufcDivKey = (w) => { const k = String(w || '').trim().toLowerCase(); return !k || /catch/.test(k) ? null : k; };
 // A card's finished fights as history rows, as the replay took them: a knockout, submission,
@@ -14315,6 +14356,9 @@ async function ufcBoardData(env) {
   // bout's curve, the chance of an over at each half minute.
   await ensureGamePickSchema(env.DB);
   const logged = ((await env.DB.prepare("SELECT game_id, pick, win_prob FROM gmpicks WHERE sport = 'ufc' AND market = 'h2h' AND result IS NULL").all()).results) || [];
+  // Each fighter's last fights before the card (ufcLastFights), one read for the card.
+  const firstAt = card.bouts.map((b) => b.commence).filter(Boolean).sort()[0] || new Date().toISOString();
+  const hist = await ufcLastFights(env.DB, card.bouts.flatMap((b) => (b.fighters || []).map((f) => f.id)), firstAt).catch(() => null);
   out.bouts = card.bouts.map((b) => {
     const g = (ml.games || []).find((x) => ufcBoutOf({ bouts: [b] }, x.home, x.away));
     const side = (f) => {
@@ -14336,7 +14380,9 @@ async function ufcBoardData(env) {
       curve: b.state === 'pre' && ufcDkPriced(b) ? Array.from({ length: 2 * full - 1 }, (_, i) => round1(ufcTimeOver(b, (i + 1) / 2) * 100)) : null,
       // Each fighter's strikes and takedowns: the projection, and curve[i], the chance of more than
       // i + 0.5. A typed line is the key's, as fight time's is (/api/ufc-lines).
-      props: (model && model.bouts[b.id]) || null, projected: proj.get(b.id) || null };
+      props: (model && model.bouts[b.id]) || null, projected: proj.get(b.id) || null,
+      last: hist && (b.fighters || []).length === 2 ? { [b.fighters[0].id]: hist.last[b.fighters[0].id] || [], [b.fighters[1].id]: hist.last[b.fighters[1].id] || [],
+        met: hist.meet(b.fighters[0].id, b.fighters[1].id) } : null };
   });
   try {
     out.propsRecord = ufcPropsRecordOf((await env.DB.prepare('SELECT * FROM ufcprops WHERE graded_at IS NOT NULL').all()).results || []);

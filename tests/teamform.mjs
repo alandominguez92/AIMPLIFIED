@@ -340,7 +340,7 @@ ok((row.match(/class="lgm-w /g) || []).length <= 6 && /<span class="lgm-wk">Home
 console.log('\n-- the wiring --');
 ok(/teamFormHtml\(sport, g\.away, g\.home, Date\.parse\(g\.commence \|\| ''\), \(\) => mlGameInj\(sport, g\.id\)\)/.test(lift('mlTabDetail')), 'an opened NBA or NHL price row draws it');
 ok(/teamFormHtml\('nfl', g\.awayFull \|\| g\.away, g\.homeFull \|\| g\.home/.test(lift('nflDetail')), 'an NFL one too, by the full names');
-ok(/const formBlock = tfAway && tfHome \? teamFormHtml\(/.test(lift('legCardHtml')) && /caseBlock,\n\s+formBlock,/.test(lift('legCardHtml')), 'an open moneyline card, under For and Against');
+ok(/const formBlock = ul \? ufcLastHtml\(ul\.me, ul\.opp, ul\.met, fold\)\n\s+: tfAway && tfHome \? teamFormHtml\(/.test(lift('legCardHtml')) && /caseBlock,\n\s+formBlock,/.test(lift('legCardHtml')), 'an open moneyline card, under For and Against');
 ok(/venue: legVenue\(x\)/.test(lift('legTrendHtml')), "a player leg's row asks for his venue");
 ok(/for \(const s of TEAM_FORM_SPORTS\) \{\n\s+teamFormFetch\(s\)/.test(lift('refreshPicks')) && /teamFormFetch\('nba'\)/.test(lift('refreshNba')) && /teamFormFetch\('nhl'\)/.test(lift('refreshNhl')) && /teamFormFetch\('nfl'\)/.test(lift('refreshNfl')),
   'read with Picks and with each tab, apart from the lists');
