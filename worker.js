@@ -411,7 +411,7 @@ const HANDLER = {
         // lolTick (2026-11-28): League of Legends from Leaguepedia, whatever read is due.
         // teamFormPrevTick (2026-12-06): last season's schedules for team form's meetings, a league a
         // week, ~65 requests when due; last, so a short budget only delays it an hour (its lease).
-        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick, teamFormPrevTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
+        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, socPropsLogTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick, teamFormPrevTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
       })());
       return;
     }
@@ -6128,7 +6128,7 @@ const REC_SOURCES = {
   // trackRecordMlb: the track record's MLB half, every row of six tables.
   'track-mlb': [['picks'], ['bpicks'], ['mlpicks'], ['rlpicks'], ['totpicks'], ['pppicks']],
   // pickKindRecords: graded rows only (each read is `result IN (...)`).
-  'pick-kinds': [['mlpicks', REC_GRADED], ['pppicks', REC_GRADED], ['gmpicks', REC_GRADED], ['nbapp', REC_GRADED], ['nhlpp', REC_GRADED], ['lolseries', REC_GRADED]],
+  'pick-kinds': [['mlpicks', REC_GRADED], ['pppicks', REC_GRADED], ['gmpicks', REC_GRADED], ['nbapp', REC_GRADED], ['nhlpp', REC_GRADED], ['lolseries', REC_GRADED], ['socprops', REC_GRADED]],
   // edgeBetRecord: the edge bets once graded.
   'edge-bets': [['edgebets', REC_GRADED]],
   // ppEntryRecord: the PrizePicks entry's pool legs once graded (a day closing is its variant).
@@ -9332,6 +9332,12 @@ const PICK_KINDS = {
   nhl_ml: { sport: 'nhl', label: 'NHL moneyline favourite', min: 65 },
   nhl_more: { sport: 'nhl', label: 'NHL points/assists More (PrizePicks)', min: 55 },
   soccer_fav: { sport: 'soccer', label: 'Soccer favourite to win', min: 65 },
+  // Soccer player props from 2026-12-10, the owner's call ("Soccer player props", asked what to add
+  // for soccer): the Unders the Soccer tab's model gives 70%+, starters in a posted lineup, at the
+  // line the card showed. Its log's 70%+ Unders had landed 671 of 913 (73.5%) by Dec 10, against
+  // the app's own line: PrizePicks' number isn't in any feed, so a line you set on the card is the
+  // one used where there is one (soc_pp_lines).
+  soccer_pp: { sport: 'soccer', label: 'Soccer props Under (starters)', min: 70 },
   // UFC from 2026-11-19, the owner's call ("Moneyline now"): the other moneylines' bar, the sharp
   // books' favourite at 65%+. No record of its own yet; the UFC tab keeps it from the first card.
   ufc_ml: { sport: 'ufc', label: 'UFC moneyline favourite', min: 65 },
@@ -9385,7 +9391,7 @@ const PICK_HELD_WHY = {
   nba_blk_more: 'blocks Mores came off Picks on Nov 24: since Oct 27 they had landed 52%, under the 54.2% a 6-Flex needs',
   nba_reb_gap: 'rebounds Lesses came off Picks on Nov 24: they had landed 51%, under the 54.2% a 6-Flex needs',
 };
-const PROP_KINDS = new Set(['mlb_pp', 'nba_pp', 'nba_blk_more', 'nba_reb_gap', 'nhl_more', 'nfl_ptd']);
+const PROP_KINDS = new Set(['mlb_pp', 'nba_pp', 'nba_blk_more', 'nba_reb_gap', 'nhl_more', 'nfl_ptd', 'soccer_pp']);
 const capStake = (s, cap) => (cap != null && s > cap ? { stake: cap, capped: true } : { stake: s });
 const decOf = (am) => (am > 0 ? 1 + am / 100 : 1 + 100 / -am);
 const amOfChance = (p) => (p >= 0.5 ? -Math.round(p / (1 - p) * 100) : Math.round((1 - p) / p * 100));
@@ -9428,7 +9434,8 @@ function entryStake(ps, type) {              // ps: chances 0-1
 // Corrected 2026-11-01, the owner: PrizePicks takes all moneylines. This entry
 // stays led by its player picks, with one NFL team pick; the moneylines have an
 // entry of their own (ML_ENTRY_KINDS, mlPoolOf).
-const PP_ENTRY_KINDS = new Set(['mlb_pp', 'nba_pp', 'nba_blk_more', 'nba_reb_gap', 'nhl_more', 'nfl_ptd']);
+// Soccer props from 2026-12-10 (PICK_KINDS.soccer_pp).
+const PP_ENTRY_KINDS = new Set(['mlb_pp', 'nba_pp', 'nba_blk_more', 'nba_reb_gap', 'nhl_more', 'nfl_ptd', 'soccer_pp']);
 // LoL's series favourites from 2026-11-28: PrizePicks takes LoL team picks (the owner).
 const ML_ENTRY_KINDS = new Set(['mlb_ml', 'nba_ml', 'nhl_ml', 'nfl_ml', 'soccer_fav', 'ufc_ml', 'lol_ml']);
 
@@ -10585,6 +10592,57 @@ function leagueLegInjury(l, rep) {
   return i ? { status: i.s, out: leagueInjOut(i), what: i.what, ret: i.ret, upd: i.upd, at } : { status: null, at };
 }
 
+// ---- Soccer props on Picks (2026-12-10, the owner's "Soccer player props") -------------------------
+// The Soccer tab's model rows (socprops), logged once a match's lineup posts, so only starters. An
+// Under at PICK_KINDS.soccer_pp.min or more at the line the card showed; where you set PrizePicks'
+// line on the card (soc_pp_lines), that number and its chance instead. The app's own line is said
+// on the leg: no feed carries PrizePicks' soccer numbers.
+const SOC_PICK_MK = { shots: 'Shots', sot: 'SOT', passes: 'Passes', tackles: 'Tackles', clear: 'Clearances', fouls: 'Fouls', saves: 'Saves',
+  crosses: 'Crosses', shot_ast: 'Shots Ast', conceded: 'Goals Allowed', fouls_drawn: 'Fouls Drawn', goal_ast: 'G+A' };
+async function socPickLegs(env, days, soon, now) {
+  const db = env.DB;
+  await ensureSocPropSchema(db);
+  const rows = ((await db.prepare('SELECT * FROM socprops WHERE date IN (?, ?) AND result IS NULL').bind(...days).all()).results || [])
+    .filter((r) => soon(r.commence));
+  if (!rows.length) return [];
+  const games = [...new Set(rows.map((r) => String(r.game_id)))];
+  const sets = new Map(((await db.prepare(`SELECT * FROM soc_pp_lines WHERE game_id IN (${games.map(() => '?').join(',')})`).bind(...games).all()).results || [])
+    .map((s) => [`${s.game_id}|${s.player_id}|${s.market}`, s]));
+  const legs = [];
+  for (const r of rows) {
+    const set = sets.get(`${r.game_id}|${r.player_id}|${r.market}`);
+    const at = set && set.line != null && set.p_under != null ? { line: set.line, under: set.p_under, over: set.p_over, mine: true }
+      : { line: r.line, under: r.p_under, over: r.p_over, mine: false };
+    if (at.under == null || at.line == null || at.under < PICK_KINDS.soccer_pp.min || at.under < (at.over || 0)) continue;
+    legs.push({ r, at });
+  }
+  if (!legs.length) return [];
+  // The clubs' names for the game line, from the fixtures the tab reads (cached half an hour).
+  const fx = new Map((await socUpcoming(env, now).catch(() => [])).map((f) => [String(f.id), f]));
+  return legs.map(({ r, at }) => {
+    const f = fx.get(String(r.game_id));
+    const mk = SOC_PICK_MK[r.market] || r.market, day = ptDateOf(Date.parse(r.commence));
+    return { kind: 'soccer_pp', gameKey: 'socpp:' + r.game_id, p: round1(at.under), modelP: round1(at.under), proj: r.proj, commence: r.commence, odds: null,
+      legId: `socpp:${r.game_id}:${r.player_id}:${r.market}`, title: `${r.player} Under ${at.line} ${mk}`,
+      sub: `${f ? `${f.awayName || f.away} @ ${f.homeName || f.home}` : `${r.team} v ${r.opp}`}${at.mine ? '' : ` · the app's line: check PrizePicks has ${at.line}`}`,
+      league: SOC_PROP_LABEL[r.league] || null, lineMine: at.mine,
+      src: { date: r.date, game_id: r.game_id, player_key: r.player_id, market: r.market, team: r.team },
+      spec: { sport: 'soccer', date: day, gamePk: r.game_id, playerId: r.player_id, player: r.player, team: r.team, opp: r.opp, market: r.market, side: 'Under', logo: null,
+        book: { line: null, price: null, under: null }, pp: { line: at.line, under: round1(at.under) } } };
+  });
+}
+// The row a listed soccer prop is graded on: the line you set where the leg was listed at it, else
+// the card's own row at its line. Nothing at another number.
+const socPickLine = (label) => Number((String(label || '').match(/ Under (\d+(?:\.\d+)?) /) || [])[1]);
+async function socPickRow(one, r) {
+  const at = socPickLine(r.label);
+  const set = await one('SELECT line, result, actual FROM soc_pp_lines WHERE game_id = ? AND player_id = ? AND market = ?', String(r.game_id), r.player_key, r.market);
+  if (set && set.line === at) return set;
+  const m = await one('SELECT line, result, actual FROM socprops WHERE date = ? AND game_id = ? AND player_id = ? AND market = ?', r.src_date, String(r.game_id), r.player_key, r.market);
+  return m && m.line === at ? m : null;
+}
+const socPickResult = (m) => (m ? { under: 'hit', over: 'miss', push: 'push', void: 'void' }[m.result] || null : null);
+
 async function picksCandidates(env, now) {
   const db = env.DB;
   const days = [ptDateOf(now), ptDateOf(now + 86400e3)];
@@ -10726,6 +10784,10 @@ async function picksCandidates(env, now) {
     // A refused read leaves the list's LoL rows as they were; no table yet has none to leave.
     if (!/no such table/i.test(String((e && e.message) || e))) unavailable.add('lol_ml');
   }
+
+  // Soccer props (2026-12-10, PICK_KINDS.soccer_pp): the Soccer tab's logged rows, starters in a
+  // posted lineup (socPropsLogTick logs them as the lineups post), each Under at 70%+.
+  try { legs.push(...await socPickLegs(env, days, soon, now)); } catch (e) { unavailable.add('soccer_pp'); }
 
   // NBA PrizePicks unders: rotation players, as on the NBA card, in the
   // markets the list was built on (blocks and steals are logged only). Nothing
@@ -11028,6 +11090,9 @@ async function dayPickResult(db, r) {
       r.src_date, r.game_id, r.player_key, r.market);
     return ppMoreResult(ppShownResult(m, r.label));
   }
+  // A soccer prop (2026-12-10) at the line the list showed: a line set on the card where the leg was
+  // listed at it, else the card's own row.
+  if (r.kind === 'soccer_pp') return socPickResult(await socPickRow(one, r));
   // A LoL series (2026-11-28) by the schedule's result, on the team listed; a forfeit void.
   if (r.kind === 'lol_ml') {
     const s = await one('SELECT start, team1, team2, winner, ff FROM lolseries WHERE match_id = ?', r.game_id);
@@ -11160,6 +11225,15 @@ async function dayPickDrops(db, now, listed) {
       why = (r.kind === 'nfl_ptd' && await leagueOutWhy('nfl', String(r.game_id).split('|')[1])) || gmDropWhy(g, r, other);
       // As listed: a favourite that flipped is a different leg.
       if (g && g.pick === r.team) result = { win: 'hit', loss: 'miss', push: 'push', void: 'void' }[g.result] || null;
+    } else if (r.kind === 'soccer_pp') {
+      const m = await socPickRow(one, r);
+      result = socPickResult(m);
+      if (m && m.actual != null) actual = m.actual;
+      // A line set on the card at another number, where the Under no longer clears.
+      const set = await one('SELECT line, p_under FROM soc_pp_lines WHERE game_id = ? AND player_id = ? AND market = ?', String(r.game_id), r.player_key, r.market);
+      if (set && set.line != null && set.line !== socPickLine(r.label) && !(set.p_under >= PICK_KINDS.soccer_pp.min)) {
+        why = `you set PrizePicks' line at ${set.line}, where the Under is ${round1(set.p_under)}%, under the ${PICK_KINDS.soccer_pp.min}% bar`;
+      }
     } else if (r.kind === 'lol_ml') {
       const s = await one('SELECT start, team1, team2, p1, winner, ff FROM lolseries WHERE match_id = ?', r.game_id);
       why = lolDropWhy(s, r, other);
@@ -11184,7 +11258,7 @@ async function pickKindRecords(env) {
   const db = env.DB;
   await ensureMlPickSchema(db); await ensurePpSchema(db); await ensureGamePickSchema(db); await ensureNbaSchema(db); await ensureNhlPpSchema(db);
   // The LoL log too (2026-11-28), for the trigger on it: once an isolate, as ensureRecordFlags goes.
-  if (!REC_READY.has('pick-kinds')) await ensureLolSchema(db);
+  if (!REC_READY.has('pick-kinds')) { await ensureLolSchema(db); await ensureSocPropSchema(db); }
   return recordCached(env, 'pick-kinds', async () => ({ data: await pickKindBuild(db), complete: true }), '', PICK_KINDS_SETTLE_MS);
 }
 async function pickKindBuild(db) {
@@ -11214,6 +11288,11 @@ async function pickKindBuild(db) {
       if (s.p1 != null && lolWarm(s) && lolFavP(s) >= PICK_KINDS.lol_ml.min) add('lol_ml', s.result === 'win');
     }
   } catch (e) { /* no LoL tables yet */ }
+  // Soccer props Unders (2026-12-10): the Soccer tab's log, each row at the line its card showed,
+  // the Under where the model put it at the bar, as the list takes them (socPickLegs). A tie aside.
+  for (const r of ((await db.prepare("SELECT p_under, p_over, result FROM socprops WHERE result IN ('under','over')").all()).results || [])) {
+    if (r.p_under != null && r.p_under >= PICK_KINDS.soccer_pp.min && r.p_under >= (r.p_over || 0)) add('soccer_pp', r.result === 'under');
+  }
   // The kind's record is the legs the list carries, so a blocks or steals leg,
   // or one under a PrizePicks line below the books', cannot vouch for a threes
   // leg beside it.
@@ -11600,6 +11679,7 @@ function pickRuleLog() {
       ['2026-10-22', 'Europa League added'],
       [SOCCER_LEAGUES.bundesliga.from, 'Bundesliga in for the Europa League, which the books priced only a handful of games in'],
     ],
+    soccer_pp: [['2026-12-10', "On at 70%+, Unders of starters in a posted lineup, in the PrizePicks entry too (the owner's call): the Soccer tab's 70%+ Unders had landed 671 of 913 (73.5%), at the app's own line. A line you set on the card is used where there is one"]],
     ufc_ml: [['2026-11-20', "On at 65%+, the other moneylines' bar"]],
     lol_ml: [['2026-11-28', 'On at 75%+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 (82%) against about 83% shown. 65-75% stays on the LoL tab']],
   };
@@ -11611,7 +11691,7 @@ function pickRuleLog() {
 // from it; putting one on, once it clears, is the owner's call, as the NBA card's on Dec 1.
 const LOL_PROPS_BAR = { pct: 55, n: 100 };
 const PICK_LOGGED_ONLY = ['NBA blocks and steals unders', 'NHL points and assists Lesses', "the NBA, NHL and NFL props cards' legs",
-  'soccer props', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns',
+  'soccer props below the 70% Under bar, and their Overs', 'NFL passing yards', 'UFC fight time, how it ends, strikes and takedowns',
   `LoL kills, assists and deaths, each until its legs at your PrizePicks lines land ${LOL_PROPS_BAR.pct}%+ over ${LOL_PROPS_BAR.n} or more`];
 // The next call the owner set (2026-11-26): the NBA props card's legs, on Dec 1. Dec 1's read had
 // 80 of 155 (51.6%), under the bar, so they wait and the same rule is read again on Dec 8. Dec 8's
@@ -11759,6 +11839,8 @@ async function picksBoard(env) {
       // stake (legStake), a prop's capped at PROP_STAKE_CAP.
       ...legStake(l.p, at.odds, kinds[l.kind], PROP_KINDS.has(l.kind) ? PROP_STAKE_CAP : null),
       ...(l.modelP != null ? { modelP: l.modelP } : {}),
+      // A soccer prop at a line you set on the card (2026-12-10), not the app's own.
+      ...(l.lineMine != null ? { lineMine: l.lineMine } : {}),
       // His projection, for the bar under a player leg (2026-10-28).
       ...(l.proj != null ? { proj: l.proj } : {}),
       // And its spread, for a line set on the page (2026-11-01).
@@ -18238,10 +18320,12 @@ async function socMatchCtx(db, f, ctxAll, pri) {
 // can touch three in Pacific time.
 // `back` (2026-11-08): matches under way that kicked off that long ago come too, until ESPN calls
 // them over -- the props card holds the next day's until the last of the day's is.
-async function socUpcoming(env, now, back = 0) {
+// kept: the fixtures as last read, nothing fetched (socPropsLogTick, every few minutes).
+async function socUpcoming(env, now, back = 0, kept = false) {
   const days = [...new Set([0, 1, 2].map((d) => ptDateOf(now + d * 86400e3)))];
   const fixtures = [];
-  for (const lg of Object.keys(SOC_PROP_LEAGUES)) for (const d of days) fixtures.push(...(await socFixtures(env, lg, d)));
+  const read = kept ? async (lg, d) => { const h = await loadFeedCache(env.DB, `soc_fix:${lg}:${d}`); return h.present && Array.isArray(h.data) ? h.data : []; } : (lg, d) => socFixtures(env, lg, d);
+  for (const lg of Object.keys(SOC_PROP_LEAGUES)) for (const d of days) fixtures.push(...(await read(lg, d)));
   return fixtures.filter((f) => {
     const t = Date.parse(f.commence);
     if (t > now + SOC_PROPS_AHEAD_MS) return false;
@@ -18327,6 +18411,29 @@ async function socExpectedTick(env, now = Date.now()) {
   // A match that's been played has no more use for its rows, or for who was missing from it (socMissing).
   await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_exp:' AND key < 'soc_exp;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
   await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_miss:' AND key < 'soc_miss;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
+  return { due: due.length };
+}
+
+// Soccer props on Picks (2026-12-10): a match's rows are logged by the first read of the board after
+// its lineup posts, which was only a visit to the Soccer tab. Picks takes them from the log
+// (socPickLegs), so this reads the board for any match inside the lineup window whose rows aren't
+// in yet: one read a match once its lineup is up, at most every SOC_LOG_TICK_MS before that.
+const SOC_LOG_TICK_MS = 6 * 60e3;
+async function socPropsLogTick(env, now = Date.now()) {
+  if (!env || !env.DB) return null;
+  const db = env.DB;
+  const gate = await loadFeedCache(db, 'soc_log_tick');
+  if (gate.present && gate.ageMs < SOC_LOG_TICK_MS) return null;
+  await saveFeedCache(db, 'soc_log_tick', { at: now });
+  await ensureSocPropSchema(db);
+  // The fixtures as the tab or the expected-starters job last read them: nothing fetched until a
+  // match is due.
+  const near = (await socUpcoming(env, now, 0, true)).filter((f) => Date.parse(f.commence) - now <= SOC_LINEUP_LEAD_MS);
+  if (!near.length) return { due: 0 };
+  const logged = new Set(((await db.prepare(`SELECT DISTINCT game_id FROM socprops WHERE game_id IN (${near.map(() => '?').join(',')})`)
+    .bind(...near.map((f) => f.id)).all()).results || []).map((r) => String(r.game_id)));
+  const due = near.filter((f) => !logged.has(String(f.id)));
+  if (due.length) await socPropsBoard(env, null);
   return { due: due.length };
 }
 
@@ -18422,7 +18529,8 @@ async function socPropsBoard(env, url) {
       // apart rather than left to sink or carry the rest.
       fouls: { atDefault: out.record.byMarket.fouls, atPP: byStat(ppItems).fouls,
         note: 'Fouls ran below 50% at the default line; read them apart from the other stats.' },
-      picksGate: { need: 100, have: pps.n, note: 'Soccer props stay off Picks of the day until 100-150 legs have graded at real PrizePicks lines.' } };
+      // On Picks since 2026-12-10, the owner's call, at the app's line where none is set (PICK_KINDS.soccer_pp).
+      picksGate: { need: 100, have: pps.n, note: 'Soccer props Unders at 70%+ have been on Picks since Dec 10 (the owner\'s call), at the app\'s line unless you set PrizePicks\' here.' } };
     const ing = await db.prepare('SELECT COUNT(*) AS n, SUM(done) AS d, MAX(date) AS last FROM soc_box_games').first();
     const look = await loadFeedCache(db, 'soc_box_disc');
     // `read` also counts a match given up on, so the last one with stats too, which is how a stop shows.

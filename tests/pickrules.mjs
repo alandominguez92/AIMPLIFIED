@@ -70,13 +70,14 @@ for (const k of j.kinds) console.log(`  ${k.kind.padEnd(13)} ${(k.status + (k.si
 ok(/max-age=600/.test(res.headers.get('cache-control') || '') && !asked.length, 'kept ten minutes at the edge; nothing fetched, so no odds read');
 const PICK_KINDS = (/const PICK_KINDS = \{([\s\S]*?)\n\};/.exec(wsrc) || ['', ''])[1];
 const kindKeys = [...PICK_KINDS.matchAll(/^ {2}([a-z_]+): \{/gm)].map((m) => m[1]);
-ok(kindKeys.length === 13 && j.kinds.length === 13 && kindKeys.every((k) => by[k]), `every kind Picks has carried, ${j.kinds.length} of ${kindKeys.length}`);
-ok(j.kinds.map((k) => k.kind).join() === 'nfl_ml,nfl_ptd,nba_ml,nhl_ml,nhl_more,soccer_fav,ufc_ml,lol_ml,mlb_ml,mlb_pp,nba_blk_more,nba_reb_gap,nba_pp',
+// Soccer props from 2026-12-10 (tests/socpicks.mjs): fourteen.
+ok(kindKeys.length === 14 && j.kinds.length === 14 && kindKeys.every((k) => by[k]), `every kind Picks has carried, ${j.kinds.length} of ${kindKeys.length}`);
+ok(j.kinds.map((k) => k.kind).join() === 'nfl_ml,nfl_ptd,nba_ml,nhl_ml,nhl_more,soccer_fav,soccer_pp,ufc_ml,lol_ml,mlb_ml,mlb_pp,nba_blk_more,nba_reb_gap,nba_pp',
   "on first, held next, off last; the tabs' order of sports in each, LoL after the UFC");
 ok(by.nba_pp.status === 'off' && by.nba_pp.since === '2026-11-01', 'threes and assists unders: off since Nov 1');
 ok(by.nba_blk_more.status === 'held' && by.nba_blk_more.since === '2026-11-24' && by.nba_reb_gap.status === 'held' && by.nba_reb_gap.since === '2026-11-24',
   'blocks Mores and rebounds Lesses: held off by hand since Nov 24');
-ok(j.kinds.filter((k) => k.status === 'on').length === 10 && j.kinds.filter((k) => k.status === 'on').every((k) => !k.since), 'the other ten on, with no date of leaving');
+ok(j.kinds.filter((k) => k.status === 'on').length === 11 && j.kinds.filter((k) => k.status === 'on').every((k) => !k.since), 'the other eleven on, with no date of leaving');
 
 console.log('\n-- the records --');
 ok(by.nba_ml.record.n === 123 && by.nba_ml.record.hit === 94 && by.nba_ml.record.hitRate === 76.4 && by.nba_ml.record.proven === true, "NBA favourites at 65%+: 94 of 123, production's own");
@@ -116,7 +117,7 @@ const down = await call('/api/pick-rules');
 const jd = await down.json();
 dbDown = false;
 ok(down.status === 200 && /max-age=5\b/.test(down.headers.get('cache-control') || '') && /SQLITE_NOMEM/.test(jd.recordError || ''), 'a database refusal: said, and kept seconds');
-ok(jd.kinds.length === 13 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
+ok(jd.kinds.length === 14 && jd.kinds.every((k) => k.record === null && k.changes.length), 'the kinds and their changes still listed, no record on any');
 NOW = RealDate.parse('2026-12-02T20:00:00Z');
 const dec2 = await (await call('/api/pick-rules')).json();
 ok(dec2.next && dec2.next.date === '2026-12-15', 'Dec 2: the Dec 15 re-read is shown as next');
@@ -124,7 +125,7 @@ NOW = RealDate.parse('2026-12-15T20:00:00Z');
 ok(((await (await call('/api/pick-rules')).json()).next || {}).date === '2026-12-15', 'Dec 15: still shown, the day of the read');
 NOW = RealDate.parse('2026-12-16T20:00:00Z');
 const after = await (await call('/api/pick-rules')).json();
-ok(!('next' in after) && after.kinds.length === 13, 'Dec 16: the Dec 15 call is no longer shown as next');
+ok(!('next' in after) && after.kinds.length === 14, 'Dec 16: the Dec 15 call is no longer shown as next');
 NOW = RealDate.parse(K.asOf);
 
 // ---- the page ----------------------------------------------------------------------------------
@@ -160,15 +161,15 @@ const raw = els.trRules.innerHTML.split('<div class="tr-kind tr-kind-').slice(1)
 const rows = raw.map(text);
 const htmlOf = (start) => raw[rows.findIndex((r) => r.startsWith(start))];
 console.log('  ' + rows[0]);
-console.log('  ' + rows[7]);
-console.log('  ' + rows[10]);
-ok(els.trRulesSec.hidden === false && rows.length === 13, 'thirteen rows, the section shown');
+console.log('  ' + rows[8]);
+console.log('  ' + rows[11]);
+ok(els.trRulesSec.hidden === false && rows.length === 14, 'fourteen rows, the section shown');
 ok(/^NFL moneyline favourite listed at 75%\+ · 22 of 27 landed · fewer than 30 graded 81\.5% On Picks 2 changes, dated Oct 9 On at 65%\+ Oct 26 Bar raised to 75%\+/.test(rows[0]),
   'NFL favourites first: on Picks, at 75%+, 22 of 27 with too few graded to judge, then its two changes');
-ok(/^NBA blocks More \(PrizePicks\) listed at 55%\+ · 66 of 119 landed · 50 of 96 \(52\.1%\) since Oct 27 55\.5% Held off since Nov 24 2 changes, dated /.test(rows[10]),
+ok(/^NBA blocks More \(PrizePicks\) listed at 55%\+ · 66 of 119 landed · 50 of 96 \(52\.1%\) since Oct 27 55\.5% Held off since Nov 24 2 changes, dated /.test(rows[11]),
   'blocks Mores: held off since Nov 24, their whole record and the run since their rule');
-ok(/^LoL series favourite, both teams 8\+ maps listed at 75%\+ · record not read just now — On Picks 1 change, dated Nov 28 On at 75%\+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 \(82%\)/.test(rows[7])
-  && rows[6].startsWith('UFC moneyline') && rows[8].startsWith('MLB'), 'LoL between the UFC and MLB: on Picks at 75%+, and the day it came on with the replay behind it');
+ok(/^LoL series favourite, both teams 8\+ maps listed at 75%\+ · record not read just now — On Picks 1 change, dated Nov 28 On at 75%\+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 \(82%\)/.test(rows[8])
+  && rows[7].startsWith('UFC moneyline') && rows[9].startsWith('MLB'), 'LoL between the UFC and MLB: on Picks at 75%+, and the day it came on with the replay behind it');
 const reb = rows.find((r) => r.startsWith('NBA rebounds Less'));
 const nhl = rows.find((r) => r.startsWith('NHL points/assists More'));
 ok(/144 of 282 landed 51\.1%/.test(reb) && /195 of 369 landed .*52\.8%/.test(nhl), 'rebounds Lesses 144 of 282, the NHL Mores 195 of 369');
@@ -178,7 +179,7 @@ ok(/points 114 of 228 \(50\.0%\) · assists 81 of 141 \(57\.4%\)/.test(nhl) && /
   'the NHL Mores by stat, and the band rule with its date');
 const ufc = rows.find((r) => r.startsWith('UFC moneyline'));
 ok(/2 of 4 landed · fewer than 30 graded 50\.0%/.test(ufc) && /tr-kind-pct tr-kind-mu/.test(htmlOf('UFC moneyline')), 'a thin record, UFC 2 of 4, is said to be thin and not held to the bar');
-ok(/^NBA PrizePicks under .* listed at 70%\+ · record not read just now — Off Picks since Nov 1 3 changes, dated Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[12]), 'threes and assists: off since Nov 1, no record read, three dated changes');
+ok(/^NBA PrizePicks under .* listed at 70%\+ · record not read just now — Off Picks since Nov 1 3 changes, dated Oct 9 .* Oct 23 .* Nov 1 Off:/.test(rows[13]), 'threes and assists: off since Nov 1, no record read, three dated changes');
 ok(/tr-kind-pct tr-kind-ok/.test(htmlOf('NBA moneyline')), 'a favourite over the bar in teal');
 ok(raw.every((r) => !/tr-kind-bar/.test(r) || /<em style="left:54\.2%"><\/em>/.test(r)), "every bar's tick at the 6-pick Flex's 54.2%");
 const foot = text(els.trRulesFoot.innerHTML);
@@ -188,7 +189,7 @@ ok(/^The tick is 54\.2% what each leg of a 6-pick flex has to land for the entry
   && /; LoL kills, assists and deaths, each until its legs at your PrizePicks lines land 55%\+ over 100 or more\./.test(foot),
   'under it: the 54.2% said, the logging, what is never on Picks (LoL props until their lines prove out), and the Dec 15 re-read');
 P.renderRules(jd);
-ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 13, 'the records failing: every row says it, none reads a zero');
+ok(els.trRules.innerHTML.split('record not read just now').length - 1 === 14, 'the records failing: every row says it, none reads a zero');
 
 const rulesAt = html.indexOf('id="trRulesSec"'), stripAt = html.indexOf('id="trStrip"');
 ok(rulesAt > 0 && rulesAt < stripAt && /<section class="tr-sec" id="trRulesSec" hidden>/.test(html) && /<h2>Each kind of leg<\/h2>/.test(html) && /<span class="tr-mlb-t">MLB batter unders<\/span>/.test(html),

@@ -71,7 +71,8 @@ const best = (/<article class="lc lc-best"[\s\S]*?<\/article>/.exec(parts.top) |
 ok(parts.top.startsWith('<section class="nba-pp pk-card pk-today tab-legs" aria-labelledby="soccerTodayH">') && /<h2 class="pk-h2" id="soccerTodayH">Today’s legs<\/h2>/.test(parts.top),
   'a "Today\'s legs" section, as on Picks and the other tabs');
 ok(/data-action="leg-view" data-view="simple"/.test(parts.top) && /<span class="pk-tl" id="soccerSizeLbl"><span class="pk-szk">Entry size · <\/span><span class="pk-szn">6-pick Flex<\/span> <span class="pk-szb">needs 54\.2% a leg<\/span><\/span>/.test(parts.top), 'Simple / Detailed and the entry size');
-ok(/Soccer props stay off Picks: the props card is under this\./.test(parts.top), 'it says why there is no prop in it');
+// Since 2026-12-10 soccer props Unders at 70%+ are on Picks (tests/socpicks.mjs); the tab says when they join.
+ok(/Soccer props Unders at 70%\+ join Picks once a lineup posts, about an hour before kickoff: the props card is under this\./.test(parts.top), 'it says when its props join Picks');
 ok(/<h3 class="lc-kick" id="lcBestH-soccer">Best Soccer leg still open<\/h3>/.test(best) && /<b class="lc-bn">Norway<\/b><span class="lc-bp">to win<\/span>/.test(best),
   'the large card: "Best Soccer leg still open", Norway to win');
 console.log('        ' + caseOf(best).join(' | '));

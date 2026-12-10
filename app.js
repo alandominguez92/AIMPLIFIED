@@ -6024,7 +6024,7 @@
   // question. /api/picks builds the list from the logs, admits only kinds of leg
   // whose stated chance has held up, and logs what it shows so the list earns a
   // record of its own. Each star takes the leg under the id its own board uses.
-  const PICK_BOARD = { mlb_ml: 'ML', mlb_pp: 'PrizePicks', nba_ml: 'NBA ML', nba_pp: 'PrizePicks', nba_blk_more: 'PrizePicks', nba_reb_gap: 'PrizePicks', nhl_ml: 'NHL ML', nhl_more: 'PrizePicks', nfl_ml: 'NFL ML', soccer_fav: 'Soccer', ufc_ml: 'UFC ML', lol_ml: 'LoL ML' };
+  const PICK_BOARD = { mlb_ml: 'ML', mlb_pp: 'PrizePicks', nba_ml: 'NBA ML', nba_pp: 'PrizePicks', nba_blk_more: 'PrizePicks', nba_reb_gap: 'PrizePicks', nhl_ml: 'NHL ML', nhl_more: 'PrizePicks', nfl_ml: 'NFL ML', soccer_fav: 'Soccer', soccer_pp: 'PrizePicks', ufc_ml: 'UFC ML', lol_ml: 'LoL ML' };
   const PICK_SPORT = { mlb: 'MLB', nba: 'NBA', nhl: 'NHL', nfl: 'NFL', soccer: 'Soccer', ufc: 'UFC', lol: 'LoL' };
   // Placeholder legs while the list loads (2026-10-12): the section was a
   // blank area for the seconds /api/picks takes on first open.
@@ -10848,7 +10848,8 @@
       + `<div>${games.map(soccerRow).join('')}</div>`
       + `</div></div>` + mlLaterHtml('soccer', { ...sp, later: sp.later.filter(lgOk) }, now, 'fixture', 'kicks off'));
   }
-  // The soccer tab's legs (step 7). Soccer's props stay off Picks (the owner's call), so its legs
+  // The soccer tab's legs (step 7). Soccer's props were off Picks until 2026-12-10 (the owner's call
+  // then: "Soccer player props"; their Unders at 70%+ are on Picks once a lineup posts), so its legs
   // are the favourites to win Picks lists: the best one large, the others as the moneylines' cards.
   // They take the place of "Most likely to win" (soccerFavCard, left in place): its record is the
   // tab's first line, and every fixture's favourite is in the table under them.
@@ -10859,7 +10860,7 @@
     const body = best ? legCardHtml(best, false, '', true, ctx)
       : `<div class="tc-wait-note">${state.picks && !state.picks.error ? 'No soccer favourite on Picks yet: it lists the fixtures kicking off within a day, at 65%+.' : 'The soccer legs show once Picks has loaded.'}</div>`;
     return {
-      top: tabTodayHtml('soccer', 'The soccer favourites Picks lists, for your PrizePicks entry. Soccer props stay off Picks: the props card is under this. The call is yours.', body),
+      top: tabTodayHtml('soccer', 'The soccer favourites Picks lists, for your PrizePicks entry. Soccer props Unders at 70%+ join Picks once a lineup posts, about an hour before kickoff: the props card is under this.', body),
       ml: tabMlHtml('soccer', mls.slice(1), ctx, best ? 'No other favourite at 65%+ in the fixtures kicking off within a day.' : 'No favourite at 65%+ in the fixtures kicking off within a day.'),
     };
   }
