@@ -118,7 +118,7 @@ ok(!/lc-nb|lc-chev/.test(bestShut) && (bestShut.match(/data-action="leg-open"/g)
 
 console.log('\n-- 2. the tap on the page --');
 const leCase = (/case 'leg-open': \{[\s\S]*?break;\n\s+\}/.exec(src) || [''])[0];
-ok(/if \(PICK_OPEN\.has\(id\)\) PICK_OPEN\.delete\(id\); else PICK_OPEN\.add\(id\);/.test(leCase) && /renderPicks\(\);/.test(leCase), 'it opens or folds that leg and redraws Picks');
+ok(/const closing = PICK_OPEN\.has\(id\);\s+if \(closing\) PICK_OPEN\.delete\(id\); else PICK_OPEN\.add\(id\);/.test(leCase) && /renderPicks\(\);/.test(leCase), 'it opens or folds that leg and redraws Picks');
 ok(/again\.focus\(\{ preventScroll: true \}\)/.test(leCase), 'from the keyboard, the focus stays on the name, the page where it was');
 ok(/const PICK_OPEN = new Set\(\);/.test(src), 'which cards are open lives in state, so the five-minute redraws keep them');
 ok(/\.lc-nb \{[^}]*font:inherit;[^}]*background:none; border:0;/.test(css) && /\.lc-top\[data-action\] \{ cursor:pointer; \}/.test(css), 'the name looks as it did; the row shows it can be tapped');

@@ -5132,7 +5132,8 @@
       // In Simple, a tap on a leg opens that one card in full; a second tap folds it again.
       case 'leg-open': {
         const id = target.dataset.leg;
-        if (PICK_OPEN.has(id)) PICK_OPEN.delete(id); else PICK_OPEN.add(id);
+        const closing = PICK_OPEN.has(id);
+        if (closing) PICK_OPEN.delete(id); else PICK_OPEN.add(id);
         const why = target.classList.contains('lc-why');
         const fromName = why || target.classList.contains('lc-nb');
         renderPicks();
@@ -5145,6 +5146,11 @@
         const host = document.getElementById({ nhl: 'nhlGrid', nba: 'nbaGrid', nfl: 'nflMlGrid', soccer: 'soccerGrid' }[state.sport] || 'picksGrid');
         const again = fromName && host && host.querySelector(sel);
         if (again) again.focus({ preventScroll: true });
+        // Folded from low on a long card (a tap anywhere on it, 2026-12-10): its top was off the screen
+        // above, so bring it back rather than leave the page at whatever came after it.
+        const card = closing && host && host.querySelector(sel);
+        const box = card && card.closest('.lc');
+        if (box && box.getBoundingClientRect().top < (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)) box.scrollIntoView({ block: 'start' });
         break;
       }
       // "Picks of the day" minimized to a line an entry, or in full; done in place, and kept.
@@ -5259,9 +5265,20 @@
 
   document.body.addEventListener('click', (e) => {
     const target = e.target.closest('[data-action]');
-    if (!target) return;
+    if (!target) { const t = legCardTap(e.target); if (t) dispatchAction(t, e); return; }
     dispatchAction(target, e);
   });
+  // A tap anywhere on a leg's card opens it or folds it again (2026-12-10, the owner: "Instead of
+  // going all the way back down to minimize the pick, let's make it so that we can click around
+  // that pick to minimize or extend"): the card's own Why / Less, as if it were pressed. Its
+  // buttons, links and the line box keep their own jobs, and text being selected is left alone.
+  function legCardTap(el) {
+    const card = el && el.closest && el.closest('.lc');
+    if (!card || el.closest('a, button, input, select, textarea, label, summary, [tabindex]')) return null;
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && card.contains(sel.anchorNode)) return null;
+    return card.querySelector('.lc-why[data-action="leg-open"]') || card.querySelector('[data-action="leg-open"]');
+  }
 
   // A toggle re-renders #boardRows from scratch, so the focused element is
   // destroyed. Re-focus the same row by id afterwards to keep the keyboard on
