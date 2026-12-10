@@ -11466,6 +11466,15 @@ async function dayPickRecord(db, deadline = null) {
   // Beside each recent day, the legs that left the list before their start.
   const drops = await dayPickDrops(db, Date.now(), all).catch(() => []);
   for (const d of history.days) { const l = drops.filter((x) => x.date === d.date); if (l.length) d.dropped = l; }
+  // A day whose every leg left the list before its start (2026-12-10, the owner's "show the dropped
+  // legs on those days"): Dec 9's Devils and Kings both fell under the 65% bar before the puck
+  // dropped, both won, and with no leg on the list at a start the night showed nowhere. Its own day
+  // now, nothing counted, the legs off the list under it; within the drops' days, as theirs are.
+  const have = new Set(history.days.map((d) => d.date));
+  for (const date of [...new Set(drops.map((x) => x.date))].filter((dt) => !have.has(dt))) {
+    history.days.push({ date, hit: 0, decided: 0, pending: 0, legs: [], entries: {}, dropped: drops.filter((x) => x.date === date) });
+  }
+  if (history.days.length > have.size) history.days = history.days.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, PICK_HIST_DAYS);
   // Within the read's one wait for ESPN (deadline, performance.now() from picksBoard): the day's own logos are waited on
   // first, and a slow ESPN must not hold the list twice as long (tests/faces.mjs). A quarter second at least.
   const wait = deadline == null ? SOC_LOGO_WAIT_MS : Math.max(250, deadline - performance.now());

@@ -6297,8 +6297,10 @@
       const off = (d.dropped || []).map((x) => `<li class="pk-off"><span class="pk-lr pk-open">off</span>`
         + `<span class="pk-ll">${x.face ? faceHtml(x.face, x.label, 18) : ''}${esc(x.label)}<span class="pk-why">${esc(x.why)}${went[x.result] ? ` · ${went[x.result]}` : ''}</span></span>`
         + `<span class="pk-lp">${pct0(x.p)}</span></li>`).join('');
+      // A day whose every leg left before its start (2026-12-10): it says so, its legs off the list under it.
+      const none = !d.legs.length && !(d.pool || []).length && !(d.ml || []).length ? 'none on the list at the start' : '';
       const offN = (d.dropped || []).length ? `${d.dropped.length} off before the start` : '';
-      return `<details class="pk-day"><summary><span class="pk-dd"><b>${esc(shortDay(d.date))}</b> ${[count, playing, offN].filter(Boolean).join(' · ')}</span>`
+      return `<details class="pk-day"><summary><span class="pk-dd"><b>${esc(shortDay(d.date))}</b> ${[count, playing, none, offN].filter(Boolean).join(' · ')}</span>`
         + `${ents ? `<span class="pk-des">${ents}</span>` : ''}</summary><ul class="pk-legs${[...d.legs, ...(d.pool || []), ...(d.ml || []), ...(d.dropped || [])].some((x) => x.face) ? ' pk-faces' : ''}">${legs}${pool}${mlDay}${off ? `<li class="pk-offh">Off the list before the start</li>${off}` : ''}</ul></details>`;
     });
     // The newest five days, the rest behind one button (2026-11-10, the owner's yes): by Nov 10
@@ -7177,7 +7179,12 @@
         return { who, entry, all, legs, past, es, dec, hit: dec.filter((x) => x.result === 'hit').length,
           toGo: legs.filter((x) => x.result == null).length, allGo: all.filter((x) => x.result == null).length };
       }).filter((g) => g.all.length);
-    if (!ents.some((g) => g.dec.length)) return '';
+    if (!ents.some((g) => g.dec.length)) {
+      // A night whose every leg left the list before its start (2026-12-10, the owner's "show the
+      // dropped legs on those days"): Dec 9's Devils and Kings, both under the bar by the puck drop.
+      const offOnly = card && !ents.length ? (d.dropped || []).map((x) => `${esc(shortLeg(x.label))}${{ hit: ', would have landed', miss: ', would have missed', push: ', would have tied' }[x.result] || ''}`).join(' · ') : '';
+      return offOnly ? `<p class="pod-none">No leg was on the list at its start.</p><div class="rc-off">Off before the start: ${offOnly}</div>` : '';
+    }
     const face = ents.map((g) => `<span class="rc-g"><span class="rc-w">${g.who}</span><b class="rc-n">${g.dec.length ? `${g.hit} of ${g.dec.length}` : ''}</b>`
       + `<span class="rc-x">${g.toGo ? `<span class="rc-pend">${g.toGo} ${today ? 'to go' : 'still to grade'}</span>` : ''}<span class="rc-dots">${g.dec.map((x) => (x.result === 'hit' ? '✓' : '✗')).join('')}</span></span></span>`).join('');
     const block = (g) => {
