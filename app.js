@@ -7960,8 +7960,9 @@
   function trendGamesOf(t) {
     if (!t) return [];
     if (Array.isArray(t.g) && t.g.length) return t.g.filter((e) => Array.isArray(e) && typeof e[0] === 'number').map((e) => ({ v: e[0], o: e[1] || null, d: e[2] || null }));
-    const vo = Array.isArray(t.vo) ? t.vo : [], vd = Array.isArray(t.vd) ? t.vd : [];
-    return Array.isArray(t.vals) ? t.vals.map((v, i) => ({ v, o: vo[i] || null, d: vd[i] || null })).filter((e) => typeof e.v === 'number') : [];
+    // vc (soccer, 2026-12-10): each club's ESPN id, which its crest is filed by; its code stays the word.
+    const vo = Array.isArray(t.vo) ? t.vo : [], vd = Array.isArray(t.vd) ? t.vd : [], vc = Array.isArray(t.vc) ? t.vc : [];
+    return Array.isArray(t.vals) ? t.vals.map((v, i) => ({ v, o: vo[i] || null, d: vd[i] || null, c: vc[i] || null })).filter((e) => typeof e.v === 'number') : [];
   }
   // The season's games as a trend at a line (the tab feeds' x.g): its last ten and their hits, as
   // the worker's trendOf makes it.
@@ -7974,7 +7975,7 @@
   // A leg's trend at the line and side it shows: a line set on it moves the hits with it, so the
   // chart and the rates read against the number the card says.
   function trendAtLeg(x) {
-    const t = x && x.trend;
+    const t = x && (x.trend || (x.kind === 'soccer_pp' ? socLegTrend(x) : null));
     if (!t || !Array.isArray(t.vals) || typeof t.line !== 'number') return t || null;
     const pp = x.spec && x.spec.pp;
     const line = pp && typeof pp.line === 'number' ? pp.line : t.line;
@@ -8041,8 +8042,10 @@
       return `<span class="lgm-c"${tip ? ` title="${esc(`${tip}: ${e.v}`)}"` : ''}><span class="lgm-bar ${won[i] ? 'h' : 'm'}" style="height:${Math.round(e.v / top * 1000) / 10}%"></span></span>`;
     }).join('') + (next ? `<span class="lgm-c lgm-next" title="${esc(`Tonight v ${opp}`)}"><span class="lgm-slot"></span></span>` : '');
     const vals = gs.map((e, i) => `<span class="lgm-c ${won[i] ? 'h' : 'm'}">${esc(String(e.v))}</span>`).join('') + (next ? '<span class="lgm-c"></span>' : '');
-    const mark = (code) => (sport && code && clubLogoPath(sport, code) ? clubMarkHtml(sport, code) : esc(String(code || '').slice(0, 3)));
-    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${mark(e.o)}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${mark(opp)}</span>` : '');
+    // A soccer club by its ESPN id where the trend has one (e.c, tonight's t.ocid), its code the word.
+    const mark = (code, cid) => (sport && cid && clubLogoPath(sport, cid) ? clubMarkHtml(sport, cid, undefined, code || undefined)
+      : sport && code && clubLogoPath(sport, code) ? clubMarkHtml(sport, code) : esc(String(code || '').slice(0, 3)));
+    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${mark(e.o, e.c)}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${mark(opp, t.ocid)}</span>` : '');
     const said = gs.map((e) => `${e.v}${e.o ? ` v ${e.o}` : ''}`).join(', ');
     return `<span class="lgm-bars" role="img" style="--lgm-n:${gs.length + (next ? 1 : 0)}" aria-label="${esc(`Last ${gs.length} games, oldest first: ${said}; line ${t.line}${next ? `; tonight v ${opp}` : ''}`)}">`
       + `<span class="lgm-plot" style="--lgm-line:${linePct}%">${plot}</span><span class="lgm-vals" aria-hidden="true">${vals}</span>`
@@ -8084,6 +8087,7 @@
     const sport = s.sport || (x && x.sport);
     const team = s.team || (x && x.team);
     if (!team) return null;
+    if (sport === 'soccer') return s.opp || null;     // a soccer prop's leg names its opponent (2026-12-10)
     if (sport === 'nfl') {
       const m = /^([A-Z]{2,4}) @ ([A-Z]{2,4})\|/.exec(String(s.gamePk || ''));
       return m ? (m[1] === team ? m[2] : m[2] === team ? m[1] : null) : null;
@@ -9924,7 +9928,7 @@
   function socKeepExpected(next, prev) {
     const had = new Map(((prev && prev.matches) || []).filter((m) => m.lineup === 'expected').map((m) => [m.id, m]));
     if (!had.size) return next;
-    return { ...next, matches: next.matches.map((m) => (m.lineup === 'waiting' && had.has(m.id) ? { ...m, lineup: 'expected', rows: had.get(m.id).rows } : m)) };
+    return { ...next, matches: next.matches.map((m) => (m.lineup === 'waiting' && had.has(m.id) ? { ...m, lineup: 'expected', rows: had.get(m.id).rows, logs: had.get(m.id).logs } : m)) };
   }
   // Back on the tab after two minutes, the props alone: this is where a lineup that
   // has posted replaces the expected rows on a page left open.
@@ -10076,9 +10080,32 @@
   // teal at 60% or more. A tap opens the line setter, where the line is set to
   // PrizePicks' number and the chance follows; the star takes the side the
   // chance favours at the line shown.
+  // A soccer player's last starts in one stat as the props cards' bars take them (2026-12-10, the
+  // owner's "Soccer players"): from the match's logs (socLogsOf in worker.js), oldest first, each
+  // with the other club's code and ESPN id, and tonight's club at the end. Null without a log.
+  function socTrendOf(m, id, stat, line, side, opp) {
+    const d = state.socProps, cols = (d && d.logCols) || [];
+    const at = cols.indexOf(stat), log = m && m.logs && m.logs[id];
+    if (at < 0 || !Array.isArray(log) || typeof line !== 'number') return null;
+    const gs = log.filter((e) => Array.isArray(e) && typeof e[3 + at] === 'number');
+    if (!gs.length) return null;
+    const vals = gs.map((e) => e[3 + at]), under = String(side || '').toLowerCase() !== 'over';
+    const ocid = opp && opp === m.home ? m.homeId : opp && opp === m.away ? m.awayId : null;
+    return { vals, vo: gs.map((e) => e[1]), vd: gs.map((e) => e[0]), vc: gs.map((e) => e[2]), ocid: ocid ? String(ocid) : null,
+      line, side: under ? 'under' : 'over', hit: vals.filter((v) => (under ? v < line : v > line)).length };
+  }
+  // A soccer prop on Picks: its match's logs, at the leg's line.
+  function socLegTrend(x) {
+    if (!x || x.kind !== 'soccer_pp' || !x.spec || !state.socProps) return null;
+    const s = x.spec, m = (state.socProps.matches || []).find((y) => String(y.id) === String(s.gamePk));
+    return m ? socTrendOf(m, String(s.playerId), s.market, s.pp && s.pp.line, s.side, s.opp) : null;
+  }
   function socPropRow(m, r) {
     const key = socKey(m, r);
     const l = socLean(r, socLineOf(m, r));
+    const st = socTrendOf(m, String(r.id), r.stat, l.line, l.side, r.opp);
+    const trend = st ? trendHtml(st, { stat: SOC_STAT[r.stat] || r.stat, opp: r.opp || null, sport: 'soccer',
+      lineWord: state.socSaved && state.socSaved[key] === l.line ? 'Your line' : 'Line' }) : '';
     const leg = socpLeg(m, r, l.line, l.side, l.ch.under);
     const on = !!state.slip[offerLeg(leg)];
     const open = !!(state.socOpen && state.socOpen[key]);
@@ -10098,6 +10125,9 @@
       // His projection against the line, as the MLB board draws it (2026-10-28).
       + `${projLineHtml(r.proj, l.line, l.side)}</span>`
       + `</button>`
+      // His last starts, as the other sports' props rows show them: under a closed row on a wide
+      // screen, in the open row on any.
+      + (!open && trend ? `<div class="sp-trend-d">${trend}</div>` : '')
       // Both sides at the line (a whole-number line also pushes), then the
       // stepper on a row of its own: with its label it ran 17px past a 375px
       // phone's row.
@@ -10106,7 +10136,7 @@
         + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${-step}" aria-label="Lower the line">−</button>`
         + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(l.line))}" data-socp="${esc(key)}" aria-label="PrizePicks line for ${esc(r.player)} ${esc(SOC_STAT[r.stat] || r.stat)}">`
         + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${step}" aria-label="Raise the line">+</button>`
-        + `${socSaveHtml(key, l.line)}</span></div>` : '')
+        + `${socSaveHtml(key, l.line)}</span>${trend}</div>` : '')
       + `</div></li>`;
   }
   // ---- The props cards (2026-11-05) -----------------------------------------

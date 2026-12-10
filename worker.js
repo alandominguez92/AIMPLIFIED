@@ -18434,11 +18434,27 @@ async function socRecentStarts(db, ids, from) {
   const recent = new Map();
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
-    const rs = (await db.prepare(`SELECT * FROM soc_box WHERE player_id IN (${chunk.map(() => '?').join(',')}) AND starter = 1 AND date >= ? ORDER BY date DESC`)
+    // The other club's ESPN id beside each start (2026-12-10), for its crest under the props card's bars.
+    const rs = (await db.prepare(`SELECT b.*, CASE WHEN g.home = b.team THEN g.away_cid WHEN g.away = b.team THEN g.home_cid END AS opp_cid FROM soc_box b
+      LEFT JOIN soc_box_games g ON g.game_id = b.game_id WHERE b.player_id IN (${chunk.map(() => '?').join(',')}) AND b.starter = 1 AND b.date >= ? ORDER BY b.date DESC`)
       .bind(...chunk, from).all()).results || [];
     for (const r of rs) { if (!recent.has(r.player_id)) recent.set(r.player_id, []); recent.get(r.player_id).push(r); }
   }
   return recent;
+}
+// Each player's last ten starts for the props card's bars (2026-12-10, the owner: "the previous
+// teams they've played against and with the results of those stats", their pick "Soccer players"),
+// oldest first: ['MM-DD', the other club's code, its ESPN id, then a number for each of
+// SOC_PROP_STATS in that order, null where the start was read before the stat's column]. One list a
+// player, beside the match's rows: a row a stat would send the same games eight times over.
+const SOC_LOG_N = 10;
+function socLogsOf(recent, ids) {
+  const out = {};
+  for (const id of ids) {
+    const rs = (recent.get(id) || []).slice(0, SOC_LOG_N).reverse();
+    if (rs.length) out[id] = rs.map((r) => [String(r.date || '').slice(5), r.opp || null, r.opp_cid != null ? String(r.opp_cid) : null, ...SOC_PROP_STATS.map((k) => (r[k] == null ? null : r[k]))]);
+  }
+  return out;
 }
 // What a fixture's opponents allow: its league's, or for a cup each club's own league's.
 async function socMatchCtx(db, f, ctxAll, pri) {
@@ -18518,7 +18534,10 @@ async function socExpectedRows(env, f, pri, ctxAll, now) {
   if (!list.length) return [];
   const recent = await socRecentStarts(db, list.map((s) => s.id), SOC_SEASON_FROM[f.lg]);
   const started = new Map(list.map((s) => [s.id, s.started]));
-  return socProjectRows(f.lg, list, recent, await socMatchCtx(db, f, ctxAll, pri), pri).map((r) => ({ ...r, expected: started.get(r.id) }));
+  const rows = socProjectRows(f.lg, list, recent, await socMatchCtx(db, f, ctxAll, pri), pri).map((r) => ({ ...r, expected: started.get(r.id) }));
+  // Their starts, for the bars (socLogsOf): kept beside the rows, never on the array the callers read.
+  Object.defineProperty(rows, 'logs', { value: socLogsOf(recent, [...new Set(rows.map((r) => r.id))]), enumerable: false });
+  return rows;
 }
 // Works out the expected rows of the next two days' matches, a few a tick, and keeps
 // them: the page reads them and never makes them. D1 and ESPN's fixtures, no credits.
@@ -18537,7 +18556,10 @@ async function socExpectedTick(env, now = Date.now()) {
   if (due.length) {
     const pri = await socPriors(env);
     const ctxAll = await socContext(env, pri);
-    for (const f of due) await saveFeedCache(db, `soc_exp:${f.id}`, { league: f.lg, commence: f.commence, rows: await socExpectedRows(env, f, pri, ctxAll, now) });
+    for (const f of due) {
+      const rows = await socExpectedRows(env, f, pri, ctxAll, now);
+      await saveFeedCache(db, `soc_exp:${f.id}`, { league: f.lg, commence: f.commence, rows, logs: rows.logs || {} });
+    }
   }
   // A match that's been played has no more use for its rows, or for who was missing from it (socMissing).
   await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_exp:' AND key < 'soc_exp;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
@@ -18581,6 +18603,7 @@ async function socPropsBoard(env, url) {
     note: 'LOGGED, not posted. Each starter\'s projection: last season per start blended with this season, moved half the way by what the opponent allows. '
       + 'No feed carries PrizePicks\' soccer lines: set the line to the app\'s and the chance follows. A line you set is saved and graded at that number (ppRecord).',
     asOf: new Date().toISOString(), leagues: SOC_PROP_LABEL, matches: [], underway: [], record: null,
+    logCols: SOC_PROP_STATS,                   // each match's logs: a number a start in this order (socLogsOf)
   };
   if (!env || !env.DB) { out.error = 'no DB binding'; return out; }
   try {
@@ -18598,12 +18621,12 @@ async function socPropsBoard(env, url) {
     const logs = [];
     for (const f of up) {
       const m = { id: f.id, league: f.lg, label: SOC_PROP_LABEL[f.lg], commence: f.commence, home: f.home, away: f.away,
-        homeName: f.homeName, awayName: f.awayName, lineup: 'waiting', rows: [] };
+        homeName: f.homeName, awayName: f.awayName, homeId: f.homeId || null, awayId: f.awayId || null, lineup: 'waiting', rows: [] };
       out.matches.push(m);
       const starters = Date.parse(f.commence) - now > SOC_LINEUP_LEAD_MS ? null : await socLineup(env, f);
       if (!starters) {
         const e = expected.get(`soc_exp:${f.id}`);
-        if (e && (e.rows || []).length) { m.lineup = 'expected'; m.rows = e.rows; }
+        if (e && (e.rows || []).length) { m.lineup = 'expected'; m.rows = e.rows; if (e.logs) m.logs = e.logs; }
         continue;
       }
       m.lineup = 'posted';
@@ -18613,6 +18636,7 @@ async function socPropsBoard(env, url) {
       try { m.missing = await socMissing(env, f, now, starters); } catch (e) { /* the match stands without it */ }
       const recent = await socRecentStarts(db, ids, SOC_SEASON_FROM[f.lg]);
       m.rows = socProjectRows(f.lg, starters, recent, await socMatchCtx(db, f, ctxAll, pri), pri);
+      m.logs = socLogsOf(recent, [...new Set(m.rows.map((r) => r.id))]);
       const day = ptDateOf(Date.parse(f.commence));
       for (const r of m.rows) logs.push(db.prepare(
         `INSERT OR IGNORE INTO socprops (date, game_id, player_id, market, player, team, opp, league, commence, proj, line, p_under, p_over, n_recent, logged_at)
