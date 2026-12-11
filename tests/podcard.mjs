@@ -66,9 +66,12 @@ const cols = (/<div class="pod-cols">([\s\S]*?)<\/div><ul class="rc-lines pod-li
 ok((cols.match(/<div class="rc-ent">/g) || []).length === 2, 'two columns: the PrizePicks entry and the moneyline entry');
 ok(/<div class="rc-cw"><b>PrizePicks entry<\/b><span class="rc-n">4 of 6<\/span><\/div>/.test(cols) && /<div class="rc-cw"><b>Moneyline entry<\/b><span class="rc-n">5 of 6<\/span><\/div>/.test(cols),
   'each with its count: 4 of 6 and 5 of 6');
-ok((cols.match(/class="rc-chip rc-hit"/g) || []).length === 9 && (cols.match(/class="rc-chip rc-miss"/g) || []).length === 3, 'each leg a chip, hit or missed: 9 and 3');
+const legsOnly = cols.split('<div class="rc-ent rc-eb">')[0];
+ok((legsOnly.match(/class="rc-chip rc-hit"/g) || []).length === 9 && (legsOnly.match(/class="rc-chip rc-miss"/g) || []).length === 3, 'each leg a chip, hit or missed: 9 and 3');
 ok(/Top 2 Power[\s\S]*?\+2\.00u[\s\S]*?Top 3 Flex[\s\S]*?\+1\.25u[\s\S]*?Top 6 Flex[\s\S]*?−0\.60u/.test(cols), 'the units: Top 2 Power +2.00u, Top 3 Flex +1.25u, Top 6 Flex −0.60u');
-ok(/Edge bets 1 of 5 · −3\.02u · beat the close 4 of 5/.test(t), 'the edge bets’ night: 1 of 5, −3.02u, beat the close 4 of 5');
+// Since 2026-12-11 (rollout step 7, the "Picks refresh" board) the night's edge bets are Last night's
+// third card: the count, each bet with its price and book (the close in its title), flat units, the close.
+ok(/Edge bets 1 of 5[\s\S]*Flat −3\.02u[\s\S]*Beat the close 4 of 5/.test(t), 'the edge bets’ night, its own card: 1 of 5, −3.02u, beat the close 4 of 5');
 ok(/<p class="pod-edge">Since Oct 28 the edge bets have beaten the close 59 of 85 · <a href="\/track-record">Full track record<\/a><\/p>/.test(h),
   'their run against the close since Oct 28, and the full track record');
 ok(!/<details class="pk-recap" open><summary><span class="rc-h">Last night/.test(h) && !/rc-h">Last night/.test(h), 'last night is the card, not a fold');
@@ -92,8 +95,8 @@ const rp = lift('renderPicks');
 // and the site's own entries, then soccer props and the list's history; with no legs, over the
 // empty card. It sat under the bets from 2026-12-05.
 ok(/const pod = recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\);\n\s+const after = soc \+ hist;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ legsCols \+ picksHotHtml\(\) \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ picksHotHtml\(\) \+ evBetsHtml\(d\) \+ after;/.test(rp)
+  && /grid\.innerHTML = PICKS_PAGE_HEAD \+ pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ legsCols \+ picksHotHtml\(\) \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
+  && /grid\.innerHTML = PICKS_PAGE_HEAD \+ pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ picksHotHtml\(\) \+ evBetsHtml\(d\) \+ after;/.test(rp)
   && (rp.match(/recapHtml\(/g) || []).length === 1, 'last night first; then today’s legs, Hot players, the bets and the site’s entries, over the history');
 ok(/Tomorrow’s Last night card grades it\./.test(rp) && !/recap above/.test(rp), 'the site’s entry says where it is graded, not "the recap above"');
 ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own');

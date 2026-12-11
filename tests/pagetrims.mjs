@@ -45,7 +45,7 @@ function lift(name) {
 }
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
-  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'PP_BREAK_EVEN', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'legLastTenHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText', 'heroInjLine', 'heroLegHtml',
   'HIST_DAY_KEYS', 'HIST_DAYS_SHOWN', 'movedLineHtml', 'ppEntryRecordHtml', 'pickHistoryHtml', 'mlbInSeason', 'placeMlbTab', 'mlbOffSync'];
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -92,7 +92,7 @@ console.log('\n-- 2. Today\'s legs: one list of full cards --');
 // 2026-11-16 (the page brief's steps 3 and 4): the Simple view shows each card's top row instead,
 // and the card's own checks are in tests/legcard.mjs.
 const rp = lift('renderPicks');
-ok(/const group = \(title, xs\) => \(xs\.length \? `<h3 class="pk-gh">\$\{title\}<\/h3><ol class="tc-legs pk-pool\$\{simple \? ' pk-rows' : ''\}">\$\{simple \? legRowHeadHtml\(title === 'Moneylines'\) : ''\}\$\{xs\.map\(itemHtml\)\.join\(''\)\}<\/ol>` : ''\);/.test(rp)
+ok(/const group = \(title, xs\) => \(xs\.length \? `<h3 class="pk-gh">\$\{title\}<\/h3><ol class="tc-legs pk-pool\$\{simple \? ' pk-rows' : ''\}">\$\{xs\.map\(itemHtml\)\.join\(''\)\}<\/ol>` : ''\);/.test(rp)
   && /group\('Props', rest\)/.test(rp) && /group\('Moneylines', mls\)/.test(rp), 'the list draws them all through the same card, props then moneylines');
 ok(/\+ `\$\{foot \|\| ''\}<\/li>`;/.test(lift('legCardHtml')), 'the card still takes a foot');
 ok(/\(best \? legRow\(best, false, '', true\)/.test(rp) && /const best = props\[0\] \|\| null;/.test(rp), 'the leading prop is the large card above both, as the entry\'s was');

@@ -78,10 +78,12 @@ ok(/Top 2 Power \+2\.00u/.test(text(r1)) && /Top 3 Flex \+0\.25u/.test(text(r1))
 P = build();                                                  // a later page load on the same device
 ok(P.recapHtml(h, null) === r1, 'the same on the next load');
 const eb = { byDay: { '2026-10-27': { n: 4, hit: 3, units: 7.5, clvN: 4, beat: 4 } } };
-ok(/Edge bets 3 of 4 · \+7\.50u · beat the close 4 of 4/.test(text(P.recapHtml(h, eb))), "and the edge bets' day, where it has one (the worker's byDay: tests/edgebets.mjs)");
+// Since 2026-12-11 (rollout step 7, the "Picks refresh" board) the night's edge bets are Last night's
+// third card: the count, each bet with its price and book (the close in its title), flat units, the close.
+ok(/Edge bets 3 of 4[\s\S]*Flat \+7\.50u[\s\S]*Beat the close 4 of 4/.test(text(P.recapHtml(h, eb))), "and the edge bets' day, where it has one (the worker's byDay: tests/edgebets.mjs)");
 // Which bets (2026-10-30): the worker's byDay carries each one now.
 const eb2 = { byDay: { '2026-10-27': { ...eb.byDay['2026-10-27'], n: 2, hit: 1, bets: [{ label: 'Blazers ML', price: 400, book: 'draftkings', result: 'hit', beat: true }, { label: 'Over 2.5 goals', price: -105, book: 'fanduel', result: 'miss', beat: false }] } } };
-ok(/Edge bets: ✓ Blazers \+400 DK, beat the close · ✗ Over 2\.5 goals -105 FD, missed the close/.test(text(P.recapHtml(h, eb2))), 'each bet by name, price and book, and whether it beat the close');
+ok(/title="Beat the close">✓ Blazers \+400 DK<\/span><span class="rc-chip rc-miss" title="Missed the close">✗ Over 2\.5 goals -105 FD</.test(P.recapHtml(h, eb2)), 'each bet by name, price and book, and whether it beat the close');
 // An entry a void or tie cut down says what it paid as (2026-11-01).
 const hc = { ...h, days: h.days.map((d) => (d.date !== '2026-10-27' ? d : { ...d, entries: { ...d.entries, f3: { wins: 2, pay: 3, net: 2, legs: 2 } } })) };
 ok(/Top 3 Flex as a 2-pick \+2\.00u/.test(text(P.recapHtml(hc, null))), 'a Flex cut to two by a push: "Top 3 Flex as a 2-pick +2.00u"');
@@ -125,7 +127,7 @@ const pend = d28.pool.slice(0, 6).filter((x) => x.result == null).length;
 ok(d28.pool.length === 7 && text(r2).startsWith(`Last night Oct 28 · logged as shown Minimize PrizePicks entry 2 of 3 · ${pend} still to grade`) && /✓ George O0\.5 BLK · Lehkonen O0\.5 PTS ✗ VanVleet U2\.5 3PM/.test(text(r2))
   && /Past the top 6, in no entry: · Roslovic O0\.5 PTS/.test(text(r2)),
   `the entry's legs, and the ${pend} NHL legs of its six still to grade said so; the seventh apart`);
-ok(/<li><span>Edge bets<\/span><b>1 of 5 · <i class="o">−2\.25u<\/i> · beat the close 4 of 5<\/b><\/li>/.test(r2) && /The list 9 of 9/.test(text(r2)),
+ok(/<div class="rc-ent rc-eb"><div class="rc-cw"><b>Edge bets<\/b><span class="rc-n">1 of 5<\/span>/.test(r2) && /<li><span>Flat<\/span><b class="o">−2\.25u<\/b><\/li><li><span>Beat the close<\/span><b>4 of 5<\/b><\/li>/.test(r2) && /The list 9 of 9/.test(text(r2)),
   "the edge bets' first day: 1 of 5 and down, red on the units only -- 4 of 5 beat the close; the list 9 of 9");
 env.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } };
 P = build();

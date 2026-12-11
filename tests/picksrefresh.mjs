@@ -29,13 +29,26 @@ ok(/class="pp-projbar pb-big"/.test(big) && /<span class="pb-l" style="left:37\.
 ok(!/pb-lab|pb-big/.test(plain) && /proj <b>1\.3<\/b>/.test(plain), 'every other bar as before');
 ok(/const deskBar = fold && \(!team \|\| formBlock\) \? pickBarHtml\(x, x\.spec, !!best\) : '';/.test(src), 'only the best leg\'s');
 
-console.log('\n-- a Simple row --');
+console.log('\n-- a row, as the board draws it --');
 const rowSrc = fn('legRowHtml');
-ok(/<span class="gr-l10k">L\$\{ten\.length\} <b>\$\{hits\}\/\$\{ten\.length\}<\/b><\/span><span class="sp-sq">/.test(rowSrc), 'his last ten as squares, with the count');
-ok(/\(t\.side === 'under' \? v < t\.line : v > t\.line\) \? 'h' : 'm'/.test(rowSrc), 'from the pick\'s side');
+ok(/<span class="br-face">/.test(rowSrc) && /<span class="br-pick">\$\{pickTxt\}/.test(rowSrc) && /<span class="br-m">\$\{c\.pctB\}/.test(rowSrc) && /<span class="br-chev" aria-hidden="true"><\/span>' \+ c\.star/.test(rowSrc),
+  'the face, the name over the sport, game, start and stat, the pick and its price, the chance, a chevron, the star');
+ok(/Proj <b>\$\{esc\(String\(x\.proj\)\)\}<\/b>/.test(rowSrc) && /needs <b>\$\{Math\.round\(need \* 10\) \/ 10\}%<\/b>/.test(rowSrc), 'under it the projection and cushion; a moneyline, what its price needs');
+ok(/<span class="br-l10k">L\$\{ten\.length\} <b>\$\{hits\}\/\$\{ten\.length\}<\/b><\/span><span class="sp-sq">/.test(rowSrc) && /const won = \(v\) => \(t\.side === 'under' \? v < t\.line : v > t\.line\);/.test(rowSrc), 'his last ten as squares from the pick\'s side, with the count');
 ok(/ten\.length === 10 && hits <= 4 \? `<span class="sp-flag">History disagrees · hit \$\{hits\} of 10<\/span>`/.test(rowSrc), 'History disagrees at 4 of 10 or fewer');
-ok(/c\.team && PICK_TOP\.ml === id \?/.test(rowSrc) && /teamFormHtml\(\(x\.spec && x\.spec\.sport\) \|\| x\.sport, aw, hm, Date\.parse\(x\.commence \|\| ''\), null, true\)/.test(rowSrc),
-  "today's best moneyline: both clubs' record and last five, short");
+ok(/!g\.includes\('His last games against this line'\)/.test(rowSrc), 'the run\'s own chip goes: the squares say it');
+ok(/const bestMl = c\.team && c\.tags\.some\(\(g\) => g\.includes\('class="lc-bestml"'\)\);/.test(rowSrc) && /teamFormHtml\(sp, aw, hm, Date\.parse\(x\.commence \|\| ''\), null, true\)/.test(rowSrc),
+  "today's best moneyline: the board's card, both clubs' record and last five under it");
+ok(!/legRowHeadHtml\(/.test(src.slice(src.indexOf('  function renderPicks() {'))), 'no table head over the rows');
+
+console.log('\n-- the best leg --');
+ok(/const deskTrend = best && !team \? legLastTenHtml\(x\) \|\| trendBlock : trendBlock;/.test(src), 'folded: his last ten as numbers beside its bar');
+const l10 = fn('legLastTenHtml');
+ok(/<div class="bl-grid" role="img"/.test(l10) && /<span class="\$\{won\(e\.v\) \? 'h' : 'm'\}"><b>/.test(l10), 'a game a cell, the pick\'s way tinted');
+
+console.log('\n-- Last night and the page --');
+ok(/<div class="rc-ent rc-eb"><div class="rc-cw"><b>Edge bets<\/b>/.test(src), 'the night\'s edge bets, a third card');
+ok(/const PICKS_PAGE_HEAD = '<header class="pk-page"><h1 class="pk-h1">Picks of the day<\/h1>'/.test(src), 'the page\'s own title');
 
 console.log('\n-- Hot players on Picks --');
 const hot = fn('picksHotHtml');

@@ -58,7 +58,7 @@ const lrAt = rp.indexOf('const legRow = (x, compact, foot, best) =>');
 const legRowSrc = lrAt < 0 ? null : closeFrom(rp, lrAt, true);
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
-  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'legLastTenHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
   'nbCdf', 'r1', 'ppLineOf', 'ppChanceAt', 'pickAtLine', 'ppLineStepHtml', 'pickLineSetTag', 'shortDay', 'recSinceText',
   'PP_BREAK_EVEN', 'BOOK_LABEL', 'bkLabel', 'booksHtml', 'PICK_SAME', 'pickGameKey', 'pickShortName', 'PICK_TOP', 'pickDayWord', 'PICK_OPEN', 'legMinutesMoved', 'legCase', 'legCaseHtml', 'TAKE_MARK', 'legTakeaways', 'legTakeHtml', 'legPickHtml', 'halfPts', 'BOOK_CHIP', 'legDkChipHtml', 'mlBookChipHtml', 'legCardHtml'];
 const state = { slip: {} };
@@ -127,15 +127,18 @@ console.log('\n-- 3. "Picks of the day": minimize and enlarge --');
 const big = R.recapHtml(D.record.history, D.edgeRecord, false), min = R.recapHtml(D.record.history, D.edgeRecord, true);
 ok(/^<section class="pk-pod" /.test(big) && big.includes('<button type="button" class="pod-tg" data-action="pod-min" aria-expanded="true">Minimize</button>'), 'in full: a Minimize button');
 ok(/^<section class="pk-pod min" /.test(min) && min.includes('<button type="button" class="pod-tg" data-action="pod-min" aria-expanded="false">Enlarge</button>'), 'minimized: marked, and Enlarge');
-const sums = [...min.matchAll(/<div class="rc-cw"><b>([^<]+)<\/b><span class="rc-n">([^<]*)<\/span><\/div><div class="pod-sum">([\s\S]*?)<\/div><div class="pod-body">/g)]
+const minEnt = min.split('<div class="rc-ent rc-eb">')[0];
+const sums = [...minEnt.matchAll(/<div class="rc-cw"><b>([^<]+)<\/b><span class="rc-n">([^<]*)<\/span><\/div><div class="pod-sum">([\s\S]*?)<\/div><div class="pod-body">/g)]
   .map((m) => `${m[1]} ${m[2]} ${text(m[3])}`);
 console.log('        ' + sums.join(' | '));
 ok(sums.length === 2 && /^PrizePicks entry 4 of 6 [✓✗]{6} Top 6 Flex −0\.60u$/.test(sums[0]) && /^Moneyline entry 5 of 6 [✓✗]{6} Top 6 Flex /.test(sums[1]),
   'each entry one line: its name, its count, its dots, its 6-Flex units');
 ok((sums[0].match(/✓/g) || []).length === 4 && (sums[1].match(/✓/g) || []).length === 5, 'the dots are its legs: 4 and 5 landed');
 ok(/<div class="pod-sum"><span class="rc-dots">[✓✗]+<\/span><span>Top 6 Flex <b class="o">−0\.60u<\/b><\/span><\/div>/.test(min), 'a losing night in coral (the caution colour until 2026-11-30)');
-ok((min.match(/<div class="pod-body"><div class="rc-chips">/g) || []).length === 2, 'the chips and units rows sit in the part that folds');
-ok(/<ul class="rc-lines pod-lines pod-more">/.test(min) && /<div class="rc-off rc-ebets pod-more">Edge bets: /.test(min), 'the edge bets’ night folds with them');
+ok((minEnt.match(/<div class="pod-body"><div class="rc-chips">/g) || []).length === 2, 'the chips and units rows sit in the part that folds');
+// Since 2026-12-11 (rollout step 7, the "Picks refresh" board) the night's edge bets are Last night's
+// third card: the count, each bet with its price and book (the close in its title), flat units, the close.
+ok(/<div class="rc-ent rc-eb">[\s\S]*?<div class="pod-sum">[\s\S]*?<div class="pod-body">/.test(min), 'the edge bets’ card folds as the entries do, to its dots and units');
 ok(/<p class="pod-edge">Since Oct 28 the edge bets have beaten the close 59 of 85 · <a href="\/track-record">Full track record<\/a><\/p>/.test(min), 'the edge line and the track record link stay');
 ok(min.replace('pk-pod min', 'pk-pod').replace('aria-expanded="false">Enlarge', 'aria-expanded="true">Minimize') === big,
   'the same card either way: only the mark and the button differ, so it folds in place');
