@@ -2780,7 +2780,7 @@ b.tr-kind-mu { color:var(--textDim); }
 /* A warning on a leg or a card ("check injuries", a line read before tonight): an outlined chip
    with a ⚠, in the text's own colour (2026-12-11, rollout step 2; it was amber text). */
 .tc-wait { font-family:var(--sans); font-size:var(--fsSm); font-weight:700; letter-spacing:0; text-transform:none;
-  color:var(--text); border:1px solid var(--flag); border-radius:999px; padding:1px 8px; display:inline-block; max-width:100%; }
+  color:var(--text); border:1px solid var(--flag); border-radius:10px; padding:1px 8px; display:inline-block; max-width:100%; }
 .tc-wait::before { content:'\26A0\FE0E\00A0'; }
 .feed-warn { margin:12px 0 0; padding:8px 12px; font-size:12.5px; line-height:1.45; color:var(--caution); background:var(--cautionTint); border:1px solid color-mix(in srgb, var(--caution) 45%, var(--border)); border-radius:8px; }
 .feed-warn[hidden] { display:none; }
@@ -3820,6 +3820,9 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-site > summary::before { content:'▸'; color:var(--textDim); font-size:14px; }
 .pk-site[open] > summary::before { content:'▾'; }
 .pk-site > summary .tc-title { font-size:17px; line-height:24px; }
+/* The title shrinks beside its ▸ rather than wrapping under it; the note below takes its own line
+   (2026-12-11, rollout step 6: on a phone the ▸ sat alone above the title). */
+.pk-site > summary .tc-title { flex:1 1 0; min-width:0; }
 .pk-site-k { font-size:12.5px; color:var(--textDim); }
 .pk-site .pk-gh:first-of-type { margin-top:8px; }
 /* Picks' reference cards (2026-11-24): Bets with an edge, Soccer props and How the list did fold,
@@ -4219,7 +4222,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .sp-sq i { width:8px; height:12px; border-radius:2px; background:var(--miss); }
 .sp-sq i.h { background:var(--hit); }
 .sp-flag { display:inline-block; margin-top:4px; font-family:var(--sans); font-size:var(--fsSm); font-weight:700; color:var(--text);
-  border:1px solid var(--missText); border-radius:999px; padding:1px 8px; }
+  border:1px solid var(--missText); border-radius:10px; padding:1px 8px; }
 /* A leg's cushion under its projection bar: sky blue on the pick's side, gray on the wrong side
    (2026-12-11, no red on a leg). The boards' .bw-cush keeps its colours. */
 .pp-projbar .bw-cush .u { color:var(--hit); }
@@ -4249,3 +4252,27 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-jd.jd-props { background:var(--secProps); }
 .pk-jd.jd-rec { background:var(--secRec); }
 .pk-today, .pk-today .pk-gh, .pk-ev-card, .sp-best, .pk-pod, .pk-hist { scroll-margin-top:calc(var(--hdrH) + var(--sportsH) + 64px); }
+
+/* The phone pass (2026-12-11, the owner's canvas redesign, rollout step 6), at 390px and 320px. */
+@media (max-width:900px) {
+  /* Picks opens with its jump menu, not 44px of space over it. */
+  #picksBoard { padding-top:12px; }
+  /* The legal links take a thumb. */
+  footer a { display:inline-block; padding:10px 0; }
+  /* The site's entries: its note under the title, not squeezing it. */
+  .pk-site-k { flex-basis:100%; padding-left:22px; }
+}
+/* At 360px and under, a Simple row's name and game take the row's width beside the chance; the
+   pick's box and the star go under them, then the takeaways. In the three-column row the game and
+   "Today's best moneyline" broke a word a line beside a 40px face. */
+@media (max-width:360px) {
+  .gr-in { grid-template-columns:minmax(0, 1fr) 48px; grid-template-areas:"pl ch" "pk st" "tk tk"; row-gap:6px; }
+  .gr-pk { justify-self:start; flex-direction:row; align-items:baseline; gap:8px; padding:4px 10px; }
+  .gr-who > .lc-bestml { white-space:nowrap; }
+  /* A props row: a smaller face and less padding, so a name like Alexander-Walker breaks at its
+     hyphen, not mid-word (it had 69px at 320). */
+  .nba-pp.sp-card { padding-left:10px; padding-right:10px; }
+  .sp-row .tc-leg { padding-left:10px; padding-right:10px; }
+  .sp-tap.sp-hs { column-gap:8px; }
+  .sp-tap.sp-hs > .hs { --hs-size:32px; }
+}
