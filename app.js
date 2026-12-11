@@ -10343,12 +10343,24 @@
     const tonight = p.team && p.team === g.homeAb ? g.awayAb : p.team && p.team === g.awayAb ? g.homeAb : null;
     const trend = v.vals.length ? trendHtml({ vals: v.vals, vo: v.games.map((e) => e.o), vd: v.games.map((e) => e.d), line: v.line, side: v.side === 'Under' ? 'under' : 'over', hit: v.side === 'Under' ? v.vals.filter((x) => x < v.line).length : v.over },
       { stat: label[0], opp: tonight || null, sport, lineWord: v.src === 'pp' ? 'PrizePicks' : v.src === 'sharp' ? 'Books’ line' : v.src === 'last' ? 'PrizePicks’ last' : v.src === 'none' ? 'Line' : 'Your line' }) : '';
+    // The compact row (2026-12-11, the owner's canvas redesign, rollout step 3): where no sharp book
+    // prices the number, the Edge in the chance's place -- the cushion as a share of the line, signed
+    // for the side shown -- and his last games as ten small squares from the pick's side, with a
+    // "History disagrees" flag when the pick went his way 4 times or fewer in the last ten.
+    const pickHit = (x) => (v.side === 'Under' ? x < v.line : x > v.line);
+    const edgePct = v.p == null && v.src !== 'none' && typeof v.proj === 'number' && typeof v.line === 'number' && v.line > 0
+      ? Math.round((v.side === 'Under' ? v.line - v.proj : v.proj - v.line) / v.line * 100) : null;
+    const edge = edgePct == null ? '' : `<span class="sp-edge${edgePct > 0 ? ' up' : ''}" title="Edge: the projection's cushion as a share of the line. No sharp book prices this number.">${edgePct > 0 ? '+' : ''}${edgePct}% edge</span>`;
+    const last10 = v.src !== 'none' && typeof v.line === 'number' ? v.vals.slice(-10) : [];
+    const hits10 = last10.filter(pickHit).length;
+    const squares = last10.length ? `<span class="sp-sq" role="img" aria-label="${esc(`${v.side} ${v.line} in ${hits10} of his last ${last10.length}, oldest first: ${last10.join(', ')}`)}">${last10.map((x) => `<i class="${pickHit(x) ? 'h' : 'm'}"></i>`).join('')}</span>` : '';
+    const disagree = last10.length === 10 && hits10 <= 4 ? ` <span class="sp-flag" title="The ${esc(v.side)} went his way in ${hits10} of his last 10 games at ${esc(String(v.line))}">History disagrees · hit ${hits10} of 10</span>` : '';
     return `<li class="sp-row${open ? ' open' : ''}">${star}<div class="tc-leg">`
       + `<button type="button" class="sp-tap sp-hs" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}">${propFace(sport, p)}`
-      + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : ''}</span>`
+      + `<span class="tc-l1"><b>${esc(p.name)}</b><span class="pk-sport">${esc(p.team || '')}</span>${v.p != null ? `<span class="tc-p${v.p >= PROP_STRONG && !(p.inj && p.inj.out) ? ' sp-strong' : ''}">${pct0(v.p)}</span>` : edge}</span>`
       + `<span class="tc-l2 pr-l2"><span>${opp ? `${esc(opp)} · ` : ''}${v.src === 'none' ? esc(label[1]) : `${v.side} ${esc(String(v.line))} ${esc(label[1])}`}${noPct}${propLateTag(v)}${propDisagreeTag(sport, p, s, v)}${propAgainstTag(sport, v)}${propStartTag(sport, p)}${propMinTag(sport, p)}${nbaCardInjTag(p, sport)}</span>`
       + (v.src === 'none' ? (v.proj != null ? `<span class="pr-clear dots"><span class="dots-in"><span>proj <b>${esc(String(v.proj))}</b></span>${v.vals.length ? ` <span><span class="dot">·</span> avg ${esc(String(r1(v.vals.reduce((a, x) => a + x, 0) / v.vals.length)))} in last ${v.vals.length}</span>` : ''}</span></span>` : '')
-        : `${projLineHtml(v.proj, v.line, v.side)}${v.vals.length ? `<span class="pr-clear">over ${esc(String(v.line))} in ${v.over} of last ${v.vals.length}</span>` : ''}`) + `</span>`
+        : `${projLineHtml(v.proj, v.line, v.side)}${v.vals.length ? `<span class="pr-clear">over ${esc(String(v.line))} in ${v.over} of last ${v.vals.length}${squares}</span>` : ''}${disagree}`) + `</span>`
       + `</button>`
       // Closed, a wide screen shows his games under the row (2026-12-08, "bigger, and open on desktop").
       + (!open && trend ? `<div class="sp-trend-d">${trend}</div>` : '')
