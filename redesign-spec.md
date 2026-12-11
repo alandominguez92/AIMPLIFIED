@@ -141,7 +141,7 @@ default with Show / Copy, and the app-vs-Safari note in plain words.
 | 1 | section titles with colour bars, best-leg glow | PR #2 |
 | 2 | sky-blue hits, gray misses, outlined ⚠ warnings, no red on legs | PR #2 |
 | 3 | compact prop rows: Chance or Edge, L10 squares, History disagrees | PR #3 |
-| 4 | games strip (start-time order) + sticky jump menu | |
+| 4 | games strip (start-time order) + sticky jump menu | PR #4 |
 | 5 | empty and waiting states that say what is missing and when it fills | |
 | 6 | phone pass at 390 and 320 | |
 | 7 | Picks page order and Last night / best leg / moneyline cards | |
