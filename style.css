@@ -2917,7 +2917,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .sp-sh { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
 .sp-best .tc-legs li .tc-l1 { padding-right:0; }
 .sp-card .tc-p { color:var(--text); }
-.sp-card .tc-p.sp-strong { color:var(--positive); }
+.sp-card .tc-p.sp-strong { color:var(--hit); }
 .sp-card .tc-l2.pr-l2 { display:block; }
 .sp-card .pr-l2 .pp-projbar { margin-top:4px; }
 .pr-clear { display:block; margin-top:2px; font-family:var(--sans); font-size:var(--fsSm); color:var(--textFaint); font-variant-numeric:tabular-nums; }
@@ -3627,12 +3627,12 @@ b.tr-kind-mu { color:var(--textDim); }
 /* The chart in the takeaways' place (the owner, 2026-12-08: "left image showing rather than
    right"); a card with no chart keeps its takeaways. On a phone too since 2026-12-09 (the owner:
    "For mobile let's keep it similar to desktop ... hide the for and the against and keep the rest
-   just as desktop"): For and Against stay behind Why. A props row's chart stays behind its tap
-   on a phone. */
+   just as desktop"): For and Against stay behind Why.
+   A closed props row is compact at every width since 2026-12-11 (rollout step 3): its last ten
+   as small squares on the row, the chart behind the tap. */
 .sp-trend-d { display:none; }
 .lc-trend-d + .lc-take { display:none; }
 @media (min-width:1000px) {
-  .sp-trend-d { display:block; margin:4px 0 2px; }
   .lgm { max-width:560px; }
   .lgm-bars { max-width:calc(var(--lgm-n, 10) * 52px - 6px); }
   .lgm-plot { height:84px; }
@@ -4204,3 +4204,17 @@ b.tr-kind-mu { color:var(--textDim); }
   .pk-gh { font-size:20px; }
   .tc-title { font-size:21px; line-height:26px; }
 }
+
+/* Compact props rows (2026-12-11, rollout step 3): Edge where no sharp book prices the number, the
+   last ten as squares from the pick's side, and the History-disagrees flag. */
+.sp-edge { margin-left:auto; font-family:var(--mono); font-size:15px; font-weight:700; color:var(--text); white-space:nowrap; }
+.sp-edge.up { color:var(--hit); }
+.sp-sq { display:inline-flex; gap:2px; margin-left:8px; vertical-align:middle; }
+.sp-sq i { width:8px; height:12px; border-radius:2px; background:var(--miss); }
+.sp-sq i.h { background:var(--hit); }
+.sp-flag { display:inline-block; margin-top:4px; font-family:var(--sans); font-size:var(--fsSm); font-weight:700; color:var(--text);
+  border:1px solid var(--missText); border-radius:999px; padding:1px 8px; }
+/* A leg's cushion under its projection bar: sky blue on the pick's side, gray on the wrong side
+   (2026-12-11, no red on a leg). The boards' .bw-cush keeps its colours. */
+.pp-projbar .bw-cush .u { color:var(--hit); }
+.pp-projbar .bw-cush .o { color:var(--missText); }

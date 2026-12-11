@@ -6,7 +6,8 @@
 // desktop" and "Chip with both sides + gap". What has to hold:
 //   - a folded leg card carries its chart (bars over the clubs he played), shown 1000px and wider
 //     only (style.css); For and Against stay behind Why, and the Why button stays
-//   - a closed props-card row carries its chart the same way; an open row shows it once, in its setter
+//   - a closed props-card row carries its chart in its markup, hidden at every width since 2026-12-11
+//     (its ten squares show instead); an open row shows it once, in its setter
 //   - a leg with DraftKings' line both ways shows a chip on its face, "DK U3.5 -116 · O3.5 -114", the
 //     pick's side first and bold, the side letter not a mono zero; where DraftKings' line differs from
 //     PrizePicks', it says by how much and which way
@@ -144,18 +145,30 @@ const pgP = PR.players.find((p) => p.name === 'Paul George'), g = PR.games[pgP.g
 state.prMatch = { [g.id]: true };                                  // the Celtics' game opened, as a tap does
 const closed = rowsOf(C.propsCardHtml('nba')).find((r) => r.includes('<b>Paul George</b>')) || '';
 ok(/<div class="sp-trend-d">[\s\S]*class="lgm-opps"/.test(closed), 'a closed row carries his chart, with the clubs');
+// The compact row (2026-12-11, rollout step 3): Edge where no sharp book prices the number, never
+// beside a chance; ten squares from the pick's side; History disagrees at 4 hits of 10 or fewer.
+const allRows = rowsOf(C.propsCardHtml('nba'));
+const edgeRows = allRows.filter((r) => /class="sp-edge/.test(r));
+ok(edgeRows.length > 0 && edgeRows.every((r) => !/class="tc-p/.test(r)) && edgeRows.every((r) => /[+-]?\d+% edge</.test(r)), `Edge in the chance's place where no book prices it (${edgeRows.length} rows), never both`);
+const sqRows = allRows.filter((r) => /class="sp-sq"/.test(r));
+const hitsOf = (r) => (r.split('class="sp-sq"')[1].split('</span>')[0].match(/<i class="h">/g) || []).length;
+ok(sqRows.length > 0 && sqRows.every((r) => (r.split('class="sp-sq"')[1].split('</span>')[0].match(/<i class="[hm]">/g) || []).length <= 10), `his last ten as squares (${sqRows.length} rows)`);
+ok(sqRows.every((r) => /class="sp-flag"/.test(r) === ((r.split('class="sp-sq"')[1].split('</span>')[0].match(/<i class="[hm]">/g) || []).length === 10 && hitsOf(r) <= 4)), 'History disagrees exactly where the pick hit 4 or fewer of 10');
 state.prOpen = { [C.propKey('nba', g, pgP, 'ast')]: true };
 const open = rowsOf(C.propsCardHtml('nba')).find((r) => r.includes('<b>Paul George</b>') && r.includes('sp-set')) || '';
 ok(open && !/sp-trend-d/.test(open) && (open.match(/class="lgm-bars"/g) || []).length === 1, 'open, it shows once, in the setter');
 
 console.log('\n-- style.css --');
 const rule = (sel, body) => new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{]*\\{[^}]*' + body).test(css);
-const wide = (/@media \(min-width:1000px\) \{\n  \.sp-trend-d \{ display:block; margin:4px 0 2px; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
+// A closed props row is compact at every width from 2026-12-11 (the owner's canvas redesign, rollout
+// step 3): its last ten as squares on the row, the chart behind its tap. It showed at 1000px and wider.
+const wide = (/@media \(min-width:1000px\) \{\n  \.lgm \{ max-width:560px; \}[\s\S]*?\n\}/.exec(css) || [''])[0];
 // A phone too since 2026-12-09 (the owner: "For mobile let's keep it similar to desktop ... hide the
 // for and the against and keep the rest just as desktop"); a props row's chart stays behind its tap.
 const outside = css.replace(wide, '');
-ok(/\n\.sp-trend-d \{ display:none; \}/.test(outside) && !/\.lc-trend-d[^+{]*\{[^}]*display:none/.test(css) && !/\.lc-trend-d, \.sp-trend-d/.test(css), "a card's block shows at every width; a props row's chart only at 1000px and wider");
-ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:32px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: shown, taller bars, larger marks, a wider chart');
+ok(/\n\.sp-trend-d \{ display:none; \}/.test(outside) && !/\.lc-trend-d[^+{]*\{[^}]*display:none/.test(css) && !/\.lc-trend-d, \.sp-trend-d/.test(css), "a card's block shows at every width");
+ok(!/\.sp-trend-d \{ display:block/.test(css) && /class="sp-sq"/.test(closed), "a closed props row's chart stays behind its tap at every width; the row has its ten squares");
+ok(!!wide && /\.lgm-plot \{ height:84px; \}/.test(wide) && /\.lgm-opps \.hs \{ --hs-size:32px; \}/.test(wide) && /\.lgm \{ max-width:560px; \}/.test(wide), 'at 1000px and wider: taller bars, larger marks, a wider chart');
 ok(/\n\.lc-trend-d \+ \.lc-take \{ display:none; \}/.test(outside) && !/\.lc-take \{ display:none/.test(wide), "the chart takes the takeaways' place at every width (2026-12-08 on desktop, 2026-12-09 on a phone)");
 // At 320px "FD U3.5 -122" at 18px ran out of the chip (measured: page check 2026-12-08).
 const small = (/@media \(max-width:359px\) \{\n  \.lc-bk \{[^}]*\}[\s\S]*?\n\}/.exec(css) || [''])[0];
