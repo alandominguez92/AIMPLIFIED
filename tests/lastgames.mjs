@@ -22,7 +22,8 @@
 //     met tonight's opponent; with his last values only (the props cards), L5 and the lot
 //   - each rate against the entry's break-even a leg: more than a point over, within a point,
 //     more than a point short, to a tenth as the big % reads; fewer than five games, plain
-//   - the bars: his last ten, the pick's way teal (h), the other coral (m), the line at its share of
+//   - the bars: his last ten, the pick's way sky blue (h), the other gray (m) (teal and coral until
+//     2026-12-11), the line at its share of
 //     the scale, the clubs under them, tonight's slot only where tonight's club is known
 //   - tonight's club from the leg: the NBA's and the NHL's by nickname, the NFL's from the game's
 //     own codes; a team not in the game, none
@@ -340,8 +341,8 @@ console.log('\n-- 10. the style --');
 ok(/\.lgm-bars \{[^}]*width:100%; max-width:calc\(var\(--lgm-n, 10\) \* 32px - 4px\);/.test(css) && !/\.lgm-bars \{[^}]*[^-]width:calc/.test(css),
   'the bars take the card\'s width, capped at 28px a column: a set width held the card open at 320');
 ok(/@media \(max-width:350px\) \{\s*\.lgm-plot, \.lgm-vals, \.lgm-opps \{ gap:2px; \}\s*\.lgm-vals, \.lgm-opps \{ letter-spacing:-\.04em; \}/.test(css), 'at 320 the clubs fit (2px gaps, tighter letters)');
-ok(/\.lgm-bar\.h \{ background:var\(--positive\); \}/.test(css) && /\.lgm-bar\.m \{ background:var\(--danger\); \}/.test(css)
-  && /\.lgm-plot::after \{[^}]*border-top:2px dashed var\(--accent\);/.test(css), 'teal the pick\'s way, coral the other, the line dashed gold');
+ok(/\.lgm-bar\.h \{ background:var\(--hit\); \}/.test(css) && /\.lgm-bar\.m \{ background:var\(--miss\); \}/.test(css)
+  && /\.lgm-plot::after \{[^}]*border-top:2px dashed var\(--accent\);/.test(css), 'sky blue the pick\'s way, gray the other, the line dashed gold');
 ok(!/class="tr[ -"]/.test(app.slice(app.indexOf('  function trendGamesOf('), app.indexOf('  const legTrendHtml = '))), "its classes are lgm-: tr- is the track record's");
 
 console.log('\n-- 11. the NHL asked a few at a time, and not again once it refuses --');

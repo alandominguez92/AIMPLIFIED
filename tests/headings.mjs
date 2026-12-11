@@ -26,7 +26,9 @@ const h2 = rule('.sec-head h2'), card = rule('.tc-title');
 for (const p of ['font-family', 'font-weight', 'text-transform', 'letter-spacing']) {
   ok(h2[p] && card[p] === h2[p], `a card title's ${p} is a section title's (${card[p]} / ${h2[p]})`);
 }
-ok(!/--display/.test(card['font-family'] || ''), 'and no longer the condensed display face');
+// The condensed display face again from 2026-12-11 (the owner's canvas redesign, rollout step 1):
+// every section title in Barlow Condensed with its section's colour bar.
+ok(/--display/.test(card['font-family'] || ''), 'in the condensed display face, as the redesign sets them');
 
 const head = rule('.tc-head'), rec = rule('.tc-rec');
 ok(head['flex-wrap'] === 'wrap', 'the card head wraps');

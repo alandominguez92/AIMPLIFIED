@@ -3,8 +3,9 @@
 // "yes, ship it". What has to hold:
 //   - a leg card's tags read as one line, dots between, no tinted pills; the light theme's tinted
 //     .tc-wait is outranked, so a warning is coloured text, not a box
-//   - colour only for meaning: caution for a warning or a lower gap, teal for a gap that helps, gold
-//     (accent) for "Today's best moneyline"
+//   - colour only for meaning: a warning in the text's colour behind a ⚠ (caution until 2026-12-11, the
+//     owner's canvas redesign), a lower gap dim, teal for a gap that helps, gold (accent) for
+//     "Today's best moneyline"
 //   - on a phone (640px and narrower) the card's top is a grid: face and name with the star in the
 //     corner, the game line across, the price chip beside the chance, the tags under; the best-leg
 //     card the same without a star
@@ -33,7 +34,7 @@ ok(/\.lc-tags \{ display:block;[^}]*font-size:13px/.test(css), 'the tags a block
 // A dot leading a wrapped line read as a stray bullet at 320px (page check 2026-12-09): the dot
 // ends a tag, and the line breaks at the space after it.
 ok(/\.lc-tags > span:not\(:last-child\)::after \{ content:"·";/.test(css) && !/\.lc-tags > span \+ span::before/.test(css), 'a dot ends each tag but the last, so a wrapped line never starts with one');
-ok(/\.lc-tags > \.tc-wait, \.lc-tags > \.tc-gap\.lower \{ color:var\(--caution\); \}/.test(css), 'a warning or a lower gap in caution');
+ok(/\.lc-tags > \.tc-wait \{ color:var\(--text\); \}/.test(css) && /\.lc-tags > \.tc-gap\.lower \{ color:var\(--textDim\); \}/.test(css) && /\.tc-wait::before \{ content:'\\26A0/.test(css), 'a warning in the text\'s colour with its ⚠, a lower gap dim');
 ok(/\.lc-tags > \.tc-gap \{ color:var\(--positive\); \}/.test(css), 'a helping gap in teal');
 ok(/\.lc-tags > \.lc-bestml \{ color:var\(--accent\); font-weight:700; \}/.test(css), "today's best moneyline in gold, bold");
 
