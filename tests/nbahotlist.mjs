@@ -423,7 +423,8 @@ const render = app.slice(app.indexOf('  function renderNba('), app.indexOf('  //
 // Since 2026-11-17 (the page brief's step 7) the tab is today's legs, the props card, the moneylines over
 // every game's prices, then the list; with no games, the table says so in its place.
 ok(/grid\.innerHTML = parts\.top \+ propsCardHtml\('nba'\) \+ parts\.ml\(table\) \+ nbaHotCardHtml\(\);/.test(render) && /const table = !games\.length\s+\?/.test(render), 'on the tab, under the PrizePicks cards, with games or without');
-ok(/case 'nba-hot-all': \{\n\s+state\.nbaHotAll = !state\.nbaHotAll;\n\s+renderNba\(\);/.test(app), 'the tap redraws the tab');
+// On Picks too since 2026-12-11 (rollout step 7): the tap redraws the page it's on.
+ok(/case 'nba-hot-all': \{\n\s+state\.nbaHotAll = !state\.nbaHotAll;\n\s+if \(state\.sport === 'picks'\) renderPicks\(\); else renderNba\(\);/.test(app), 'the tap redraws the tab (or Picks)');
 const css = fs.readFileSync(BOARD + '/style.css', 'utf8');
 ok(/\.hot-mk \{/.test(css) && /\.hot-read\.up b \{/.test(css) && /\.hot-goes b \{/.test(css), 'styled');
 ok(/\.hot-mk \.hot-read\.up b \{ color:var\(--positive\)/.test(css), 'a chance past the tick stays green: first in its block, the white rule for a first line would take it');

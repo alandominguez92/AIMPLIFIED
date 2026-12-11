@@ -150,9 +150,11 @@ const pmCase = (/case 'pod-min': \{[\s\S]*?break;\n\s+\}/.exec(src) || [''])[0];
 ok(/state\.podMin = !state\.podMin;/.test(pmCase) && /localStorage\.setItem\('aimplified_pod_min', state\.podMin \? '1' : '0'\)/.test(pmCase), 'saved on the tap');
 ok(/pod\.classList\.toggle\('min', state\.podMin\)/.test(pmCase) && !/renderPicks/.test(pmCase), 'folded in place, no redraw');
 // Once, in `after`, which both draws end with (since 2026-12-05, under today's legs).
+// Since 2026-12-11 (the owner's canvas redesign, rollout step 7) last night's results lead the
+// page, then today's legs, Hot players, the bets, the site's entries, soccer props and the record.
 ok((rp.match(/recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\)/g) || []).length === 1
-  && /const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
-  && (rp.match(/\+ evBetsHtml\(d\) (\+ siteCard )?\+ after;/g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
+  && /const pod = recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\);/.test(rp)
+  && (rp.match(/mlbUnreadHtml\(d\) \+ pod \+ /g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

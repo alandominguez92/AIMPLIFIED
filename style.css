@@ -4250,8 +4250,9 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-jd.jd-ml { background:var(--secMl); }
 .pk-jd.jd-price { background:var(--secPrice); }
 .pk-jd.jd-props { background:var(--secProps); }
+.pk-jd.jd-hot { background:var(--secHot); }
 .pk-jd.jd-rec { background:var(--secRec); }
-.pk-today, .pk-today .pk-gh, .pk-ev-card, .sp-best, .pk-pod, .pk-hist { scroll-margin-top:calc(var(--hdrH) + var(--sportsH) + 64px); }
+.pk-today, .pk-today .pk-gh, .pk-today .lc-best, .pk-hot, .pk-ev-card, .sp-best, .pk-pod, .pk-hist { scroll-margin-top:calc(var(--hdrH) + var(--sportsH) + 64px); }
 
 /* The phone pass (2026-12-11, the owner's canvas redesign, rollout step 6), at 390px and 320px. */
 @media (max-width:900px) {
@@ -4275,4 +4276,28 @@ b.tr-kind-mu { color:var(--textDim); }
   .sp-row .tc-leg { padding-left:10px; padding-right:10px; }
   .sp-tap.sp-hs { column-gap:8px; }
   .sp-tap.sp-hs > .hs { --hs-size:32px; }
+}
+
+/* The Picks page in the redesign's order (2026-12-11, rollout step 7). */
+/* The best leg's bar: thicker, its line and projection named where they sit. */
+.pp-projbar.pb-big { display:block; max-width:420px; }
+.pb-big .pb-lab { display:block; position:relative; height:18px; margin-top:6px; max-width:420px; }
+.pb-big .pb-lab > span { position:absolute; top:0; transform:translateX(-50%); font-family:var(--mono); font-size:12px; font-weight:700; white-space:nowrap; }
+.pb-big .pb-l { color:var(--text); }
+.pb-big .pb-p { top:auto; color:var(--secLegs); }
+[data-theme="light"] .pb-big .pb-p { color:var(--text); }
+.pb-big .bmini { height:8px; max-width:420px; margin-top:4px; }
+.pb-big .bmini .tick { top:-6px; bottom:-6px; }
+/* A Simple row's last ten, as squares from the pick's side, under its takeaways. */
+.gr-l10 { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:var(--fsXs); color:var(--textDim); }
+.gr-l10 .sp-sq { margin-left:0; }
+.gr-l10k b { color:var(--text); font-weight:700; }
+.gr-tk .sp-flag { margin-top:6px; }
+/* Today's best moneyline: both clubs' record and last five under its row. */
+.gr > .gr-form { margin:0 10px 10px; }
+/* Hot players on Picks: the card's first note only (the NBA tab keeps all three), three players
+   a row on a wide screen. */
+.pk-hot > .tc-sub ~ .tc-sub { display:none; }
+@media (min-width:1000px) {
+  .pk-hot > ol.tc-legs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
 }

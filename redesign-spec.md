@@ -144,7 +144,7 @@ default with Show / Copy, and the app-vs-Safari note in plain words.
 | 4 | games strip (start-time order) + sticky jump menu | PR #4 |
 | 5 | empty and waiting states that say what is missing and when it fills | PR #5 |
 | 6 | phone pass at 390 and 320 | PR #6 |
-| 7 | Picks page order and Last night / best leg / moneyline cards | |
+| 7 | Picks page order and Last night / best leg / moneyline cards | PR #7 |
 | 8 | Why panel (needs the data work below) | |
 | 9 | opened slip | |
 | 10 | Track Record and Entries | |

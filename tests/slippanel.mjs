@@ -122,7 +122,7 @@ console.log('\n-- 5. on the page --');
 const rp = lift('renderPicks');
 ok(/\(Object\.keys\(state\.slip\)\.length \? '' : '<p class="pks-hint">Tap the star on any leg to start your slip\.<\/p>'\)/.test(rp), 'the hint, until a leg is starred');
 ok(/const slipPanel = slipPanelHtml\(d\);\n\s+const legsCols = slipPanel \? `<div class="pk-cols">\$\{todayCard\}\$\{slipPanel\}<\/div>` : todayCard;/.test(rp)
-  && /mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\)/.test(rp), 'the panel beside today’s legs, only once a leg is starred');
+  && /mlbUnreadHtml\(d\) \+ pod \+ legsCols \+ picksHotHtml\(\) \+ bankHtml\(\)/.test(rp), 'the panel beside today’s legs, only once a leg is starred');
 ok(/syncSlipSection\(\);/.test(rp) && /placeRail\(\);\n\s+syncSlipSection\(\);/.test(lift('setSport')), 'the old slip card hides on Picks and comes back on the other tabs');
 const sync = lift('syncSlipSection');
 ok(/ss\.hidden = state\.sport === 'picks' && !!document\.querySelector\('#picksGrid \.pk-today'\) && !state\.slipLog;/.test(sync), 'off Picks only while the list is drawn and the log was not asked for');
