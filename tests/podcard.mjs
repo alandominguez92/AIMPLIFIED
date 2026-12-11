@@ -90,8 +90,8 @@ const rp = lift('renderPicks');
 // Today's legs first, the day's bets and the site's own entries under them, then last night's
 // results over the list's history; with no legs, under the empty card and the day's bets.
 ok(/const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
-  && /grid\.innerHTML = mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
-  && /grid\.innerHTML = mlbUnreadHtml\(d\) \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ evBetsHtml\(d\) \+ after;/.test(rp)
+  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
+  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ evBetsHtml\(d\) \+ after;/.test(rp)
   && (rp.match(/recapHtml\(/g) || []).length === 1, 'today’s legs first; last night under them, the bets and the site’s entries, over the history');
 ok(/Tomorrow’s Last night card grades it\./.test(rp) && !/recap above/.test(rp), 'the site’s entry says where it is graded, not "the recap above"');
 ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own');

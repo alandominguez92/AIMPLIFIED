@@ -5121,6 +5121,18 @@
       // Today's legs shown for one sport (a button each since 2026-11-30, step 5; a list before).
       // The slip keeps its legs.
       case 'leg-sport': state.legSport = target.dataset.sport || 'all'; renderPicks(); break;
+      // One game's legs, from the games strip (2026-12-11, rollout step 4); "All games" shows them all.
+      case 'leg-game': state.legGame = target.dataset.game || 'all'; renderPicks(); break;
+      // The jump menu over Picks (2026-12-11, rollout step 4): to a section, opening it if it folds.
+      case 'pk-jump': {
+        const to = pickJumpTarget(document.getElementById('picksGrid'), target.dataset.to);
+        if (to) {
+          if (to.tagName === 'DETAILS') to.open = true;
+          const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          to.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        }
+        break;
+      }
       // The "?" beside Today's legs: on a phone the lines that explain the list show, or fold again.
       // A class rather than a redraw, so the button keeps its focus; the next redraw reads the state.
       case 'leg-help': {
@@ -6389,6 +6401,22 @@
   const PICK_SAME = new Map();
   const pickGameKey = (x) => `${x.sport}:${(x.spec && x.spec.gamePk) || `${x.sub}|${x.commence}`}`;
   const pickShortName = (x) => String(x.title || '').replace(/ (Under|Over) .*$/, '').replace(/ ML$/, '');
+  // A game's name on the games strip (2026-12-11, rollout step 4): the part of the leg's sub line
+  // with the matchup in it ("Pistons @ Celtics"), else the sub line.
+  const pickGameLabel = (x) => {
+    const parts = String(x.sub || '').split(' · ');
+    return (parts.find((s) => / @ | v | vs\.? /.test(s)) || parts[0] || x.sport || '').trim();
+  };
+  // The jump menu over Picks (2026-12-11, the owner's canvas redesign, rollout step 4): one button a
+  // section, in the page's order, each in its section's colour; a section not on the page today
+  // hides its button (renderPicks). It stays under the sports bar as the page scrolls.
+  const PICK_JUMPS = [['.pk-today', 'Today’s legs', 'legs'], ['ml', 'Moneylines', 'ml'], ['.pk-ev-card', 'Edge bets', 'price'],
+    ['.sp-best', 'Soccer props', 'props'], ['.pk-pod', 'Last night', 'rec'], ['.pk-hist', 'Record', 'rec']];
+  const pickJumpHtml = () => '<nav class="pk-jump" aria-label="Jump to a section">'
+    + PICK_JUMPS.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
+  const pickJumpTarget = (grid, to) => (!grid || !to ? null
+    : to === 'ml' ? [...grid.querySelectorAll('.pk-today .pk-gh')].find((h) => h.textContent.trim() === 'Moneylines') || null
+      : grid.querySelector(to));
   // The moneyline with the best chance on show, by leg id (step 6's "Today's best moneyline").
   const PICK_TOP = { ml: null };
   // The legs opened in full in the Simple view, by leg id (2026-11-16, the owner's ask), kept
@@ -6933,8 +6961,9 @@
         + (rec.voided ? ` · ${rec.voided} void` : '')
       : 'This list keeps its own record from today: each leg on it when its game starts is graded.';
     if (!legs.length) {
-      grid.innerHTML = mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before.</div>`
+      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before.</div>`
         + `<div class="tc-sub">${recLine}</div>${rules}</div>` + evBetsHtml(d) + after;
+      for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
       keepFolds();
       syncSlipSection();
       return;
@@ -7016,7 +7045,21 @@
     // of the sport shown; the order is the rest's. The slip keeps whatever is starred.
     const sports = ['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'].filter((s) => [...allProps, ...allMls].some((x) => x.sport === s));
     const sport = sports.includes(state.legSport) ? state.legSport : 'all';
-    const shown = (x) => sport === 'all' || x.sport === sport;
+    const inSport = (x) => sport === 'all' || x.sport === sport;
+    // The day's games in start-time order (2026-12-11, the owner's canvas redesign, rollout step 4):
+    // a button for each game of the sport shown, with its count of legs; a tap shows that game's
+    // legs alone. The strip shows from two games up.
+    const gameOf = new Map();
+    for (const x of [...allProps, ...allMls]) {
+      if (!inSport(x)) continue;
+      const k = pickGameKey(x);
+      const g = gameOf.get(k) || { k, at: Date.parse(x.commence) || 0, label: pickGameLabel(x), n: 0 };
+      g.n++;
+      gameOf.set(k, g);
+    }
+    const games = [...gameOf.values()].sort((a, b) => a.at - b.at || a.label.localeCompare(b.label));
+    const game = games.some((g) => g.k === state.legGame) ? state.legGame : 'all';
+    const shown = (x) => inSport(x) && (game === 'all' || pickGameKey(x) === game);
     const byChance = (a, b) => (b.p || 0) - (a.p || 0);
     const sortKey = ['record', 'time'].includes(state.legSort) ? state.legSort : 'chance';
     const hitOf = (x) => (x.record && typeof x.record.hitRate === 'number' && x.record.n ? x.record.hitRate : -1);
@@ -7045,11 +7088,17 @@
     // each sport with its count of legs, the sort beside them, then the entry size with its
     // break-even. The lines that explain the list (.pk-hlp) fold behind the "?" there.
     const nOf = (s) => [...allProps, ...allMls].filter((x) => s === 'all' || x.sport === s).length;
+    const ptClock = (ms) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+    const gameBtn = (k, time, label, n) => `<button type="button" class="pk-game${k === game ? ' on' : ''}" data-action="leg-game" data-game="${esc(k)}" aria-pressed="${k === game}">`
+      + `<span class="pk-gt">${esc(time)}</span><b class="pk-gl">${esc(label)}</b><span class="pk-chn">${n}</span></button>`;
+    const strip = games.length > 1 ? `<div class="pk-games" role="group" aria-label="Show one game, in start-time order">`
+      + gameBtn('all', 'Every game', 'All games', games.reduce((t, g) => t + g.n, 0))
+      + games.map((g) => gameBtn(g.k, g.at ? ptClock(g.at) : '', g.label, g.n)).join('') + '</div>' : '';
     const chip = (s, l) => `<button type="button" class="pk-chip${s === sport ? ' on' : ''}" data-action="leg-sport" data-sport="${s}" aria-pressed="${s === sport}">${esc(l)} <span class="pk-chn">${nOf(s)}</span></button>`;
     const tools = '<div class="pk-tools">'
       + (nAll ? `<div class="pk-chips" role="group" aria-label="Show one sport">${chip('all', 'All')}${sports.map((s) => chip(s, PICK_SPORT[s] || s)).join('')}</div>`
         + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
-      + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>'
+      + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>' + strip
       + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
     // Simple's rows carry the table's head on a wide screen (legRowHeadHtml).
     const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool${simple ? ' pk-rows' : ''}">${simple ? legRowHeadHtml(title === 'Moneylines') : ''}${xs.map(itemHtml).join('')}</ol>` : '');
@@ -7059,7 +7108,7 @@
       + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div></div>'
       + tools
       + (best ? legRow(best, false, '', true)
-        : sport === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before.</div>' : '')
+        : sport === 'all' && game === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before.</div>' : '')
       + group('Props', rest)
       + ppMovedHtml(d.ppMoved, ppOff)
       + entryNextHtml(d.ppNextAt, ppLegs)
@@ -7084,7 +7133,8 @@
     // The slip beside the legs (step 5), once a leg is starred.
     const slipPanel = slipPanelHtml(d);
     const legsCols = slipPanel ? `<div class="pk-cols">${todayCard}${slipPanel}</div>` : todayCard;
-    grid.innerHTML = mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
+    grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
+    for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
     keepFolds();
     syncSlipSection();
     picksAnimate(grid);

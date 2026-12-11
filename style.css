@@ -4218,3 +4218,28 @@ b.tr-kind-mu { color:var(--textDim); }
    (2026-12-11, no red on a leg). The boards' .bw-cush keeps its colours. */
 .pp-projbar .bw-cush .u { color:var(--hit); }
 .pp-projbar .bw-cush .o { color:var(--missText); }
+
+/* The games strip and the jump menu over Picks (2026-12-11, rollout step 4). The strip: the day's
+   games in start-time order, a tap shows one game's legs; it scrolls sideways when it runs long.
+   The jump menu stays under the sports bar; each button carries its section's colour. */
+.pk-games { display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; margin:10px 0 2px; scrollbar-width:thin; }
+.pk-game { flex:none; min-width:112px; min-height:52px; display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto; column-gap:8px;
+  align-items:center; text-align:left; padding:7px 11px; border-radius:12px; border:1px solid var(--border); background:var(--card);
+  color:var(--text); font-family:var(--sans); cursor:pointer; }
+.pk-game .pk-gt { grid-column:1; font-size:var(--fsSm); font-weight:700; color:var(--textDim); }
+.pk-game .pk-gl { grid-column:1; font-size:14px; font-weight:700; white-space:nowrap; }
+.pk-game .pk-chn { grid-column:2; grid-row:1 / span 2; }
+.pk-game.on { border:2px solid var(--text); padding:6px 10px; }
+.pk-game:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.pk-jump { position:sticky; top:calc(var(--hdrH) + var(--sportsH)); z-index:7; display:flex; gap:8px; overflow-x:auto; margin:0 0 18px;
+  padding:8px 0; background:var(--headerBg); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); scrollbar-width:none; }
+.pk-jump::-webkit-scrollbar { display:none; }
+.pk-jl { flex:none; display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--border);
+  background:transparent; color:var(--text); font-family:var(--sans); font-size:14px; font-weight:700; white-space:nowrap; cursor:pointer; }
+.pk-jl[hidden] { display:none; }
+.pk-jd { width:8px; height:8px; border-radius:50%; background:var(--secLegs); }
+.pk-jd.jd-ml { background:var(--secMl); }
+.pk-jd.jd-price { background:var(--secPrice); }
+.pk-jd.jd-props { background:var(--secProps); }
+.pk-jd.jd-rec { background:var(--secRec); }
+.pk-today, .pk-today .pk-gh, .pk-ev-card, .sp-best, .pk-pod, .pk-hist { scroll-margin-top:calc(var(--hdrH) + var(--sportsH) + 64px); }
