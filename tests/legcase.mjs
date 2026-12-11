@@ -17,7 +17,8 @@
 //     risks to check and context, never a side
 //   - the tiles are gone; what the chance shown is (the sharp tile's note) is the big number's title
 //   - side by side where there is room, For above Against on a phone (520px and under); the heads
-//     and the bullets teal for and coral against
+//     and the bullets sky blue for and gray against (teal and coral until 2026-12-11, the owner's
+//     canvas redesign)
 //
 // Read on recorded payloads: Picks on Nov 16 at 09:10 UTC (picks-20261116-0040.json: Jabari Smith
 // Jr's blocks More, Derik Queen's rebounds Less, the Nuggets at -420, Iceland's moneyline up 4,
@@ -305,15 +306,15 @@ console.log('\n-- 11. the styles --');
 const rule = (sel) => (new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css) || [])[1] || '';
 ok(/display:grid;/.test(rule('.lc-case')) && /grid-template-columns:1fr 1fr;/.test(rule('.lc-case')) && /@media \(max-width:520px\) \{ \.lc-case \{ grid-template-columns:1fr; \} \}/.test(css),
   'side by side where there is room, For above Against at 520px and under');
-ok(/list-style:disc;/.test(rule('.lc-case ul')) && /color:var\(--positive\);/.test(rule('.lc-for li::marker')) && /color:var\(--danger\);/.test(rule('.lc-against li::marker')),
-  "bullets of their own (the legs' list has none), teal for and coral against");
+ok(/list-style:disc;/.test(rule('.lc-case ul')) && /color:var\(--hit\);/.test(rule('.lc-for li::marker')) && /color:var\(--missText\);/.test(rule('.lc-against li::marker')),
+  "bullets of their own (the legs' list has none), sky blue for and gray against");
 // The legs' list sets every item in it to display:block (.tc-legs li, and on the NBA tab .nba-pp
 // .tc-legs li), which takes a bullet away: the lists' items are list items again, by two classes
 // and an element, after both (the first shots, Dec 1, drew no bullets without it).
 const itemAt = css.indexOf('\n.lc-case .lc-for li, .lc-case .lc-against li { display:list-item; }');
 ok(itemAt > 0 && /display:block;/.test(rule('.tc-legs li')) && itemAt > css.indexOf('\n.tc-legs li {') && css.indexOf('\n.nba-pp .tc-legs li {') > 0 && itemAt > css.indexOf('\n.nba-pp .tc-legs li {'),
   "list items again: the legs' list's display:block for every item in it would take the bullets");
-ok(/color:var\(--positive\);/.test(rule('.lc-for .lc-case-h')) && /color:var\(--danger\);/.test(rule('.lc-against .lc-case-h')), "For's head teal, Against's coral, from the theme");
+ok(/color:var\(--hit\);/.test(rule('.lc-for .lc-case-h')) && /color:var\(--missText\);/.test(rule('.lc-against .lc-case-h')), "For's head sky blue, Against's gray, from the theme");
 ok(/font-family:var\(--sans\);/.test(rule('.lc-case ul')) && /font-size:13px;/.test(rule('.lc-case ul')) && /--sans:'Archivo'/.test(css) && /font-size:var\(--fsSm\);/.test(rule('.lc-case-h')),
   'sentences in Archivo at 13px (the 12px floor), the heads at the small size');
 ok(/background:var\(--board3\);/.test(rule('.lc-case > div')) && !/#[0-9a-fA-F]{3,8}\b/.test(['.lc-case', '.lc-case > div', '.lc-case-h', '.lc-case ul', '.lc-case li b', '.lc-case-none'].map(rule).join('')),

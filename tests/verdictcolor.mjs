@@ -120,15 +120,17 @@ ok(/<b class="lc-pct lc-out"[^>]*>—<\/b><span class="lc-pk">ruled out<\/span>/
 console.log('\n-- 5. the stylesheet --');
 const rule = (sel) => { const m = new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css); return m ? m[1] : ''; };
 ok(/color:var\(--text\)/.test(rule('.lc-pct')) && !/--model/.test(rule('.lc-pct')), 'the number is plain by default, no longer the model\'s blue');
-ok(/color:var\(--positive\)/.test(rule('.lc-pct.v-up')) && /color:var\(--danger\)/.test(rule('.lc-pct.v-down')), 'teal over, coral short');
+// Sky blue over, plain short from 2026-12-11 (the owner's canvas redesign, rollout step 2: hits sky
+// blue, misses gray, nothing on a leg red). It was teal over, coral short.
+ok(/color:var\(--hit\)/.test(rule('.lc-pct.v-up')) && /color:var\(--text\)/.test(rule('.lc-pct.v-down')), 'sky blue over, plain short');
 ok(!/\.lc-pct\.v-(even|held)[^{]*\{[^}]*color/.test(css), 'nothing colours one within a point or one held off Picks');
 ok(!/\.lc-pct\.tc-band-(good|weak)/.test(css), "the NBA tab's 54% green rule is gone");
 // The tiles' short marks (.lc-tv.o, .lc-ts .o) gave way to Against's head on 2026-12-01.
 const coral = ['.lc-against .lc-case-h', '.pk-hist .pk-down', '.pk-lr.pk-miss', '.pod-sum .o', '.lol-miss', '.tc-sharp.down', '.pk-rec.tc-band-weak', '.tc-p.tc-band-weak'];
-const notCoral = coral.filter((s) => !/color:var\(--danger\)/.test(rule(s)));
-ok(!notCoral.length, `short, a miss and a losing day in coral: ${notCoral.length ? `not yet ${notCoral.join(', ')}` : coral.join(', ')}`);
-ok(/^\.tc-sharp-chip\.down \{ color:var\(--danger\); border-color:color-mix\(in srgb, var\(--danger\)/m.test(css), "the NBA card's sharp chip below the line, coral with its border");
-ok(/color:var\(--caution\)/.test(css.slice(css.indexOf('.tc-wait {'), css.indexOf('.tc-wait {') + 300)), 'the risk tags stay amber');
+const notCoral = coral.filter((s) => !/color:var\(--missText\)/.test(rule(s)) && !/color:var\(--text\)/.test(rule(s)));
+ok(!notCoral.length, `short, a miss and a losing day in the miss gray, never red: ${notCoral.length ? `not yet ${notCoral.join(', ')}` : coral.join(', ')}`);
+ok(/^\.tc-sharp-chip\.down \{ color:var\(--missText\); border-color:var\(--border\); \}/m.test(css), "the NBA card's sharp chip below the line, gray with a plain border");
+ok(/border:1px solid var\(--flag\)/.test(css.slice(css.indexOf('.tc-wait {'), css.indexOf('.tc-wait {') + 300)) && /\.tc-wait::before \{ content:'\\26A0/.test(css), 'the risk tags are outlined chips with a ⚠ (amber text until 2026-12-11)');
 
 // Light mode: the second definition of each token is the light theme's.
 const tok = (name) => [...css.matchAll(new RegExp(`--${name}:(#[0-9a-fA-F]{6})`, 'g'))].map((m) => m[1]);

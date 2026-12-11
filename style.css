@@ -83,6 +83,20 @@
      team, a rate on five carries. Never a strength, so it never reads as a call. */
   --caution:#d18a47;
   --cautionTint:#2a2418;
+  /* Section colours and hit colours (2026-12-11, the owner's canvas redesign: palette D with sky
+     blue for hits, rollout steps 1 and 2). Each section title carries its section's colour as a
+     bar; a hit is sky blue, a miss gray, and nothing on a leg is red. */
+  --secLegs:#ffb020;      /* legs, the best leg */
+  --secMl:#8c9eff;        /* moneylines */
+  --secPrice:#2dd4bf;     /* prices, edge bets */
+  --secHot:#f06bc5;       /* hot players */
+  --secProps:#8a93a3;     /* the props-by-stat cards */
+  --secRec:#5ab8ff;       /* records */
+  --hit:#5ab8ff;
+  --hitTint:#10263a;
+  --miss:#3a4458;
+  --missText:#c9ced6;
+  --flag:#8a93a3;         /* the outline of a warning chip */
   /* Card lift, light mode's alone (2026-11-09): on near-black a shadow reads as
      nothing, so dark keeps its outlines. */
   --lift:none;
@@ -163,6 +177,17 @@
   --accentHover:var(--accentDim);
   --caution:#ad4f0b;      /* amber as text: 5.4:1 on white, 4.8 on a tag's tint, 4.6 on --cautionTint */
   --cautionTint:#F5EAE2;
+  --secLegs:#f5a400;
+  --secMl:#3f4dc0;
+  --secPrice:#0b7466;
+  --secHot:#b0247f;
+  --secProps:#6b7383;
+  --secRec:#0b63b8;
+  --hit:#0b63b8;
+  --hitTint:#e3f0fc;
+  --miss:#c5cbd5;
+  --missText:#3d4452;
+  --flag:#6b7383;
 }
 
 /* ============================ ROLE MAP ============================
@@ -497,7 +522,7 @@ header { border-bottom:1px solid var(--border); position:sticky; top:0; backgrou
 section { padding:44px 0; }
 .sec-head { display:flex; align-items:baseline; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
 .sec-head-sub { margin-bottom:16px; }
-.sec-head h2 { font-family:var(--sans); font-weight:800; font-size:26px; text-transform:uppercase; letter-spacing:-.025em; }
+.sec-head h2 { font-family:var(--display); font-weight:700; font-size:30px; text-transform:uppercase; letter-spacing:.04em; }
 .sec-head h3 { font-family:var(--sans); font-weight:700; font-size:18px; text-transform:uppercase; letter-spacing:-.015em; }
 .sec-head .count { font-family:var(--sans); font-size:13px; color:var(--textDim); }
 .sec-head .all { margin-left:auto; font-size:13.5px; color:var(--accent); font-weight:500; }
@@ -2359,7 +2384,7 @@ b.tr-kind-mu { color:var(--textDim); }
    it was nowrap, so at 375px and in the 1100px rail it squeezed "Today's card"
    onto two lines; it now wraps under the title instead. */
 .tc-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; }
-.tc-title { font-family:var(--sans); font-weight:800; font-size:21px; line-height:28px; text-transform:uppercase; letter-spacing:-.025em; color:var(--text); }
+.tc-title { font-family:var(--display); font-weight:700; font-size:24px; line-height:28px; text-transform:uppercase; letter-spacing:.04em; color:var(--text); }
 .rail .tc-title { font-size:18px; line-height:24px; }
 .tc-rec { font-family:var(--sans); font-size:13px; color:var(--textDim); }
 .tc-rec b { color:var(--positive); font-weight:600; }
@@ -2752,9 +2777,11 @@ b.tr-kind-mu { color:var(--textDim); }
 .soc-fav-opp { min-width:0; font-size:12.5px; color:var(--textDim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .soc-fav .tc-book b { font-weight:600; }
 
-/* Today's card before lineups post: amber is the data-caveat colour, not a call. */
-.tc-wait { font-family:var(--sans); font-size:var(--fsSm); letter-spacing:0; text-transform:none;
-  color:var(--caution); border:1px solid color-mix(in srgb, var(--caution) 45%, var(--border)); border-radius:4px; padding:1px 5px; display:inline-block; max-width:100%; }
+/* A warning on a leg or a card ("check injuries", a line read before tonight): an outlined chip
+   with a ⚠, in the text's own colour (2026-12-11, rollout step 2; it was amber text). */
+.tc-wait { font-family:var(--sans); font-size:var(--fsSm); font-weight:700; letter-spacing:0; text-transform:none;
+  color:var(--text); border:1px solid var(--flag); border-radius:999px; padding:1px 8px; display:inline-block; max-width:100%; }
+.tc-wait::before { content:'\26A0\FE0E\00A0'; }
 .feed-warn { margin:12px 0 0; padding:8px 12px; font-size:12.5px; line-height:1.45; color:var(--caution); background:var(--cautionTint); border:1px solid color-mix(in srgb, var(--caution) 45%, var(--border)); border-radius:8px; }
 .feed-warn[hidden] { display:none; }
 .feed-warn div + div { margin-top:4px; }
@@ -2766,7 +2793,7 @@ b.tr-kind-mu { color:var(--textDim); }
 /* PrizePicks' number against the book's: green when its under is the easier one. */
 .tc-gap { font-family:var(--sans); font-size:var(--fsSm); letter-spacing:0; text-transform:none;
   color:var(--positive); border:1px solid color-mix(in srgb, var(--positive) 45%, var(--border)); border-radius:4px; padding:1px 5px; white-space:nowrap; }
-.tc-gap.lower { color:var(--caution); border-color:color-mix(in srgb, var(--caution) 45%, var(--border)); }
+.tc-gap.lower { color:var(--textDim); border-color:var(--border); }
 /* Plain chips beside the coloured ones: the Hot cards' opponent third, and the
    sharp books' chance of the under (2026-10-25). Sharp at a 2-pick power's
    break-even or better reads positive, under 50% cautionary. (Underdog's and
@@ -2774,9 +2801,9 @@ b.tr-kind-mu { color:var(--textDim); }
 .tc-dfs, .tc-sharp-chip { font-family:var(--sans); font-size:var(--fsSm); letter-spacing:0; text-transform:none;
   color:var(--textDim); border:1px solid var(--border); border-radius:4px; padding:1px 5px; white-space:nowrap; }
 .tc-sharp-chip.up { color:var(--positive); border-color:color-mix(in srgb, var(--positive) 45%, var(--border)); }
-.tc-sharp-chip.down { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.tc-sharp-chip.down { color:var(--missText); border-color:var(--border); }
 .tc-sharp.up { color:var(--positive); }
-.tc-sharp.down { color:var(--danger); }
+.tc-sharp.down { color:var(--missText); }
 .tc-rec-line b { color:var(--text); font-weight:600; }
 
 /* Picks of the day: the today-card layout, plus a record line under each leg.
@@ -2789,11 +2816,11 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-rec { display:block; margin-top:4px; font-size:var(--fsSm); color:var(--textDim); }
 .pk-rec.thin { color:var(--textFaint); }
 /* Today's card: a leg's level, by how legs there have landed at PrizePicks. */
-.pk-rec.tc-band-good { color:var(--positive); }
-.pk-rec.tc-band-weak { color:var(--danger); }
+.pk-rec.tc-band-good { color:var(--hit); }
+.pk-rec.tc-band-weak { color:var(--text); }
 /* Today's card: the leg's own number takes its level's colour, neutral without one. */
-.tc-p.tc-band-good { color:var(--positive); }
-.tc-p.tc-band-weak { color:var(--danger); }
+.tc-p.tc-band-good { color:var(--hit); }
+.tc-p.tc-band-weak { color:var(--text); }
 .tc-p.tc-band-none { color:var(--text); }
 .pk-new { font-family:var(--sans); font-size:var(--fsSm); text-transform:none; letter-spacing:0; color:var(--caution); }
 .pk-intro { margin-top:0; }
@@ -2965,7 +2992,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-hist-sum li { grid-template-columns:minmax(0, 1fr) auto auto auto; }
 .pk-hist-sum .pk-u, .pk-hist-sum .pk-roi { font-family:var(--mono); color:var(--text); font-weight:600; }
 .pk-hist .pk-up { color:var(--positive); }
-.pk-hist .pk-down { color:var(--danger); }
+.pk-hist .pk-down { color:var(--missText); }
 .pk-days { margin-top:10px; display:grid; gap:6px; }
 .pk-day { border:1px solid var(--border); border-radius:10px; background:var(--card); }
 .pk-day summary { list-style:none; cursor:pointer; padding:10px 12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px;
@@ -2990,7 +3017,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-faces .pk-ll { position:relative; padding-left:26px; }
 .pk-faces .pk-ll > .hs { position:absolute; left:0; top:0; }
 .pk-lr.pk-hit { color:var(--positive); }
-.pk-lr.pk-miss { color:var(--danger); }
+.pk-lr.pk-miss { color:var(--missText); }
 .pk-lr.pk-void, .pk-lr.pk-open { color:var(--textFaint); font-weight:400; }
 .pk-lp { font-family:var(--mono); font-size:12px; color:var(--textDim); }
 /* The MLB board's projection bar under each player leg (2026-10-28). */
@@ -3013,8 +3040,8 @@ b.tr-kind-mu { color:var(--textDim); }
    own prefix: tr- is the track record's, and .tr-line there is a pick's line. */
 .tb-head { display:block; margin-bottom:5px; font-family:var(--sans); font-size:13px; color:var(--textDim); font-variant-numeric:tabular-nums; }
 .tb-head b { font-weight:600; }
-.tb-head b.u { color:var(--positive); }
-.tb-head b.o { color:var(--danger); }
+.tb-head b.u { color:var(--hit); }
+.tb-head b.o { color:var(--missText); }
 /* Dot-separated bits that wrap whole (2026-11-05): on a phone "cushion" and
    "· avg 1.3" fell to lines of their own. Each bit keeps its words together;
    one that starts a line has its dot in the clipped margin, so no line starts
@@ -3029,7 +3056,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .tb-boxes { display:flex; gap:4px; max-width:340px; }
 .tb-boxes i { flex:1 1 0; min-width:0; max-width:34px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px;
   border:1px solid var(--border); font-style:normal; font-family:var(--mono); font-size:12px; color:var(--textDim); }
-.tb-boxes i.h { border-color:var(--positive); background:color-mix(in srgb, var(--positive) 14%, transparent); color:var(--positive); font-weight:600; }
+.tb-boxes i.h { border-color:var(--hit); background:var(--hitTint); color:var(--hit); font-weight:600; }
 .tb-cap { display:block; margin-top:3px; font-family:var(--sans); font-size:var(--fsXs); color:var(--textFaint); }
 /* A leg's last games (2026-11-30, the design review's step 3): his hit rates over the last 5, 10
    and 20, the season and tonight's opponent, each against the entry's break-even a leg (as the
@@ -3049,10 +3076,10 @@ b.tr-kind-mu { color:var(--textDim); }
 .lgm-wk { font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--textFaint); white-space:nowrap; }
 .lgm-wr { font-size:15px; font-weight:600; color:var(--text); }
 .lgm-wn { font-family:var(--mono); font-size:12px; color:var(--textDim); white-space:nowrap; }
-.lgm-w.up { background:color-mix(in srgb, var(--positive) 14%, transparent); }
-.lgm-w.up .lgm-wr { color:var(--positive); }
-.lgm-w.down { background:color-mix(in srgb, var(--danger) 14%, transparent); }
-.lgm-w.down .lgm-wr { color:var(--danger); }
+.lgm-w.up { background:var(--hitTint); }
+.lgm-w.up .lgm-wr { color:var(--hit); }
+.lgm-w.down { background:transparent; }
+.lgm-w.down .lgm-wr { color:var(--missText); }
 .lgm-w.even { border-color:var(--border); }
 .lgm-w.thin { border:1px dashed var(--border); }
 .lgm-w.thin .lgm-wr { color:var(--textDim); }
@@ -3079,12 +3106,12 @@ b.tr-kind-mu { color:var(--textDim); }
 .lgm-plot::after { content:''; position:absolute; left:0; right:0; bottom:var(--lgm-line); border-top:2px dashed var(--accent); pointer-events:none; }
 .lgm-plot .lgm-c { height:100%; display:flex; align-items:flex-end; }
 .lgm-bar { display:block; width:100%; min-height:2px; border-radius:3px 3px 0 0; }
-.lgm-bar.h { background:var(--positive); }
-.lgm-bar.m { background:var(--danger); }
+.lgm-bar.h { background:var(--hit); }
+.lgm-bar.m { background:var(--miss); }
 .lgm-slot { display:block; width:100%; height:100%; border:1.5px dashed var(--accent); border-bottom:0; border-radius:4px 4px 0 0; }
 .lgm-vals { margin-top:3px; font-family:var(--mono); font-size:12px; font-weight:600; line-height:1.3; }
-.lgm-vals .h { color:var(--positive); }
-.lgm-vals .m { color:var(--danger); }
+.lgm-vals .h { color:var(--hit); }
+.lgm-vals .m { color:var(--missText); }
 .lgm-opps { font-family:var(--mono); font-size:12px; line-height:1.3; color:var(--textFaint); }
 .lgm-opps .lgm-tn { color:var(--accent); font-weight:600; }
 /* Each team's mark (2026-12-06), centred in its column, tonight's ringed in the accent. Where there
@@ -3484,7 +3511,7 @@ b.tr-kind-mu { color:var(--textDim); }
 [data-theme="light"] .sp-mh:hover { background:#F8FAFC; }
 [data-theme="light"] .pk-ticket { border-style:solid; border-color:color-mix(in srgb, var(--accentFill) 55%, var(--border)); }
 [data-theme="light"] .tk-foot { border-top-style:solid; border-top-color:var(--borderSoft); }
-[data-theme="light"] .tc-wait { background:color-mix(in srgb, var(--caution) 8%, var(--card)); border-color:transparent; border-radius:6px; padding:2px 7px; }
+[data-theme="light"] .tc-wait { background:transparent; border-color:var(--flag); }
 [data-theme="light"] :is(.tc-gap, .pr-start) { background:color-mix(in srgb, var(--positive) 10%, transparent); border-color:transparent; border-radius:6px; padding:1px 7px; }
 [data-theme="light"] .tc-dfs { background:var(--board2); border-color:transparent; border-radius:6px; }
 
@@ -3539,8 +3566,8 @@ b.tr-kind-mu { color:var(--textDim); }
    teal more than a point over the entry's break-even a leg, plain within a point, coral more than
    a point short. Blue stays the model's colour for its own small labels. A leg held off Picks
    (.v-held) stays plain whatever its number, as one within a point (.v-even) does. */
-.lc-pct.v-up { color:var(--positive); }
-.lc-pct.v-down { color:var(--danger); }
+.lc-pct.v-up { color:var(--hit); }
+.lc-pct.v-down { color:var(--text); }
 /* Whose chance it is, on two short lines so the column stays as narrow as the number. */
 .lc-pk { display:block; margin-top:3px; font-family:var(--sans); font-size:var(--fsSm); line-height:1.3; color:var(--textFaint); }
 /* For and Against (2026-12-01, the design review's step 4) in place of the tiles: the card's own
@@ -3554,13 +3581,13 @@ b.tr-kind-mu { color:var(--textDim); }
 .lc-case { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .lc-case > div { min-width:0; padding:8px 10px; background:var(--board3); border:1px solid var(--borderSubtle); border-radius:8px; }
 .lc-case-h { display:block; margin-bottom:4px; font-family:var(--sans); font-size:var(--fsSm); font-weight:700; line-height:1.3; letter-spacing:.07em; text-transform:uppercase; }
-.lc-for .lc-case-h { color:var(--positive); }
-.lc-against .lc-case-h { color:var(--danger); }
+.lc-for .lc-case-h { color:var(--hit); }
+.lc-against .lc-case-h { color:var(--missText); }
 .lc-case ul { display:grid; gap:5px; margin:0; padding-left:16px; list-style:disc; font-family:var(--sans); font-size:13px; line-height:1.4; color:var(--textDim); font-variant-numeric:tabular-nums; overflow-wrap:break-word; }
 .lc-case .lc-for li, .lc-case .lc-against li { display:list-item; }
 .lc-case li b { color:var(--text); font-weight:600; }
-.lc-for li::marker { color:var(--positive); }
-.lc-against li::marker { color:var(--danger); }
+.lc-for li::marker { color:var(--hit); }
+.lc-against li::marker { color:var(--missText); }
 .lc-case-none { margin:0; font-family:var(--sans); font-size:13px; line-height:1.4; color:var(--textFaint); }
 @media (max-width:520px) { .lc-case { grid-template-columns:1fr; } }
 .lc-more { display:grid; gap:6px; margin-top:10px; }
@@ -3615,7 +3642,7 @@ b.tr-kind-mu { color:var(--textDim); }
   .lgm-opps .hs { --hs-size:32px; }
 }
 /* His last games filled where they went his way, as the design draws them. */
-.lc .tb-boxes i.h { background:var(--positive); border-color:var(--positive); color:var(--field); }
+.lc .tb-boxes i.h { background:var(--hit); border-color:var(--hit); color:var(--field); }
 [data-theme="light"] .pk-card .tc-legs li.lc { box-shadow:var(--lift); }
 /* Simple view: tap a leg to open its detailed card in place (2026-11-16, the owner's ask), tap
    again to close it. The name is the button for keyboards and screen readers. */
@@ -3637,7 +3664,8 @@ b.tr-kind-mu { color:var(--textDim); }
 .lc-tags { display:block; font-family:var(--sans); font-size:13px; line-height:1.55; color:var(--textDim); }
 .lc-tags > span, [data-theme] .lc-tags > span { display:inline; padding:0; border:0; border-radius:0; background:none; font-family:inherit; font-size:inherit; white-space:normal; }
 .lc-tags > span:not(:last-child)::after { content:"·"; margin:0 3px 0 6px; color:var(--textFaint); font-weight:400; }
-.lc-tags > .tc-wait, .lc-tags > .tc-gap.lower { color:var(--caution); }
+.lc-tags > .tc-wait { color:var(--text); }
+.lc-tags > .tc-gap.lower { color:var(--textDim); }
 .lc-tags > .tc-gap { color:var(--positive); }
 .lc-tags > .lc-bestml { color:var(--accent); font-weight:700; }
 .lc-tags > .tc-book, .lc-tags > .tc-book * { font-family:inherit; font-size:inherit; color:var(--textDim); }
@@ -3669,7 +3697,7 @@ b.tr-kind-mu { color:var(--textDim); }
    clears its bar, on the page rather than in a panel, each leg its own card. */
 .nba-pp.pk-today { padding:0; border:0; background:none; box-shadow:none; }
 .pk-th { margin:0 0 12px; }
-.pk-h2 { margin:0; font-family:var(--sans); font-size:22px; font-weight:800; line-height:1.2; letter-spacing:-.02em; text-transform:uppercase; color:var(--text); }
+.pk-h2 { margin:0; font-family:var(--display); font-size:30px; font-weight:700; line-height:1.15; letter-spacing:.04em; text-transform:uppercase; color:var(--text); }
 .pk-tsub { margin:4px 0 0; font-size:14px; line-height:1.45; color:var(--textDim); }
 .pk-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
 .pk-tool { flex:1 1 160px; min-width:0; }
@@ -3683,7 +3711,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-sz.on { border-color:var(--accentFill); background:var(--tintAccent); color:var(--accent); }
 .pk-sz:focus-visible { outline:2px solid var(--accentFill); outline-offset:2px; }
 .pk-tnote { margin:8px 0 14px; font-size:13px; line-height:1.45; color:var(--textDim); }
-.pk-gh { margin:22px 0 0; font-family:var(--sans); font-size:13px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--textDim); }
+.pk-gh { margin:26px 0 0; font-family:var(--display); font-size:22px; font-weight:700; line-height:1.2; letter-spacing:.04em; text-transform:uppercase; color:var(--text); }
 /* "Every game's price" with its Odds / % / Both switch beside it (2026-12-05, the design review's
    step 7), the switch under it where the two do not fit; with Both, a price's chance under it. */
 .pf-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin-top:22px; }
@@ -3739,8 +3767,8 @@ b.tr-kind-mu { color:var(--textDim); }
 .gr-g { display:block; width:46px; height:26px; fill:none; stroke-width:5; stroke-linecap:round; }
 .gr-gt { stroke:var(--board2); }
 .gr-gv { stroke:var(--textFaint); }
-.gr-g.v-up .gr-gv { stroke:var(--positive); }
-.gr-g.v-down .gr-gv { stroke:var(--danger); }
+.gr-g.v-up .gr-gv { stroke:var(--hit); }
+.gr-g.v-down .gr-gv { stroke:var(--miss); }
 .gr-ch .lc-pct { margin-top:-8px; font-size:20px; }
 .gr-ch small { font-size:var(--fsXs); color:var(--textFaint); line-height:1.2; }
 .gr-in > .lc-star { grid-area:st; align-self:end; justify-self:end; width:36px; height:36px; font-size:16px; }
@@ -3750,8 +3778,8 @@ b.tr-kind-mu { color:var(--textDim); }
 .lt { list-style:none; margin:7px 0 0; padding:0; display:flex; flex-direction:column; gap:2px; }
 .tc-legs .lt li, .lt li { display:flex; gap:6px; align-items:baseline; font-size:var(--fsXs); line-height:1.35; color:var(--textDim); }
 .lt i { flex:none; width:10px; font-style:normal; font-size:var(--fsXs); text-align:center; color:var(--textFaint); }
-.lt .lt-up i { color:var(--positive); }
-.lt .lt-down i { color:var(--danger); }
+.lt .lt-up i { color:var(--hit); }
+.lt .lt-down i { color:var(--missText); }
 .lt .lt-check, .lt .lt-check i { color:var(--caution); font-weight:700; }
 .lt .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .tc-legs .gr-tk .lt li:nth-child(n+3) { display:none; }
@@ -3997,7 +4025,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .pod-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin-top:6px; font-family:var(--mono); font-size:13px; color:var(--textDim); }
 .pod-sum .rc-dots { margin-left:0; }
 .pod-sum .u { color:var(--positive); }
-.pod-sum .o { color:var(--danger); }
+.pod-sum .o { color:var(--missText); }
 .pk-pod:not(.min) .pod-sum { display:none; }
 .pk-pod.min .pod-body, .pk-pod.min .pod-more { display:none; }
 .pk-pod.min .pod-cols { gap:12px 28px; }
@@ -4092,7 +4120,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .lol-side.is-over, .lol-side.is-under { border-color:var(--model); color:var(--text); }
 .lol-did { font-size:13px; }
 .lol-hit { color:var(--positive); }
-.lol-miss { color:var(--danger); }
+.lol-miss { color:var(--missText); }
 @media (max-width: 640px) {
   .ufc-bout { padding:12px; }
   .ufc-pair { grid-template-columns:1fr; gap:8px; }
@@ -4154,4 +4182,25 @@ b.tr-kind-mu { color:var(--textDim); }
   .tf thead th { padding-left:0; }
   .tf tbody th { grid-column:1 / -1; width:auto; padding:6px 0 0; }
   .tf tbody td { border-top:0; padding:2px 4px 6px 0; }
+}
+
+/* ---- Rollout steps 1 and 2 (2026-12-11, the owner's canvas redesign) ----------------------
+   Every section title carries its section's colour as a bar at its left: amber for legs, indigo
+   for moneylines, teal for prices and edge bets, pink for hot players, slate for the props cards,
+   sky blue for records, amber where none of these applies. Read from the card a title sits in, so
+   no heading's markup changed. Today's legs is underlined in amber, and the best leg glows in it. */
+.pk-h2, .pk-gh, .tc-title { --sec:var(--secLegs); border-left:6px solid var(--sec); padding-left:10px; }
+.pk-gh[id$="MlH"], .pk-gh:has(+ .tc-legs [data-leg*=":ml:"]), .soc-fav .tc-title { --sec:var(--secMl); }
+.pod-h h2 { font-family:var(--display); font-weight:700; font-size:26px; letter-spacing:.04em; border-left:6px solid var(--secRec); padding-left:10px; }
+.pf-head .pk-gh, .pk-ev-card .tc-title, .pk-check .tc-title { --sec:var(--secPrice); }
+.nba-hot .tc-title { --sec:var(--secHot); }
+.sp-card .tc-title { --sec:var(--secProps); }
+.pk-hist .tc-title { --sec:var(--secRec); }
+.pk-th { padding-bottom:10px; border-bottom:2px solid var(--secLegs); }
+.lc-best { border-color:color-mix(in srgb, var(--secLegs) 55%, var(--border)); border-top:4px solid var(--secLegs);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--secLegs) 18%, transparent), 0 14px 44px color-mix(in srgb, var(--secLegs) 16%, transparent); }
+@media (max-width:900px) {
+  .pk-h2, .pk-th .pk-h2 { font-size:22px; }
+  .pk-gh { font-size:20px; }
+  .tc-title { font-size:21px; line-height:26px; }
 }
