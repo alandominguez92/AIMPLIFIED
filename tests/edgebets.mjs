@@ -284,7 +284,9 @@ const rp = alift('renderPicks');
 // the sportsbook bets, then the site's own entries folded. Since step 5 the slip sits beside the
 // legs once a leg is starred (legsCols, tests/slippanel.mjs). Since 2026-12-05 last night's
 // results sit under all of it, in `after` (tests/podcard.mjs).
-ok(/grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp) && /Today’s legs<\/h2>/.test(rp) && /The site’s own entries today<\/span>/.test(rp),
+// Since 2026-12-11 (the owner's canvas redesign, rollout step 7) last night's results lead the
+// page, then today's legs, Hot players, the bets, the site's entries, soccer props and the record.
+ok(/grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ legsCols \+ picksHotHtml\(\) \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp) && /Today’s legs<\/h2>/.test(rp) && /The site’s own entries today<\/span>/.test(rp),
   'Picks leads with today\'s legs, then the sportsbook bets, then the site\'s own entries');
 // (The state the books' links name rides with them since 2026-10-29: tests/betlinks.mjs.)
 ok(/if \(t\.dataset\.action === 'bank-amount' \|\| t\.dataset\.action === 'bank-cap'( \|\| t\.dataset\.action === 'bank-state')?\)/.test(app) && /localStorage\.setItem\('aimplified_bankroll'/.test(app), 'the bankroll is kept on the device');

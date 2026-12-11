@@ -87,12 +87,14 @@ ok(/^<section class="pk-pod"/.test(F.recapHtml(null, null)) && /<a href="\/track
 
 console.log('\n-- 3. on the page --');
 const rp = lift('renderPicks');
-// Today's legs first, the day's bets and the site's own entries under them, then last night's
-// results over the list's history; with no legs, under the empty card and the day's bets.
-ok(/const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ evBetsHtml\(d\) \+ after;/.test(rp)
-  && (rp.match(/recapHtml\(/g) || []).length === 1, 'today’s legs first; last night under them, the bets and the site’s entries, over the history');
+// Last night's results first since 2026-12-11 (the owner's canvas redesign, rollout step 7; the
+// owner keeps Picks of the day's outcomes on top), then today's legs, Hot players, the day's bets
+// and the site's own entries, then soccer props and the list's history; with no legs, over the
+// empty card. It sat under the bets from 2026-12-05.
+ok(/const pod = recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\);\n\s+const after = soc \+ hist;/.test(rp)
+  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ legsCols \+ picksHotHtml\(\) \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
+  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ pod \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ picksHotHtml\(\) \+ evBetsHtml\(d\) \+ after;/.test(rp)
+  && (rp.match(/recapHtml\(/g) || []).length === 1, 'last night first; then today’s legs, Hot players, the bets and the site’s entries, over the history');
 ok(/Tomorrow’s Last night card grades it\./.test(rp) && !/recap above/.test(rp), 'the site’s entry says where it is graded, not "the recap above"');
 ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own');
 ok(F.PICKS_HEAD === '<div class="pk-th"><h2 class="pk-h2">Today’s legs</h2></div>'

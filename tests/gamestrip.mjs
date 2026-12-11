@@ -41,8 +41,8 @@ ok(/case 'leg-game': state\.legGame = target\.dataset\.game \|\| 'all'; renderPi
 console.log('\n-- the jump menu --');
 const jumps = /const PICK_JUMPS = (\[[\s\S]*?\]\]);/.exec(src);
 const J = jumps ? new Function(`return ${jumps[1]};`)() : [];
-ok(J.map((j) => j[1]).join(',') === 'Today’s legs,Moneylines,Edge bets,Soccer props,Last night,Record', 'one button a section, in the page\'s order');
-ok(J.every((j) => ['legs', 'ml', 'price', 'props', 'rec'].includes(j[2])) && /\.pk-jd\.jd-ml \{ background:var\(--secMl\); \}/.test(css), 'each in its section\'s colour');
+ok(J.map((j) => j[1]).join(',') === 'Last night,Best leg,Today’s legs,Hot players,Moneylines,Edge bets,Soccer props,Record', 'one button a section, in the page\'s order (step 7\'s)');
+ok(J.every((j) => ['legs', 'ml', 'price', 'props', 'rec', 'hot'].includes(j[2])) && /\.pk-jd\.jd-ml \{ background:var\(--secMl\); \}/.test(css), 'each in its section\'s colour');
 ok((rp.match(/for \(const b of grid\.querySelectorAll\('\.pk-jl'\)\) b\.hidden = !pickJumpTarget\(grid, b\.dataset\.to\);/g) || []).length === 2, 'a section not on the page hides its button, with legs or without');
 ok(/\.pk-jump \{ position:sticky; top:calc\(var\(--hdrH\) \+ var\(--sportsH\)\);/.test(css), 'it stays under the sports bar');
 ok(/scroll-margin-top:calc\(var\(--hdrH\) \+ var\(--sportsH\) \+ 64px\)/.test(css), 'a section it jumps to lands clear of the bars');

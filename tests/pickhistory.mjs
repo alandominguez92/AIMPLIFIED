@@ -122,7 +122,7 @@ ok(card(null) === '' && card({ days: [] }) === '', 'nothing is drawn before a da
 // Last in the tail, under last night's results since 2026-12-05 (tests/podcard.mjs); an error has no
 // results, so the strip and the history alone.
 ok(/const soc = socBestStripHtml\(\), hist = pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(app)
-  && /const after = soc \+ recapHtml\([^)]*\) \+ hist;/.test(app) && /Picks unavailable \(\$\{esc\(d\.error\)\}\)\.<\/div><\/section>` \+ soc \+ hist;/.test(app),
+  && /const after = soc \+ hist;/.test(app) && /Picks unavailable \(\$\{esc\(d\.error\)\}\)\.<\/div><\/section>` \+ soc \+ hist;/.test(app),
   'and the Picks tab draws it after the list, in every state');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

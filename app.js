@@ -373,15 +373,20 @@
   // the batter board's own axis, and the line under it names the two and the
   // cushion between -- for an Under, the line above the projection; for an
   // Over (a More), the projection above the line.
-  function projLineHtml(proj, line, side) {
+  function projLineHtml(proj, line, side, labels) {
     if (typeof proj !== 'number' || typeof line !== 'number') return '';
     const axisMax = line <= 1 ? 2 : Math.max(4, Math.ceil(line + 1.5));
+    // The best leg's bar names its two marks where they sit (2026-12-11, the owner's canvas redesign,
+    // rollout step 7): "Line 1.5" over the tick, "Proj 1.3" over the fill's end.
+    const at = (v) => Math.max(3, Math.min(97, v / axisMax * 100));
+    const lab = labels ? `<span class="pb-lab" aria-hidden="true"><span class="pb-l" style="left:${at(line)}%">Line ${esc(String(line))}</span>`
+      + `<span class="pb-p" style="left:${at(proj)}%">Proj ${esc(String(proj))}</span></span>` : '';
     const over = side === 'Over' || side === 'More';
     const cushion = Math.round((over ? proj - line : line - proj) * 100) / 100;
     const gap = cushion > 0 ? `<b class="u">${cushion} cushion</b>`
       : cushion < 0 ? `<b class="o">${Math.abs(cushion)} ${over ? 'short of' : 'over'} the line</b>` : 'right on the line';
     // Each bit wraps whole (2026-11-05): on a phone "cushion" fell to a line of its own.
-    return `<span class="pp-projbar">${miniBar(proj, line, (v) => v / axisMax * 100)}<span class="bw-cush dots"><span class="dots-in">`
+    return `<span class="pp-projbar${labels ? ' pb-big' : ''}">${lab}${miniBar(proj, line, (v) => v / axisMax * 100)}<span class="bw-cush dots"><span class="dots-in">`
       + `<span>proj <b>${esc(String(proj))}</b></span> <span><span class="dot">·</span> line ${esc(String(line))}</span> <span><span class="dot">·</span> ${gap}</span></span></span></span>`;
   }
   // The same bar under a moneyline on Picks of the day (2026-10-28, the
@@ -4980,7 +4985,7 @@
       // grid, so a soccer row opened its panel into a board nobody was looking at.
       case 'nba-hot-all': {
         state.nbaHotAll = !state.nbaHotAll;
-        renderNba();
+        if (state.sport === 'picks') renderPicks(); else renderNba();
         break;
       }
       case 'hot-all': {
@@ -6123,7 +6128,7 @@
   const pickTeamTag = (x) => (pickTeamCode(x) ? `<b class="tc-team">${esc(pickTeamCode(x))}</b> · ` : '');
   // Under a Picks leg: a player's projection against his line, a team's chance
   // against its price (2026-10-28).
-  const pickBarHtml = (x, s) => (s && s.pp ? projLineHtml(x.proj, s.pp.line, s.side) : pickIsTeam(x) ? mlChanceLineHtml(x) : '');
+  const pickBarHtml = (x, s, labels) => (s && s.pp ? projLineHtml(x.proj, s.pp.line, s.side, labels) : pickIsTeam(x) ? mlChanceLineHtml(x) : '');
   function pickFace(x, size) {
     const s = x.spec || {};
     // A UFC moneyline is a fighter's: the photo, not a mark.
@@ -6410,8 +6415,24 @@
   // The jump menu over Picks (2026-12-11, the owner's canvas redesign, rollout step 4): one button a
   // section, in the page's order, each in its section's colour; a section not on the page today
   // hides its button (renderPicks). It stays under the sports bar as the page scrolls.
-  const PICK_JUMPS = [['.pk-today', 'Today’s legs', 'legs'], ['ml', 'Moneylines', 'ml'], ['.pk-ev-card', 'Edge bets', 'price'],
-    ['.sp-best', 'Soccer props', 'props'], ['.pk-pod', 'Last night', 'rec'], ['.pk-hist', 'Record', 'rec']];
+  const PICK_JUMPS = [['.pk-pod', 'Last night', 'rec'], ['.pk-today .lc-best', 'Best leg', 'legs'], ['.pk-today', 'Today’s legs', 'legs'],
+    ['.pk-hot', 'Hot players', 'hot'], ['ml', 'Moneylines', 'ml'], ['.pk-ev-card', 'Edge bets', 'price'], ['.sp-best', 'Soccer props', 'props'],
+    ['.pk-hist', 'Record', 'rec']];
+  // Hot players on Picks (2026-12-11, rollout step 7): the NBA tab's card, read once if Picks opens
+  // first. Its "All" redraws Picks there.
+  let picksHotAsked = false;
+  function picksHotHtml() {
+    if (!state.nbaPp && LIVE_MODE && !picksHotAsked) {
+      picksHotAsked = true;
+      fetchJson('/api/nba-pp').then((pp) => {
+        if (!state.nbaPp && pp && Array.isArray(pp.legs)) state.nbaPp = pp;
+        if (state.sport === 'picks') renderPicks();
+      }).catch(() => {});
+    }
+    const h = state.nbaPp && state.nbaPp.hot;
+    const card = h && h.ready && h.players && h.players.length ? nbaHotCardHtml() : '';
+    return card ? card.replace('<div class="nba-pp nba-hot">', '<div class="nba-pp nba-hot pk-hot">') : '';
+  }
   const pickJumpHtml = () => '<nav class="pk-jump" aria-label="Jump to a section">'
     + PICK_JUMPS.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
   const pickJumpTarget = (grid, to) => (!grid || !to ? null
@@ -6743,7 +6764,7 @@
     // A moneyline's the same on Picks (the owner, 2026-12-08: "let's do the same for Picks"): its
     // chance against what the price needs, then the two clubs' form, where the form is known; a
     // soccer favourite has none, so it keeps its takeaways.
-    const deskBar = fold && (!team || formBlock) ? pickBarHtml(x, x.spec) : '';
+    const deskBar = fold && (!team || formBlock) ? pickBarHtml(x, x.spec, !!best) : '';
     const deskForm = fold && team ? formBlock : '';
     const more = compact ? '' : fold ? (deskBar || trendBlock || deskForm ? `<div class="lc-trend-d">${deskBar}${trendBlock}${deskForm}</div>` : '')
       + legTakeHtml(legTakeaways(x, lcase, [], team), 4, 'lc-take') + whyBtn(false) : [
@@ -6918,9 +6939,16 @@
       + cell('ht', ten.length ? `${hits}/${ten.length}` : '—', ten.length ? sideWord : '', hitCls)
       + `<span class="gr-ch">${chanceGaugeHtml(x.p, c.vTone)}${c.pctB}<small>${esc(c.pSrc)}</small></span>`
       + edge
-      + `<span class="gr-tk">${legTakeHtml(takes, 4)}</span>`
+      + `<span class="gr-tk">${legTakeHtml(takes, 4)}${ten.length ? `<span class="gr-l10" role="img" aria-label="${esc(`${sideWord} ${ln} in ${hits} of his last ${ten.length}, oldest first: ${ten.join(', ')}`)}">`
+        + `<span class="gr-l10k">L${ten.length} <b>${hits}/${ten.length}</b></span><span class="sp-sq">${ten.map((v) => `<i class="${(t.side === 'under' ? v < t.line : v > t.line) ? 'h' : 'm'}"></i>`).join('')}</span></span>` : ''}`
+        + `${ten.length === 10 && hits <= 4 ? `<span class="sp-flag">History disagrees · hit ${hits} of 10</span>` : ''}</span>`
       + c.star
-      + '</div></li>';
+      + '</div>'
+      // Today's best moneyline shows both clubs' record and last five under its row (2026-12-11,
+      // rollout step 7: the owner wants who they played without opening anything).
+      + (c.team && PICK_TOP.ml === id ? (() => { const [aw, hm] = String(game || '').split(' @ ');
+        return aw && hm ? teamFormHtml((x.spec && x.spec.sport) || x.sport, aw, hm, Date.parse(x.commence || ''), null, true).replace('<div class="tf-wrap tf-short">', '<div class="tf-wrap tf-short gr-form">') : ''; })() : '')
+      + '</li>';
   }
   function renderPicks() {
     const grid = document.getElementById('picksGrid');
@@ -6940,7 +6968,11 @@
     // Last night's results under today's (2026-12-05): after the soccer strip, over the history.
     const soc = socBestStripHtml(), hist = pickHistoryHtml(d.record && d.record.history, !!state.daysAll);
     if (d.error) { grid.innerHTML = `<section class="nba-pp pk-card">${PICKS_HEAD}<div class="nfl-empty">Picks unavailable (${esc(d.error)}).</div></section>` + soc + hist; keepFolds(); return; }
-    const after = soc + recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin) + hist;
+    // The page in the redesign's order (2026-12-11, the owner's canvas redesign, rollout step 7): Last
+    // night first, then today's legs, Hot players, the bets, the site's entries, soccer props and
+    // the record. Last night sat under the bets since the page brief.
+    const pod = recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin);
+    const after = soc + hist;
     const legs = (d.legs || []).map(pickAtLine).filter((x) => Date.parse(x.commence) > Date.now());
     if (count) count.textContent = legs.length ? `${legs.length} leg${legs.length === 1 ? '' : 's'}` : '';
     const kinds = d.kinds || {};
@@ -6961,8 +6993,8 @@
         + (rec.voided ? ` · ${rec.voided} void` : '')
       : 'This list keeps its own record from today: each leg on it when its game starts is graded.';
     if (!legs.length) {
-      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>`
-        + `<div class="tc-sub">${recLine}</div>${rules}</div>` + evBetsHtml(d) + after;
+      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + pod + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>`
+        + `<div class="tc-sub">${recLine}</div>${rules}</div>` + picksHotHtml() + evBetsHtml(d) + after;
       for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
       keepFolds();
       syncSlipSection();
@@ -7133,7 +7165,7 @@
     // The slip beside the legs (step 5), once a leg is starred.
     const slipPanel = slipPanelHtml(d);
     const legsCols = slipPanel ? `<div class="pk-cols">${todayCard}${slipPanel}</div>` : todayCard;
-    grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
+    grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + pod + legsCols + picksHotHtml() + bankHtml() + evBetsHtml(d) + siteCard + after;
     for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
     keepFolds();
     syncSlipSection();
