@@ -324,6 +324,17 @@ const wantSide = bare.proj.pts > 21.5 ? 'Over' : 'Under';
 ok(new RegExp(`${wantSide} 21\\.5 points`).test(text(er)) && /PrizePicks’ last, Nov 3/.test(text(er)), `PrizePicks' last number, the side his projection ${bare.proj.pts} takes: ${text(er).slice(0, 110)}`);
 ok(!/class="tc-p/.test(er) && /cushion|short of|right on/.test(text(er)) && /in \d+ of last \d+/.test(text(er)), 'no percentage; how far off and how often he cleared it');
 ok(/data-action="pr-row"/.test(er.split('tc-leg')[0]) && !/data-action="leg-add"/.test(er), 'its star opens the setter, at that number: not taken for this game\'s');
+// Rollout step 5 (2026-12-11, the owner's canvas redesign): a row on PrizePicks' line from an earlier
+// day sorts below the day's PrizePicks lines in its game, and the card says what's waiting.
+{
+  const ec = C.propsCardHtml('nba');
+  const game = ec.split('<div class="sp-match"').find((m) => m.includes(`<b>${bare.name}</b>`)) || '';
+  const rs = game.split('<li class="sp-row').slice(1);
+  const at = rs.findIndex((r) => r.includes(`<b>${bare.name}</b>`));
+  const pp = rs.map((r, i) => (/PrizePicks’ last/.test(r) || /^[^"]*sp-out"/.test(r) ? -1 : i)).filter((i) => i >= 0);
+  ok(at >= 0 && pp.length > 0 && pp.every((i) => i < at), `below his game's ${pp.length} rows on the day's lines (a player who's out stays last)`);
+  ok(/class="tc-wait-note sp-waiting" role="status">1 row still on PrizePicks’ line from an earlier day, dated, below /.test(ec), 'the card says one row is on an earlier day\'s line');
+}
 ok(/expected starter/.test(text(er)) && /title="Started 5 of his team’s last 5"/.test(er), 'started 5 of the last 5: an expected starter');
 state.props = { nba: { ...D, players: [{ ...early, st: [0, 5] }, ...D.players.filter((p) => p !== bare)] } };
 ok(!/expected starter|played \d/.test(text(rowFor(C.propsCardHtml('nba'), bare.name))), 'off the bench: no tag');

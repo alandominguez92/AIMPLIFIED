@@ -6961,7 +6961,7 @@
         + (rec.voided ? ` · ${rec.voided} void` : '')
       : 'This list keeps its own record from today: each leg on it when its game starts is graded.';
     if (!legs.length) {
-      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before.</div>`
+      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>`
         + `<div class="tc-sub">${recLine}</div>${rules}</div>` + evBetsHtml(d) + after;
       for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
       keepFolds();
@@ -7108,7 +7108,7 @@
       + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div></div>'
       + tools
       + (best ? legRow(best, false, '', true)
-        : sport === 'all' && game === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before.</div>' : '')
+        : sport === 'all' && game === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>' : '')
       + group('Props', rest)
       + ppMovedHtml(d.ppMoved, ppOff)
       + entryNextHtml(d.ppNextAt, ppLegs)
@@ -8396,7 +8396,7 @@
       + `${b.asOf ? ` · <span class="pk-asof">priced ${esc(soccerKick(b.asOf))}</span>` : ''}</span>`
       + priceSparkHtml(b.hist) + betLinkHtml(legLink(b)) + booksHtml(b.books)
       + `</div></li>`).join('')}</ol>`
-      : '<div class="tc-wait-note">No DraftKings price beats the sharp line by enough right now.</div>';
+      : '<div class="tc-wait-note">No DraftKings price beats the sharp line by enough right now. The board reads prices every 5 minutes; a bet shows here once one clears.</div>';
     return `<details class="nba-pp pk-card pk-ev-card pk-fold" data-keep="ev"${wide ? ' open' : ''}>${head}${list}${edgeRecordHtml(d && d.edgeRecord)}${priceCheckHtml(d)}</details>`;
   }
   // The edge bets' own record (2026-10-28): won and lost, units, and how many
@@ -10562,7 +10562,7 @@
       + `<div class="sp-hint">${esc(view === 'best' ? 'Each player’s strongest sharp number' : `${PROP_STATS[sport][view][0]}: sharp numbers first, then by projection`)}</div>`
       + spBarHtml(sport, [...stats, 'best'].map((s) => ({ value: s, name: s === 'best' ? 'Best' : PROP_STATS[sport][s][0], n: nStrong[s] || 0 })), view, PROP_STRONG);
     const dist = (x) => (x.v.p == null ? -1 : Math.abs(x.v.fair - 50));
-    let found = 0;
+    let found = 0, staleN = 0, ppN = 0;
     const body = games.map(({ g, i }) => {
       const ps = (d.players || []).filter((p) => p.g === i && (!q || String(p.name).toLowerCase().includes(q)));
       let rows = [];
@@ -10579,8 +10579,13 @@
         rows = ps.map((p) => ({ p, s: view, v: propView(sport, d, g, p, view) })).filter((x) => x.v.real || x.v.proj != null);
       }
       if (!rows.length) return '';
-      rows.sort((a, b) => injOut(a.p) - injOut(b.p) || dist(b) - dist(a) || (b.v.proj || 0) - (a.v.proj || 0));
+      // A row still on PrizePicks' line from an earlier day sorts below tonight's lines (2026-12-11,
+      // rollout step 5): its date tag says so, and it shouldn't outrank a number that can be played.
+      const stale = (x) => (x.v.src === 'last' ? 1 : 0);
+      rows.sort((a, b) => injOut(a.p) - injOut(b.p) || stale(a) - stale(b) || dist(b) - dist(a) || (b.v.proj || 0) - (a.v.proj || 0));
       found += rows.length;
+      staleN += rows.filter((x) => stale(x)).length;
+      ppN += rows.filter((x) => x.v.src === 'pp').length;
       const strong = rows.filter((x) => strongAt(x.p, x.v)).length;
       const mOpen = !!q || games.length === 1 || !!(state.prMatch && state.prMatch[g.id]);
       const mHead = `<button type="button" class="sp-mh" data-action="pr-match" data-sport="${esc(sport)}" data-id="${esc(g.id)}" aria-expanded="${mOpen}">`
@@ -10614,7 +10619,13 @@
           : `<div class="tc-wait-note">No ${view === 'best' ? 'player' : `${esc(name)} number`} at ${PROP_STRONG}%+ right now.</div>`)
         + `<div class="sp-sec" data-anchor="games">${esc(propDayTitle(pd.day, now))}’s games</div>`;
     }
-    return `<div class="nba-pp pk-card sp-card" data-sp="${esc(sport)}">${head}${chips}${top}${body}${nothing}</div>`;
+    // What's waiting (2026-12-11, the owner's canvas redesign, rollout step 5): before PrizePicks
+    // posts the day's numbers, the card says so, what its rows show meanwhile, and when that changes.
+    const sportName = { nba: 'NBA', nhl: 'NHL', nfl: 'NFL' }[sport] || String(sport).toUpperCase();
+    const waitNote = !staleN ? ''
+      : !ppN ? `<div class="tc-wait-note sp-waiting" role="status"><b>PrizePicks hasn’t posted ${esc(pd ? propDayName(pd.day, now) : 'today')}’s ${esc(sportName)} numbers yet.</b> Each row shows his last PrizePicks line, with its date. They’re replaced as PrizePicks posts, often the night before; back on this tab after a couple of minutes, the card reads them again.</div>`
+        : `<div class="tc-wait-note sp-waiting" role="status">${staleN} row${staleN === 1 ? '' : 's'} still on PrizePicks’ line from an earlier day, dated, below ${esc(pd ? propDayName(pd.day, now) : 'today')}’s lines until PrizePicks posts theirs.</div>`;
+    return `<div class="nba-pp pk-card sp-card" data-sp="${esc(sport)}">${head}${chips}${waitNote}${top}${body}${nothing}</div>`;
   }
   // Back on a tab after two minutes, the card alone: the reads land through the day.
   async function refreshProps(sport) {

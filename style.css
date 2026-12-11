@@ -2785,7 +2785,13 @@ b.tr-kind-mu { color:var(--textDim); }
 .feed-warn { margin:12px 0 0; padding:8px 12px; font-size:12.5px; line-height:1.45; color:var(--caution); background:var(--cautionTint); border:1px solid color-mix(in srgb, var(--caution) 45%, var(--border)); border-radius:8px; }
 .feed-warn[hidden] { display:none; }
 .feed-warn div + div { margin-top:4px; }
-.tc-wait-note { margin-top:6px; font-size:12px; line-height:1.45; color:var(--caution); }
+/* A note for what isn't here yet (2026-12-11, the owner's canvas redesign, rollout step 5): a calm
+   box in the text's colour with a gray rule at its left, saying what's missing and when it fills.
+   It was small amber text. */
+.tc-wait-note { margin-top:10px; padding:10px 12px; border-left:3px solid var(--flag); border-radius:6px;
+  background:color-mix(in srgb, var(--text) 4%, transparent); font-size:14px; line-height:1.5; color:var(--text); }
+.tc-wait-note b { font-weight:700; }
+.sp-waiting { border-left-color:var(--secLegs); }
 .pr-start { font-family:var(--sans); font-size:var(--fsSm); letter-spacing:0; text-transform:none;
   color:var(--positive); border:1px solid color-mix(in srgb, var(--positive) 45%, var(--border)); border-radius:4px; padding:1px 5px; display:inline-block; max-width:100%; }
 .pk-mlb-note { margin:10px 0; font-size:13px; line-height:1.5; color:var(--textDim); }

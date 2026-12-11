@@ -142,7 +142,7 @@ default with Show / Copy, and the app-vs-Safari note in plain words.
 | 2 | sky-blue hits, gray misses, outlined ⚠ warnings, no red on legs | PR #2 |
 | 3 | compact prop rows: Chance or Edge, L10 squares, History disagrees | PR #3 |
 | 4 | games strip (start-time order) + sticky jump menu | PR #4 |
-| 5 | empty and waiting states that say what is missing and when it fills | |
+| 5 | empty and waiting states that say what is missing and when it fills | PR #5 |
 | 6 | phone pass at 390 and 320 | |
 | 7 | Picks page order and Last night / best leg / moneyline cards | |
 | 8 | Why panel (needs the data work below) | |
@@ -165,7 +165,7 @@ Check what is already stored before adding anything.
 
 - Cooper Flagg's assists projection read 6.4 in Top legs and 6.8 in the props list
   on the same load (Dec 10). Find which source each uses.
-- Old PrizePicks lines are labelled ("PrizePicks' last, Dec 6") but sort in with
-  tonight's. Sort them below, or dim them.
+- Old PrizePicks lines ("PrizePicks' last, Dec 6") sort below the day's lines in
+  the props card since step 5 (PR #5).
 - Soccer's "All of today's matches are under way" counts matches with player props
   only; say "matches with player props".
