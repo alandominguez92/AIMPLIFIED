@@ -14,3 +14,5 @@ tools/
 tests/
 *.md
 finalpreview.html
+# The owner's approved design boards and before/after shots (2026-12-12): in the repo, never served.
+design/

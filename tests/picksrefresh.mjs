@@ -114,7 +114,13 @@ ok(/grid\.innerHTML = rfTopHtml\(games, game, nAll\) \+ mlbUnreadHtml\(d\) \+ ni
   'the board\'s order: title, Last night, best leg, legs, Hot players, Moneylines, edge bets, record');
 ok(!/legView|leg-sport|bankHtml|siteCard|socBestStripHtml|trendLookHtml|pk-rules/.test(rp), 'none of what the board left off');
 ok(/const PICK_JUMPS = \[\['\.rf-ln', 'Last night', 'rec'\], \['\.rf-bsec', 'Best leg', 'legs'\], \['\.rf-legs', 'Legs', 'legs'\], \['\.rf-hot', 'Hot players', 'hot'\],\n\s+\['\.rf-mls', 'Moneylines', 'ml'\], \['\.rf-edge', 'Edge bets', 'price'\], \['\.rf-rec', 'Record', 'rec'\]\];/.test(src), 'the jump menu, one a section');
-ok(/Aimplified is a sports analytics and entertainment product\. Nothing here is gambling advice\. Past results do not predict future ones\. 21\+ where applicable\. Gambling problem\? Call 1-800-GAMBLER\./.test(html), 'the board\'s footer');
+// The owner, Dec 12: the board's shorter footer was placeholder text. Every sentence of the live one stays,
+// word for word, set in the board's style (a top border, 13px, --flag, line-height 1.6).
+const foot = (html.match(/<footer>([\s\S]*?)<\/footer>/) || [])[1] || '';
+ok(foot.includes('Aimplified is a sports analytics and entertainment product. Nothing here is gambling advice. Projections are model outputs with stated uncertainty — respect the intervals. 21+ where applicable. If you or someone you know has a gambling problem, call 1-800-GAMBLER.')
+  && /is not affiliated with, endorsed by, or licensed by the NBA, the NHL, the NFL, MLB, any soccer league or federation, any team, PrizePicks or any sportsbook\./.test(foot)
+  && /© 2026 Aimplified · Data: /.test(foot) && ['Methodology', 'Terms &amp; Disclaimer', 'Privacy', 'Responsible Play'].every((w) => foot.includes(w)), 'the live footer, every sentence');
+ok(/footer \{ border-top-color:var\(--headerRule\); margin-top:56px; font-size:13px; line-height:1\.6; color:var\(--flag\); \}/.test(css) && /--flag:#8a93a3;/.test(css) && /--flag:#6b7383;/.test(css), 'in the board\'s style: 13px, #8A93A3 (light #6B7383), line-height 1.6');
 
 console.log('\n-- 5. the board\'s colours --');
 const dark = (css.match(/:root[^{]*\{([\s\S]*?)\n\}/) || [])[1] || '', light = (css.match(/\[data-theme="light"\] \{([\s\S]*?)\n\}/) || [])[1] || '';
