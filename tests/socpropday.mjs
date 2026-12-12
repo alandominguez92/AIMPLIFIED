@@ -120,7 +120,8 @@ CLOCK = NOW + 2.5 * H;
 state.socProps = { ...board, matches: board.matches.filter((m) => m.id === 'TMRW1'),
   underway: [...board.underway, { id: 'NEXT1', league: 'epl', commence: iso(NOW + 2 * H), home: 'Fulham', away: 'Tottenham Hotspur' }] };
 h = text(F.socPropsCardHtml());
-ok(h.includes('All of today’s matches are under way. Tomorrow’s match shows here once the last one is over, by about 4:00 PM.') && !/Aston Villa|AVL/.test(h),
+// 2026-12-12, the Soccer board's copy fix: "matches with player props" (a later fixture can still be on the price table).
+ok(h.includes('All of today’s matches with player props are under way. Tomorrow’s match shows here once the last one is over, by about 4:00 PM.') && !/Aston Villa|AVL/.test(h),
   `all of today's under way: tomorrow's waits, and when it comes ("${(/All of[^.]+\.[^.]+\./.exec(h) || [''])[0]}")`);
 // ESPN calls both over: they leave the list, and tomorrow's shows.
 state.socProps = { ...state.socProps, underway: [] };

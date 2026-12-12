@@ -4563,11 +4563,11 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
    .rf-seg, .rf-game, .rf-pb); the board's values from the same tokens. Sizes under the floor on the
    board (a tile's label, a dated line under a pick) take --fsXs (tests/typefloor.mjs). */
 .stab-n { font-size:12px; font-weight:700; letter-spacing:0; padding:2px 8px; border-radius:999px; background:var(--chipGray); color:var(--text); }
-#nbaBoard .sec-head, #nhlBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
-#nbaBoard .sec-head h2, #nhlBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
-#nbaBoard .sec-head .count, #nhlBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
-#nbaNote, #nhlNote { margin:0 0 14px; font-size:14px; color:var(--text3); }
-#nbaGrid, #nhlGrid { display:flex; flex-direction:column; gap:44px; }
+#nbaBoard .sec-head, #nhlBoard .sec-head, #soccerBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
+#nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
+#nbaBoard .sec-head .count, #nhlBoard .sec-head .count, #soccerBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
+#nbaNote, #nhlNote, #soccerBoard > .soc-note { margin:0 0 14px; font-size:14px; color:var(--text3); }
+#nbaGrid, #nhlGrid, #soccerGrid { display:flex; flex-direction:column; gap:44px; }
 .nb-top { gap:14px; }
 .rf-c-props { --sec:var(--secProps); }
 /* The controls in one panel. */
@@ -4737,8 +4737,8 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ml .rf-chip { font-size:13px; padding:4px 10px; }
 .nb-mli { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); }
 @media (max-width:640px) {
-  #nbaGrid, #nhlGrid { gap:30px; }
-  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2 { font-size:36px; }
+  #nbaGrid, #nhlGrid, #soccerGrid { gap:30px; }
+  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2 { font-size:36px; }
   .nb-panel { gap:12px 16px; }
   .nb-cards, .nb-hgrid { grid-template-columns:1fr; }
   .nb-card { padding:16px; }
@@ -4762,4 +4762,57 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
   /* The stat chips in one row that scrolls, as the board's phone has them. */
   .nb-stats { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px; }
   .nb-stats::-webkit-scrollbar { display:none; }
+}
+
+/* The Soccer board (2026-12-12, the owner's approved "Soccer board": design/soccer/). The NBA and NHL
+   boards' parts; new here: the record's units, the amber Next card, the waiting cards, the 3-way table
+   (cards on a phone), the Hot card's one tile. */
+.sc-u { color:var(--text3); }
+.sc-u.up { color:var(--hit); }
+.sc-next { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--secLegs); border-radius:14px; padding:16px 18px; display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center; }
+.sc-nx { display:flex; flex-direction:column; gap:4px; flex:1 1 260px; min-width:0; }
+.sc-nk { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--secLegs); }
+.sc-nx b { font-size:18px; color:var(--text); }
+.sc-nx > span:last-child { font-size:14px; color:var(--text2); }
+.sc-nts { display:flex; gap:10px; flex-wrap:wrap; }
+.sc-nt { background:var(--well); border-radius:10px; padding:10px 14px; }
+.sc-nt span { font-size:12px; font-weight:700; color:var(--text3); }
+.sc-nt p { margin:2px 0 0; font-size:18px; font-weight:800; color:var(--text); }
+.rf-game.sc-g { min-width:150px; }
+.sc-wait { background:var(--panel); border:1px dashed var(--border); border-radius:14px; padding:18px 20px; display:flex; gap:14px; align-items:flex-start; }
+.sc-clock { flex:none; color:var(--text3); }
+.sc-wait b { font-size:16px; color:var(--text); }
+.sc-wait p { margin:6px 0 0; font-size:14px; line-height:1.5; color:var(--text2); }
+.sc-tbl { background:var(--panel); border:1px solid var(--rule); border-radius:14px; overflow:hidden; }
+.sc-pr { display:grid; grid-template-columns:minmax(0, 2.6fr) repeat(3, minmax(0, .7fr)) minmax(0, 1.5fr) minmax(0, .7fr) minmax(0, .9fr); gap:8px; align-items:center; padding:12px 16px; border-top:1px solid var(--rule); font-size:15px; cursor:pointer; }
+.sc-pr.sc-ph { border-top:0; padding:14px 16px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text3); cursor:default; }
+.sc-pr:not(.sc-ph):hover { background:var(--cell); }
+.sc-pr.val { background:var(--hitTint); }
+.sc-h1, .sc-h2, .sc-h3, .sc-c { text-align:center; }
+.sc-h5, .sc-h6, .sc-fair, .sc-val { text-align:right; }
+.sc-fx { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.sc-fn { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-weight:800; color:var(--text); }
+.sc-fn i { font-style:normal; font-weight:400; color:var(--text3); }
+.sc-fs { font-size:13px; color:var(--text3); }
+.sc-c { font-family:var(--mono); color:var(--text2); }
+.sc-c.fav, .sc-ct.fav p { font-weight:800; color:var(--text); }
+.sc-lead { color:var(--text); min-width:0; }
+.sc-fair { font-family:var(--mono); color:var(--text); }
+.sc-chev { color:var(--text3); font-size:12px; }
+.sc-cards { display:none; }
+.sc-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; cursor:pointer; }
+.sc-ch { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.sc-ch > span:last-child { font-size:12px; color:var(--text3); text-align:right; }
+.sc-cts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; text-align:center; }
+.sc-ct { background:var(--well); border-radius:8px; padding:6px; min-width:0; }
+.sc-ct span { font-size:12px; font-weight:700; color:var(--text3); text-transform:uppercase; }
+.sc-ct p { margin:2px 0 0; font-family:var(--mono); font-size:16px; color:var(--text2); }
+.sc-cl { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:var(--text2); }
+.sc-cl b { color:var(--text); }
+.sc-hts { grid-template-columns:minmax(0, 1fr); }
+.nb-vl b { white-space:nowrap; }
+@media (max-width:640px) {
+  .sc-tbl { display:none; }
+  .sc-cards { display:flex; flex-direction:column; gap:8px; }
+  .sc-next { padding:14px; }
 }

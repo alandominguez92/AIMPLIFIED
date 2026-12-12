@@ -479,7 +479,8 @@ ok(/Not enough games read yet: opponents are ranked once 14 teams have played 5,
 state.hot.soccer = null;
 ok(card('soccer') === '', 'no list: no section');
 // Under the moneylines and the table since 2026-11-17 (the page brief's step 7), as on the other tabs.
-ok(/const tab = \(table\) => socRecordHtml\(\) \+ parts\.top \+ socPropsCardHtml\(\) \+ parts\.ml\(table\) \+ hotCardHtml\('soccer'\);/.test(app), 'on the tab, under the moneylines and the table');
+// 2026-12-12, the Soccer board (tests/soccerboard.mjs): the board's Hot players, between Prices and Search props.
+ok(/socPriceHtml\(fx, game, now\) \+ nbHotHtml\(game, fx\.list\) \+ socSearchHtml/.test(app), 'on the tab, under every fixture\'s price');
 ok(/fetchJson\('\/api\/hot-players\?sport=soccer'\)/.test(app), 'and fetched with it');
 ok(/case 'hot-all': \{[\s\S]{0,260}renderSoccer\(\)/.test(app), 'the tap redraws the tab');
 

@@ -78,7 +78,17 @@ const count = () => el.soccerCount.textContent;
 const tap = (b) => (b ? F.dispatchAction({ dataset: { action: 'ml-later', sport: b.sport, day: b.day }, getAttribute: (k) => (k === 'aria-expanded' ? b.expanded : null) }, null)
   : ok(false, 'there is a button to tap'));
 
-if (F) {
+// 2026-12-12, the Soccer board (the owner's approved board, design/soccer/): tomorrow's fixtures show at
+// once, below today's, and the fixtures strip takes the league buttons' place, so the scenes below
+// (the next day behind "Show them now", the league buttons) belong to the old table. The board's two
+// days are tests/soccerboard.mjs's; here, that the board draws them.
+const board = /fx = socFixtures\(now\)/.test(src.slice(src.indexOf('function renderSoccerGrid(')));
+if (board) {
+  console.log('\n-- the Soccer board --');
+  ok(/const days = \[\.\.\.new Set\(list\.map/.test(src) || /days:/.test(src.slice(src.indexOf('function socFixtures('), src.indexOf('function socFixtures(') + 1600)), 'the board lists the next two days at once (socFixtures)');
+  ok(/Sunday’s fixtures show here now|fixtures show here now, below today’s/.test(src), 'and says so under the table');
+}
+if (F && !board) {
   console.log('\n-- 5:06 AM Wednesday: Thursday is the matchday --');
   state.soccer = sent('2026-11-12', '2026-11-13');
   F.renderSoccer();

@@ -108,7 +108,7 @@ ok(/Search a player, team or stat \(points, shots, saves…\)/.test(src) && /goa
 // 2026-12-12: the jump menu looked only inside #picksGrid and #nbaGrid, so on the NHL tab it fell back
 // to the hidden Picks grid and went nowhere.
 ok(/target\.closest\('[^']*#nhlGrid[^']*'\)/.test(src), 'the jump menu scrolls within the NHL tab');
-ok(/id="nhlBoard"/.test(html) && /#nbaBoard \.sec-head h2, #nhlBoard \.sec-head h2 \{/.test(css), 'the NHL title styled as the NBA\'s');
+ok(/id="nhlBoard"/.test(html) && /#nbaBoard \.sec-head h2, #nhlBoard \.sec-head h2[, ]/.test(css), 'the NHL title styled as the NBA\'s');
 ok(/\.nb-noside \{/.test(css) && !/--positive|--danger|#e5484d|#30a46c/i.test(css.slice(css.indexOf('/* The NHL board (2026-12-12'))), 'the new styles: no red, no green');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

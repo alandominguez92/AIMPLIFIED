@@ -4928,7 +4928,7 @@
         const sp = target.dataset.sport;
         state.prHow = { ...(state.prHow || {}), [sp]: !(state.prHow && state.prHow[sp]) };
         // The NBA unders card's note (2026-11-24) folds the same way, on the NBA tab.
-        if (sp === 'soccer') renderSoccer(); else propRedraw(sp.startsWith('nba-') ? 'nba' : sp.startsWith('nhl-') ? 'nhl' : sp);
+        if (sp === 'soccer') renderSoccer(); else propRedraw(sp.startsWith('nba-') ? 'nba' : sp.startsWith('nhl-') ? 'nhl' : sp.startsWith('soccer-') ? 'soccer' : sp);
         break;
       }
       case 'pr-stat': spSwitch(target.dataset.sport, () => { state.prStat = { ...(state.prStat || {}), [target.dataset.sport]: target.dataset.stat }; propRedraw(target.dataset.sport); }); break;
@@ -4963,6 +4963,7 @@
         propRedraw(k.split(':')[0]);
         break;
       }
+      case 'soc-all-rows': state.socAllRows = !state.socAllRows; renderSoccer(); break;
       case 'socp-all': state.socAll = { ...(state.socAll || {}), [target.dataset.id]: true }; renderSoccer(); break;
       // From the Picks tab's strip: the Soccer tab, on that stat, with the
       // row's line setter open and in view.
@@ -9322,14 +9323,18 @@
         goals: 'goals', goal: 'goals', g: 'goals', blocks: 'blocks', block: 'blocks', blk: 'blocks', 'blocked shots': 'blocks', hits: 'hits', hit: 'hits',
         saves: 'saves', save: 'saves', sv: 'saves', 'goalie saves': 'saves' },
       search: 'Search a player, team or stat (points, shots, saves…)' },
+    // The Soccer board (2026-12-12): its own strip, table and search (socFixtures, socPriceHtml,
+    // socSearchHtml); the shared parts read only its name, its board and its row toggle.
+    soccer: { title: 'Soccer', nick: (n) => String(n || ''), codes: () => ({}), board: () => state.soccer, open: 'soccerOpen', toggle: 'soccer-toggle', ml: 'soccer_fav',
+      stats: [], abbr: {}, short: {}, words: {}, search: 'Search a player or club' },
   };
   const nbCfg = () => NB_SPORTS[nbSp];
   const nbNick = (n) => nbCfg().nick(n);
   // The game picked on a tab's strip, its search sort and "every line": one each a sport.
   const nbPer = (k) => (state[k] && typeof state[k] === 'object' ? state[k][nbSp] : undefined);
   const NB_JUMPS = [['.nb-legs', 'Top legs', 'legs'], ['.nb-hot', 'Hot players', 'hot'], ['.nb-price', 'Prices', 'price'], ['.nb-search', 'Search props', 'props'], ['.nb-mls', 'Moneylines', 'ml']];
-  const nbJumpHtml = () => '<nav class="pk-jump nb-jump" aria-label="Jump to a section">'
-    + NB_JUMPS.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
+  const nbJumpHtml = (jumps = NB_JUMPS) => '<nav class="pk-jump nb-jump" aria-label="Jump to a section">'
+    + jumps.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
   // A club's code from its full name ("Minnesota Timberwolves": MIN): the team-form read's, else the
   // code its nickname has.
   function nbCode(name) {
@@ -9390,7 +9395,7 @@
   }
   // The controls in one panel, as the board has them: View, Entry size (its break-even in the label),
   // Last games. The buttons are the site's own (leg-view, entry-size, trend-look).
-  function nbControlsHtml() {
+  function nbControlsHtml(noLook) {
     const view = pickLegView();
     const size = PP_BREAK_EVEN[state.entrySize] ? state.entrySize : 2;
     const be = PP_BREAK_EVEN[size];
@@ -9401,7 +9406,7 @@
     return '<div class="nb-panel">'
       + seg([nbSp + 'ViewLbl', 'View'], [['simple', 'Simple'], ['detailed', 'Detailed']].map(([v, l]) => btn(v === view, `data-action="leg-view" data-view="${v}"`, l)).join(''))
       + seg([nbSp + 'SizeLbl', `Entry size · ${esc(name)} needs ${be[1]}%`], [2, 3, 4, 5, 6].map((n) => btn(n === size, `data-action="entry-size" data-n="${n}"`, n)).join(''))
-      + seg([nbSp + 'LookLbl', 'Last games'], [['bars', 'Bars'], ['squares', 'Squares']].map(([v, l]) => btn(v === look, `data-action="trend-look" data-look="${v}"`, l)).join(''))
+      + (noLook ? '' : seg([nbSp + 'LookLbl', 'Last games'], [['bars', 'Bars'], ['squares', 'Squares']].map(([v, l]) => btn(v === look, `data-action="trend-look" data-look="${v}"`, l)).join('')))
       + '</div>';
   }
   // The games strip: All, then each game with its start, both marks and codes, its players with a
@@ -9525,7 +9530,7 @@
     const simple = pickLegView() === 'simple';
     return `<article class="nb-card${lead ? ' lead' : ''}${on ? ' on' : ''}">`
       + `<div class="nb-ct">${pickFace(x, 44)}<div class="nb-cw"><h3>${esc(pk.name)}</h3>${pk.side ? `<p class="nb-cp">${esc(`${pk.side} ${pk.line} ${pk.rest}`.trim())}</p>` : ''}`
-      + `<p class="nb-cs">${esc([s.team, pickGameLabel(x), nbTime(x.commence)].filter(Boolean).join(' · '))}</p></div>`
+      + `<p class="nb-cs">${esc([pickIsTeam(x) ? '' : s.team, pickGameLabel(x), nbTime(x.commence)].filter(Boolean).join(' · '))}</p></div>`
       + `<div class="nb-cn"><b class="${m.up ? 'up' : ''}">${pct0(x.p)}</b><span>${rfSrc(x)} chance</span></div></div>`
       + nbCardChips(x, ctx)
       + ((dk || bar) ? `<div class="nb-cd">${dk}${bar}</div>` : '')
@@ -9609,12 +9614,12 @@
   // run going on, the side at PrizePicks' number); a lead, not a pick.
   // The NHL's (2026-12-12, the NHL board): the site's NHL runs, its words (HOT_LEAGUE.nhl); untested in
   // the NHL, so "No side shown" where the NBA has its two numbers.
-  const nbHotMk = (k) => (nbSp === 'nhl' ? HOT_LEAGUE.nhl.mk[k] : NBA_HOT_MK[k]) || k;
+  const nbHotMk = (k) => (HOT_LEAGUE[nbSp] ? HOT_LEAGUE[nbSp].mk[k] : NBA_HOT_MK[k]) || k;
   function nbHotCardHtml(p, m, rest) {
     const most = m.pos <= m.of / 2, place = most ? m.pos : m.of - m.pos + 1;
     const opp = p.oppNick || nbNick(p.oppName);
     const w = `${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'}`;
-    const lg = nbSp === 'nhl' ? HOT_LEAGUE.nhl : null;
+    const lg = HOT_LEAGUE[nbSp] || null, soc = nbSp === 'soccer';
     const allows = lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase()}`}`
       : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`;
     const untested = !m.read && (m.lastSeason == null || m.tested === false);
@@ -9629,27 +9634,33 @@
       + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${opp} · ${nbTime(p.commence)}`)}${lg ? '' : nbaCardInjTag(p)}</span></div></div>`
       + `<div class="rf-chips"><span class="nb-pink">${esc(`${nbHotMk(m.market)} · ${m.run} in a row`)}</span>${rfChip('n', allows)}</div>`
       + `<p class="nb-h5">${esc(String(m.last5))} last five · ${esc(hotAvg(m))} ${m.lastSeason != null ? 'last season' : 'season'}</p>`
-      + (cells ? `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div><span class="nb-cap">Last ${m.last10.length}, oldest → latest</span>` : '')
-      + (lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
+      + (cells ? `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div><span class="nb-cap">${soc ? 'Last starts' : `Last ${m.last10.length}`}, oldest → latest</span>` : '')
+      + (soc ? (() => { const g = lg.goesOn(m); return g ? `<div class="nb-hts sc-hts">${tile('Next start above his average', `~${g.pct}%`, g.of)}</div>` : ''; })()
+        + (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
+        + '<span class="nb-cap">No side vs PrizePicks\' line (no soccer line history yet)</span></article>'
+      : '')
+      + (soc ? '' : lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
       + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs last season · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>')
-      + (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
-      + (lg ? '' : `<span class="nb-cap">A lead, not a pick · ${foot}</span>`) + '</article>';
+      + (soc ? '' : (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
+      + (lg ? '' : `<span class="nb-cap">A lead, not a pick · ${foot}</span>`) + '</article>');
   }
   function nbHotHtml(game, games) {
-    const nhl = nbSp === 'nhl';
-    const h = nhl ? state.hot && state.hot.nhl : state.nbaPp && state.nbaPp.hot;
+    const nhl = nbSp === 'nhl', soc = nbSp === 'soccer';
+    const h = nhl || soc ? state.hot && state.hot[nbSp] : state.nbaPp && state.nbaPp.hot;
     if (!h) return '';
     const n = (h.players || []).length;
-    const how = !!(state.prHow && state.prHow[nhl ? 'nhl-hot' : 'nba-hot']);
-    const head = rfHead(nbSp + 'HotH', 'Hot players', 'hot', `Five+ games in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`);
-    const note = nhl ? `<p class="rf-note">A lead, not a pick: runs like these haven't been tested in the NHL, so no side is shown. Last season they went on about 47% of the time. <button type="button" class="rf-link" data-action="pr-how" data-sport="nhl-hot" aria-expanded="${how}">More ${how ? '▾' : '▸'}</button></p>`
+    const how = !!(state.prHow && state.prHow[nhl ? 'nhl-hot' : soc ? 'soccer-hot' : 'nba-hot']);
+    const head = rfHead(nbSp + 'HotH', 'Hot players', 'hot', `Five+ ${soc ? 'starts' : 'games'} in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`);
+    const note = soc ? `<p class="rf-note">A lead, not a pick. ‘Run goes on’ means his next start beats his own average, not PrizePicks' number. <button type="button" class="rf-link" data-action="pr-how" data-sport="soccer-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
+      + (how ? `<div class="nb-how"><p>${esc(HOT_LEAGUE.soccer.rated)}</p></div>` : '')
+      : nhl ? `<p class="rf-note">A lead, not a pick: runs like these haven't been tested in the NHL, so no side is shown. Last season they went on about 47% of the time. <button type="button" class="rf-link" data-action="pr-how" data-sport="nhl-hot" aria-expanded="${how}">More ${how ? '▾' : '▸'}</button></p>`
       + (how ? `<div class="nb-how"><p>${esc(HOT_LEAGUE.nhl.rated)}</p></div>` : '')
       : `<p class="rf-note">Last season the number had usually caught up by now: the Under beat the Over, most of all against soft teams. <button type="button" class="rf-link" data-action="pr-how" data-sport="nba-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
       + (how ? `<div class="nb-how"><p>Each run is against the team he plays, ranked for that stat. Last season runs like these went on about ${h.early ? "77% of the time, but the Over at PrizePicks' number landed 53%" : "64% of the time, but the Over at PrizePicks' number landed 45%"}. Under 10 games it is the last five or more above last season's average. ${NBA_HOT_EARLY_READ}</p>`
         + ((h.players || []).some((p) => p.markets.some((m) => m.tested === false)) ? `<p>${NBA_HOT_NEW_NOTE}</p>` : '') + '</div>' : '');
     if (!h.ready) return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}<p class="rf-note">Not enough games yet. A player needs ${h.gamesNeeded} games, and opponents are ranked once ${h.teamsNeeded} teams have played ${h.gamesNeeded}: ${h.teamsReady} have so far.</p></section>`;
-    const all = nhl ? !!(state.hotAll && state.hotAll.nhl) : !!state.nbaHotAll;
-    const isSoft = (m) => m.third === 'soft', replayed = (m) => m.tested !== false;
+    const all = nhl || soc ? !!(state.hotAll && state.hotAll[nbSp]) : !!state.nbaHotAll;
+    const isSoft = (m) => m.third === 'soft', replayed = (m) => (soc ? SOC_HOT_REPLAYED.has(m.market) : m.tested !== false);
     const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
     const players = outLast(h.players || []).filter(inGame);
     const soft = players.filter((p) => p.markets.some(isSoft))
@@ -9662,7 +9673,7 @@
       return nbHotCardHtml(p, top, runs.filter((m) => m !== top));
     };
     const more = all || players.length > shown.length
-      ? `<button type="button" class="rf-btn nb-more" data-action="${nhl ? 'hot-all" data-sport="nhl' : 'nba-hot-all'}" aria-expanded="${all}">${all ? 'Soft teams only ▴' : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
+      ? `<button type="button" class="rf-btn nb-more" data-action="${nhl || soc ? `hot-all" data-sport="${nbSp}` : 'nba-hot-all'}" aria-expanded="${all}">${all ? 'Soft teams only ▴' : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
     return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}`
       + (shown.length ? `<div class="nb-hgrid">${shown.map(card).join('')}</div>` : `<p class="rf-note">No one is on a run against a soft team${game === 'all' ? ' in the next games' : ' in this game'}.</p>`)
       + more + '</section>';
@@ -9887,9 +9898,9 @@
   // ---- Moneylines ----
   // The short view: a row a favourite Picks prices, an indigo edge, the club's mark, the price at
   // DraftKings, the chance against what the price needs, the gap to it, the game's injury notes.
-  function nbMlHtml(mls, game) {
+  function nbMlHtml(mls, game, help) {
     const xs = mls.filter((x) => game === 'all' || String((x.spec && x.spec.gamePk) || '') === game);
-    const head = rfHead(nbSp + 'MlH', 'Moneylines', 'ml', 'Short view · <button type="button" class="rf-link" data-action="set-sport" data-sport="picks">full cards on Picks →</button>');
+    const head = rfHead(nbSp + 'MlH', 'Moneylines', 'ml', help ? esc(help) : 'Short view · <button type="button" class="rf-link" data-action="set-sport" data-sport="picks">full cards on Picks →</button>');
     const row = (x) => {
       const nick = nbNick(pickShortName(x));
       const [a, h] = pickGameLabel(x).split(' @ ').map((s) => s.trim());
@@ -10911,6 +10922,8 @@
       fetchJson('/api/soccer-props?expected=1').catch(() => null),
       fetchJson('/api/hot-players?sport=soccer').catch(() => null),
     ]);
+    // The clubs' crests and codes on the board (2026-12-12): the team-form read, by name.
+    teamFormFetch('soccer').then((n) => { if (n && state.soccer) renderSoccer(); });
     state.soccer = d === 'unreachable' ? { games: [], empty: true, error: 'unreachable' }
       : ((d && Array.isArray(d.games)) ? d : { games: [], empty: true });
     state.socProps = pp && Array.isArray(pp.matches) ? pp : null;
@@ -11165,6 +11178,7 @@
     if (sport === 'nba') renderNba();
     if (sport === 'nhl') renderNhl();
     if (sport === 'nfl') renderNfl();
+    if (sport === 'soccer') renderSoccer();
   }
   // A line set here is PrizePicks' number: saved a moment after the last tap, as soccer's are,
   // and graded at that number.
@@ -11431,7 +11445,8 @@
   function propDayWait(pd, now, noun = 'game') {
     const at = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(pd.overBy));
     const nouns = noun === 'match' ? 'matches' : `${noun}s`;
-    return `All of ${propDayName(pd.day, now) === 'today' ? 'today' : propDayTitle(pd.day, now)}’s ${nouns} are under way.`
+    // "with player props" (2026-12-12, the Soccer board): the day is the props fixtures', and a later match can still be on the price table.
+    return `All of ${propDayName(pd.day, now) === 'today' ? 'today' : propDayTitle(pd.day, now)}’s ${nouns}${noun === 'match' ? ' with player props' : ''} are under way.`
       + (pd.nextDay ? ` ${propDayTitle(pd.nextDay, now)}’s ${pd.nextN === 1 ? `${noun} shows` : `${pd.nextN} ${nouns} show`} here once the last one is over, by about ${at}.` : '');
   }
   // A game's start on the cards: the time alone, the card being one day's (2026-11-08, the owner's yes).
@@ -11798,6 +11813,279 @@
   // The props card's stat chips scroll sideways and every redraw replaces
   // them: the scroll is kept, and the chip picked is brought into view (from
   // the Picks strip it was off the right edge).
+  // ---- The Soccer board (2026-12-12, the owner's approved "Soccer board": design/soccer/) ----------
+  // The NBA and NHL boards' parts with soccer's data: the record line under the title, the controls
+  // (no Last games: soccer rows carry no game log), the amber "Next" card on a night with nothing to
+  // pick, the fixtures strip (today's and the next day's, at once: they waited behind "Show them
+  // now"), Top legs, the 3-way price table, Hot players, Search props and Moneylines. Before it (the
+  // page brief's step 7, 2026-11-17): the record, today's legs, the props card, the moneylines over
+  // the table, Hot players, with league buttons over the lot.
+  const SOC_JUMPS = [['.nb-legs', 'Top legs', 'legs'], ['.nb-price', 'Prices', 'price'], ['.nb-hot', 'Hot players', 'hot'], ['.nb-search', 'Search props', 'props'], ['.nb-mls', 'Moneylines', 'ml']];
+  const SOC_SEARCH_STATS = ['shots', 'sot', 'goal_ast', 'fouls', 'fouls_drawn', 'conceded'];
+  const SOC_STAT_SHORT = { shots: 'Shots', sot: 'SOT', goal_ast: 'G+A', fouls: 'Fouls', fouls_drawn: 'Fouls drawn', conceded: 'Conceded', saves: 'Saves', passes: 'Passes', tackles: 'Tackles', clear: 'Clearances', crosses: 'Crosses', shot_ast: 'Shot ast' };
+  const SOC_SEARCH_NAME = { goal_ast: 'Goals + assists', conceded: 'Goals conceded' };
+  const scClock = '<svg class="sc-clock" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  // A waiting card, the same on every section of the tab: the clock, what's missing, when it fills.
+  const scWaitHtml = (b, p) => `<div class="sc-wait">${scClock}<div><b>${esc(b)}</b><p>${esc(p)}</p></div></div>`;
+  const SC_NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const scNum = (n) => SC_NUM[n] || String(n);
+  const scPlural = (n, w) => `${n} ${w}${n === 1 ? '' : w === 'match' ? 'es' : 's'}`;
+  // A club's name made comparable across feeds: no accents, no "FC"/"CF"/"and Hove".
+  function socNorm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/\b(fc|cf|sc|afc|ac|as|cd|ud|sd|rc|ssc|club|the|and|hove|de|1)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  // A club's ESPN id and code: the props read's (it carries both for its fixtures), else the
+  // team-form read's, by name.
+  // The odds feed's names ESPN writes another way.
+  const SOC_ALIAS = { 'inter milan': 'internazionale', 'psg': 'paris saint germain', 'wolves': 'wolverhampton wanderers' };
+  function socClub(name) {
+    const k0 = socNorm(name), k = SOC_ALIAS[k0] || k0;
+    if (!k) return null;
+    for (const m of (state.socProps && state.socProps.matches) || []) {
+      if (socNorm(m.homeName) === k) return { id: m.homeId, ab: m.home };
+      if (socNorm(m.awayName) === k) return { id: m.awayId, ab: m.away };
+    }
+    const t = (state.teamForm && state.teamForm.soccer && state.teamForm.soccer.teams) || {};
+    const ids = Object.keys(t);
+    const id = ids.find((i) => socNorm(t[i].name) === k)
+      || (() => { const w = k.split(' ')[0]; const near = ids.filter((i) => { const n = socNorm(t[i].name); return n.split(' ')[0] === w && (n.includes(k) || k.includes(n)); }); return near.length === 1 ? near[0] : null; })();
+    return id ? { id, ab: t[id].ab } : null;
+  }
+  const socAb = (name) => { const c = socClub(name); return (c && c.ab) || shortClub(name); };
+  // c: the club as the fixture's own props match has it ({ id, ab }), where it has one.
+  const socCrest = (name, size, c0) => { const c = c0 || socClub(name), ab = (c && c.ab) || shortClub(name);
+    return avatarHtml({ sport: 'soccer', isTeam: true, team: ab, logo: c && c.id ? `soccer/500/${c.id}.png` : null, name: ab, size }); };
+  // A day's word: "today", else its weekday ("Friday"), as the board writes the next day's.
+  const scDay = (day, now) => (day === ptDayOf(now) ? 'today' : new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(new Date(day + 'T12:00:00Z')));
+  const scDayShort = (day, now) => (day === ptDayOf(now) ? 'today' : scDay(day, now).slice(0, 3));
+  const scTitle = (w) => w[0].toUpperCase() + w.slice(1);
+  // The fixtures still to kick off on the next two days that have any, earliest first, coded.
+  function socFixtures(now = Date.now()) {
+    const d = state.soccer;
+    if (!d || d.error) return { list: [], days: [] };
+    const all = (d.games || []).concat(d.later || []).filter((g) => Date.parse(g.commence) > now);
+    const days = [...new Set(all.map((g) => ptDayOf(Date.parse(g.commence))))].sort().slice(0, 2);
+    const seen = new Set();
+    const list = all.filter((g) => days.includes(ptDayOf(Date.parse(g.commence))) && !seen.has(g.id) && seen.add(g.id))
+      .sort((a, b) => Date.parse(a.commence) - Date.parse(b.commence))
+      .map((g) => { const m = socMatchOf(g), ac = m ? { id: m.awayId, ab: m.away } : socClub(g.away), hc = m ? { id: m.homeId, ab: m.home } : socClub(g.home);
+        return { ...g, id: String(g.id), awayClub: ac, homeClub: hc, awayAb: (ac && ac.ab) || shortClub(g.away), homeAb: (hc && hc.ab) || shortClub(g.home) }; });
+    return { list, days, count: (day) => list.filter((g) => ptDayOf(Date.parse(g.commence)) === day).length };
+  }
+  // The props read's match for a fixture: the same kickoff, and one of the clubs by name.
+  function socMatchOf(g) {
+    const t = Date.parse(g.commence);
+    return ((state.socProps && state.socProps.matches) || []).find((m) => Math.abs(Date.parse(m.commence) - t) <= 20 * 60e3
+      && (socNorm(m.homeName) === socNorm(g.home) || socNorm(m.awayName) === socNorm(g.away))) || null;
+  }
+  const scLineupAt = (g) => propKick(new Date(Date.parse(g.commence) - 3600e3).toISOString());
+  // Picks' soccer legs still to start: the favourites at 65%+ and the props Unders at 70%+.
+  function socLegs(now = Date.now()) {
+    const pk = state.picks;
+    if (!pk || pk.error) return [];
+    const seen = new Set();
+    return [...(pk.legs || []), ...(pk.ppPool || []), ...(pk.mlPool || [])]
+      .filter((x) => (x.kind === 'soccer_fav' || x.kind === 'soccer_pp') && Date.parse(x.commence) > now && !seen.has(x.legId) && seen.add(x.legId))
+      .sort((a, b) => (b.p || 0) - (a.p || 0));
+  }
+  const socLegGame = (x, fx) => { const s = x.spec || {}; if (s.gamePk && fx.list.some((g) => g.id === String(s.gamePk))) return String(s.gamePk);
+    const t = Date.parse(x.commence), g = fx.list.find((f) => Math.abs(Date.parse(f.commence) - t) <= 20 * 60e3 && [f.home, f.away].some((n) => socNorm(n) === socNorm(s.team)));
+    return g ? g.id : null; };
+  // Every lineup, posted or expected, with rows, in the strip's days and the fixture picked.
+  function socListed(fx, game, now = Date.now()) {
+    const d = state.socProps;
+    if (!d || !Array.isArray(d.matches)) return [];
+    const pick = game === 'all' ? null : fx.list.find((g) => g.id === game);
+    const pm = pick ? socMatchOf(pick) : null;
+    return d.matches.filter((m) => Date.parse(m.commence) > now && fx.days.includes(ptDayOf(Date.parse(m.commence)))
+      && (m.lineup === 'posted' || m.lineup === 'expected') && (m.rows || []).length && (!pick || m === pm));
+  }
+  // "Favorites so far 391–317 · −9.8u since Sep 26": the units sky when up, gray when down.
+  function socRecordHtml() {
+    const rec = state.trackRecord && state.trackRecord.soccerFav;
+    if (!rec || !rec.n) return '<p class="nb-rec">Favorites tracked from Sep 26.</p>';
+    const u = Number(rec.units);
+    return `<p class="nb-rec">Favorites so far <b>${esc(String(rec.record).replace('-', '–'))}</b> · <b class="sc-u${u > 0 ? ' up' : ''}">${u > 0 ? '+' : u < 0 ? '−' : ''}${esc(String(Math.abs(u)))}u</b> since Sep 26</p>`;
+  }
+  // The amber card on a night with nothing to pick: the next fixture, when its lineups post, the days' counts.
+  function socNextHtml(fx, now) {
+    const g = fx.list[0];
+    if (!g) return `<div class="sc-next" role="status"><div class="sc-nx"><span class="sc-nk">Nothing to pick yet</span><b>No covered fixture in the next two days</b></div></div>`;
+    const tile = (day) => `<div class="sc-nt"><span>${esc(scDay(day, now).toUpperCase())}</span><p>${esc(scPlural(fx.count(day), 'match'))}</p></div>`;
+    return `<div class="sc-next" role="status"><div class="sc-nx"><span class="sc-nk">Nothing to pick yet</span>`
+      + `<b>${esc(`Next: ${g.away} @ ${g.home} · ${soccerKick(g.commence)}`)}</b>`
+      + `<span>${esc(`Lineups post about ${scLineupAt(g)}. Props Unders at 70%+ and favorites at 65%+ show up then.`)}</span></div>`
+      + `<div class="sc-nts">${fx.days.map(tile).join('')}</div></div>`;
+  }
+  function socStripHtml(fx, game, now) {
+    const counts = fx.days.map((day) => `${fx.count(day)} ${scDayShort(day, now)}`).join(' · ');
+    const all = `<button type="button" class="rf-game pk-game nb-all${game === 'all' ? ' on' : ''}" data-action="nba-game" data-sport="soccer" data-game="all" aria-pressed="${game === 'all'}"><b>All</b><span>${esc(counts)}</span></button>`;
+    const one = (g) => {
+      const m = socMatchOf(g);
+      const club = (n, ab, c) => `<span class="nb-gc">${socCrest(n, 16, c)}${esc(ab)}</span>`;
+      const st = m && m.lineup === 'posted' ? 'Lineups in' : 'Lineups ~1h before kickoff';
+      return `<button type="button" class="rf-game pk-game nb-g sc-g${game === g.id ? ' on' : ''}" data-action="nba-game" data-sport="soccer" data-game="${esc(g.id)}" aria-pressed="${game === g.id}" aria-label="${esc(`${g.away} at ${g.home}`)}">`
+        + `<span class="nb-gt">${esc(`${nbTime(g.commence)} · ${g.leagueLabel || ''}`)}</span><span class="nb-gm">${club(g.away, g.awayAb, g.awayClub)}<i>@</i>${club(g.home, g.homeAb, g.homeClub)}</span>`
+        + `<span class="nb-gp">${esc(st)}</span></button>`;
+    };
+    return `<div class="nb-strip"><div class="nb-sh"><span class="nb-ck">Fixtures · today and tomorrow</span><span>earliest first</span></div>`
+      + `<div class="rf-games nb-games" role="group" aria-label="Show one fixture">${all}${fx.list.map(one).join('')}</div></div>`;
+  }
+  function socLegsHtml(fx, game, legs, ctx, now) {
+    const head = rfHead('soccerLegsH', 'Top legs', 'legs', 'Favorites at 65%+ · props Unders at 70%+');
+    const xs = legs.filter((x) => game === 'all' || socLegGame(x, fx) === game);
+    const next = fx.list.find((g) => { const m = socMatchOf(g); return !m || m.lineup !== 'posted'; });
+    const body = xs.length ? `<div class="nb-cards">${xs.map((x, i) => nbCardHtml(x, ctx, i === 0)).join('')}</div>`
+      : !state.picks || state.picks.error ? '<p class="rf-note">The soccer legs show once Picks has loaded.</p>'
+      : scWaitHtml(game === 'all' ? 'No soccer leg on the board yet' : 'No leg in this fixture yet',
+        'Picks lists fixtures kicking off within a day at 65%+. Props Unders at 70%+ join once a lineup posts, about an hour before kickoff.'
+        + (next ? ` Next check: about ${scLineupAt(next)}${propDayName(ptDayOf(Date.parse(next.commence)), now) === 'today' ? '' : ` ${scDay(ptDayOf(Date.parse(next.commence)), now)}`} for ${next.away} @ ${next.home}.` : ''));
+    return `<section class="rf-sec nb-legs" aria-labelledby="soccerLegsH">${head}${body}</section>`;
+  }
+  // Every fixture's price, 3-way: home, draw and away at the best book, the favourite in bold, then the
+  // side closest to value (the lead: the best-priced against its fair, often the Draw; it was "1X2
+  // lead", which read as the likeliest winner), its fair and its value. A row opens the breakdown.
+  function socPriceHtml(fx, game, now) {
+    const d = state.soccer;
+    const head = rfHead('soccerPriceH', 'Every game’s price', 'price', '1X2 · fair from Pinnacle · best book price');
+    if (!d) return `<section class="rf-sec nb-price" aria-labelledby="soccerPriceH">${head}<p class="rf-note">Loading…</p></section>`;
+    if (d.error) return `<section class="rf-sec nb-price" aria-labelledby="soccerPriceH">${head}<p class="rf-note">Lines unavailable (${esc(d.error)}).</p></section>`;
+    const gs = fx.list.filter((g) => game === 'all' || g.id === game);
+    const ups = gs.filter((g) => g.lead && typeof g.lead.value === 'number' && g.lead.value > 0);
+    const gDays = [...new Set(gs.map((g) => ptDayOf(Date.parse(g.commence))))];
+    const when = gDays.length === 1 ? (gDays[0] === ptDayOf(now) ? 'tonight' : scDay(gDays[0], now)) : '';
+    const legend = `<span class="nb-vl">Favorite in bold · ${ups.length ? `<b>+ value</b> ${ups.length}${when ? ` ${when}` : ''} · ${esc(ups.map((g) => g.lead.selection).join(', '))}` : `no + value${when ? ` ${when}` : ''}`}</span>`;
+    const side = (g, w) => (g.oneXtwo || []).find((p) => (w === 'draw' ? p.selection === 'Draw' : p.selection === (w === 'home' ? g.home : g.away))) || null;
+    const favOf = (g) => { const h = side(g, 'home'), a = side(g, 'away'); return h && a ? ((h.fair || 0) >= (a.fair || 0) ? 'home' : 'away') : null; };
+    const pr = (p) => (p && typeof p.price === 'number' ? esc(priceText(p.price)) : '—');
+    const val = (v) => `<b class="nb-v${typeof v === 'number' && v > 0 ? ' up' : ''}">${v == null ? '—' : `${v > 0 ? '+' : ''}${v}%`}</b>`;
+    const sub = (g) => [g.leagueLabel, nbTime(g.commence), g.total ? `O/U ${g.total.point}` : null].filter(Boolean).join(' · ');
+    const lead = (g) => (g.lead ? `<b>${esc(g.lead.selection)}</b> ${typeof g.lead.price === 'number' ? priceCellHtml(g.lead.price, g.lead.book) : ''}` : '<span class="nb-dim">fewer than two sharp books</span>');
+    const row = (g) => {
+      const open = state.soccerOpen === g.id, fav = favOf(g);
+      const cell = (w) => `<span role="cell" class="sc-c sc-${w}${fav === w ? ' fav' : ''}">${pr(side(g, w))}</span>`;
+      return `<div class="sc-pr${g.lead && g.lead.value > 0 ? ' val' : ''}${open ? ' open' : ''}" role="row" data-action="soccer-toggle" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${open}" aria-label="${esc(`${g.away} at ${g.home}`)} — toggle breakdown">`
+        + `<span role="cell" class="sc-fx"><span class="sc-fn">${socCrest(g.away, 18, g.awayClub)}${esc(g.away)} <i>@</i> ${socCrest(g.home, 18, g.homeClub)}${esc(g.home)}</span><span class="sc-fs">${esc(sub(g))}</span></span>`
+        + cell('home') + cell('draw') + cell('away')
+        + `<span role="cell" class="sc-lead">${lead(g)}</span>`
+        + `<span role="cell" class="sc-fair">${g.lead && g.lead.fair != null ? `${g.lead.fair}%` : '—'}</span>`
+        + `<span role="cell" class="sc-val">${val(g.lead ? g.lead.value : null)} <span class="sc-chev" aria-hidden="true">${open ? '▴' : '▾'}</span></span></div>`
+        + (open ? `<div class="nb-pd">${soccerDetail(g)}</div>` : '');
+    };
+    // On a phone, a card a fixture: the codes and the kickoff, three tiles, then closest to value.
+    const card = (g) => {
+      const open = state.soccerOpen === g.id, fav = favOf(g);
+      const tile = (w, l) => `<div class="sc-ct${fav === w ? ' fav' : ''}"><span>${esc(l)}</span><p>${pr(side(g, w))}</p></div>`;
+      return `<div class="sc-card${open ? ' open' : ''}" data-action="soccer-toggle" data-id="${esc(g.id)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(`${g.away} at ${g.home}`)} — toggle breakdown">`
+        + `<div class="sc-ch"><span class="nb-gm"><span class="nb-gc">${socCrest(g.away, 16, g.awayClub)}${esc(g.awayAb)}</span><i>@</i><span class="nb-gc">${socCrest(g.home, 16, g.homeClub)}${esc(g.homeAb)}</span></span><span>${esc(`${g.leagueLabel || ''} · ${nbTime(g.commence)}`)}</span></div>`
+        + `<div class="sc-cts">${tile('home', `${g.homeAb} win`)}${tile('draw', 'Draw')}${tile('away', `${g.awayAb} win`)}</div>`
+        + `<div class="sc-cl"><span>Closest to value: ${g.lead ? `<b>${esc(`${g.lead.selection} ${typeof g.lead.price === 'number' ? priceText(g.lead.price) : ''}`)}</b> ${esc(bkLabel(g.lead.book) || '')}${g.lead.fair != null ? ` · fair ${g.lead.fair}%` : ''}` : '—'}</span>${val(g.lead ? g.lead.value : null)}</div>`
+        + '</div>' + (open ? `<div class="nb-pd">${soccerDetail(g)}</div>` : '');
+    };
+    const th = ['Fixture', 'Home', 'Draw', 'Away', 'Closest to value', 'Fair', 'Value'].map((h, i) => `<span role="columnheader" class="sc-h${i}">${h}</span>`).join('');
+    const d0 = fx.days[0], d1 = fx.days[1];
+    const later = d0 === ptDayOf(now) && d1 && fx.count(d1) && game === 'all'
+      ? `<p class="rf-note">${esc(scTitle(scDay(d1, now)))}’s fixtures show here now, below today’s, instead of waiting until today’s last match kicks off.</p>` : '';
+    // No fixture in two days: the old table's line, naming the next matchday the worker has priced.
+    const body = !gs.length ? (fx.list.length ? '<p class="rf-note">No price for this fixture yet.</p>' : soccerEmptyHtml(d, 'all'))
+      : `<div class="sc-tbl" role="table" aria-label="Every fixture's price"><div class="sc-pr sc-ph" role="row">${th}</div>${gs.map(row).join('')}</div>`
+        + `<div class="sc-cards">${gs.map(card).join('')}</div>${later}`;
+    return `<section class="rf-sec nb-price" aria-labelledby="soccerPriceH">${head}<div class="nb-pbar">${priceFmtHtml()}${gs.length ? legend : ''}</div>${body}</section>`;
+  }
+  // Search props: one row a player at the app's line until PrizePicks' is set (▾ opens the setter,
+  // ☆ takes it to the slip), the board's six stats, every lineup posted or expected in the strip's days.
+  function socSearchRowHtml(m, r, now) {
+    const key = socKey(m, r);
+    const l = socLean(r, socLineOf(m, r));
+    const leg = socpLeg(m, r, l.line, l.side, l.ch.under);
+    const on = !!state.slip[offerLeg(leg)];
+    const open = !!(state.socOpen && state.socOpen[key]);
+    const opp = r.opp ? `${r.team === m.home ? 'v' : '@'} ${r.opp}` : '';
+    const sub = [r.team, opp, nbTime(m.commence)].filter(Boolean).join(' · ');
+    const c = typeof r.proj === 'number' ? Math.round((l.side === 'Under' ? l.line - r.proj : r.proj - l.line) * 10) / 10 : null;
+    const be = (PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2])[1];
+    const chips = [];
+    if (r.expected) chips.push(rfChip('n', `Expected starter · started ${r.expected} of 5`));
+    if (r.ctx != null && r.ctx < 0.9) chips.push(rfChip('n', 'Tight opponent'));
+    if (r.ctx != null && r.ctx > 1.1) chips.push(rfChip('n', 'Open opponent'));
+    if (r.early != null && r.early >= 25) chips.push(rfChip('w', `Off before 70' in ${r.early}% of starts`));
+    if (c != null && c < 0) chips.push(rfChip('w', `Projection ${l.side === 'Under' ? 'over' : 'short of'} the line`));
+    const step = r.stat === 'passes' ? 1 : 0.5;
+    const setter = open ? `<div class="sp-set nb-set"><span class="sp-sh"><span class="sp-lbl">PrizePicks line</span><span class="sp-both">Under ${pct0(l.ch.under)} · Over ${pct0(l.ch.over)}</span></span><span class="sp-line">`
+      + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${-step}" aria-label="Lower the line">−</button>`
+      + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(l.line))}" data-socp="${esc(key)}" aria-label="PrizePicks line for ${esc(r.player)} ${esc(SOC_STAT[r.stat] || r.stat)}">`
+      + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${step}" aria-label="Raise the line">+</button>`
+      + `${socSaveHtml(key, l.line)}</span></div>` : '';
+    return `<li class="rf-row nb-prow${open ? ' open' : ''}${on ? ' on' : ''}" data-sprow="${esc(key)}">`
+      + `<div class="rf-r1">${propFace('soccer', { id: r.id, team: r.team, name: r.player }).replace('<span class="hs', '<span style="--hs-size:34px" class="hs')}<div class="rf-who"><b>${esc(r.player)}</b><span>${esc(sub)}</span></div>`
+      + `<span class="rf-pick nb-pk"><span>${esc(`${l.side === 'Under' ? 'U' : 'O'} ${l.line} ${SOC_STAT_SHORT[r.stat] || r.stat}`)}</span></span>`
+      + `<span class="rf-m${l.p - be > 1 ? ' up' : ''}"><b>${pct0(l.p)}</b><span>Chance</span></span>`
+      + `<button type="button" class="rf-ib rf-chev" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Set'} PrizePicks' line for ${esc(r.player)}">${open ? '▴' : '▾'}</button>`
+      + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button></div>`
+      + (c != null ? `<div class="rf-r2"><span><b>Proj ${rfNum(r.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${l.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span></div>` : '')
+      + (chips.length ? `<div class="rf-chips">${chips.join('')}</div>` : '') + setter + '</li>';
+  }
+  function socSearchHtml(fx, game, now) {
+    const d = state.socProps;
+    const side = (sd) => { const x = d && d.record && d.record.bySide && d.record.bySide[sd]; return x && x.n ? `${scTitle(sd)}s ${x.hit} of ${x.n} (${Math.round(x.hit / x.n * 100)}%)` : ''; };
+    const rec = [side('under'), side('over')].filter(Boolean).join(' · ');
+    const head = rfHead('soccerSearchH', 'Search props', 'props', `At the app’s line${rec ? ` · ${rec}` : ''}`);
+    const wrap = (b) => `<section class="rf-sec nb-search sp-card" data-sp="soccer" aria-labelledby="soccerSearchH">${head}${b}</section>`;
+    if (!d) return wrap('<p class="rf-note">Loading the lineups…</p>');
+    const q = String(state.socQuery || '').trim().toLowerCase();
+    const view = SOC_SEARCH_STATS.includes(state.socStat) ? state.socStat : 'best';
+    const listed = socListed(fx, game, now);
+    const box = `<label class="nb-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
+      + `<input class="sp-search" type="search" placeholder="Search a player or club" value="${esc(state.socQuery || '')}" data-socq="1" aria-label="Search a player or club"></label>`;
+    const chips = `<div class="sp-chips nb-stats" role="group" aria-label="Stat">${['best', ...SOC_SEARCH_STATS].map((s) => `<button type="button" class="sp-chip${s === view ? ' on' : ''}" data-action="socp-stat" data-stat="${s}" aria-pressed="${s === view}">${esc(s === 'best' ? 'Best' : SOC_SEARCH_NAME[s] || SOC_STAT[s])}</button>`).join('')}</div>`;
+    if (!listed.length) {
+      const d0 = fx.days[0], d1 = fx.days[1];
+      const first = (day) => fx.list.find((g) => ptDayOf(Date.parse(g.commence)) === day);
+      const when = [d0 && first(d0) ? (d0 === ptDayOf(now) ? `Tonight: about ${scLineupAt(first(d0))}.` : `${scTitle(scDay(d0, now))}: from about ${scLineupAt(first(d0))}.`) : '',
+        d1 && first(d1) ? `${scTitle(scDay(d1, now))}’s ${fx.count(d1) === 1 ? 'match' : `${scNum(fx.count(d1))} matches`}: from about ${scLineupAt(first(d1))}.` : ''].filter(Boolean).join(' ');
+      return wrap(box + chips + scWaitHtml('Props open when lineups post', `Each player's line, projection and last starts show here about an hour before kickoff.${when ? ` ${when}` : ''}`));
+    }
+    let rows = [];
+    for (const m of listed) {
+      for (const r of m.rows) {
+        if (!SOC_SEARCH_STATS.includes(r.stat)) continue;
+        if (view !== 'best' && r.stat !== view) continue;
+        if (q && ![r.player, r.team, r.opp, m.homeName, m.awayName].some((s) => String(s || '').toLowerCase().includes(q))) continue;
+        rows.push({ m, r, p: socRankP(r) });
+      }
+    }
+    if (view === 'best' && !q) {
+      const by = new Map();
+      for (const x of rows) { const k = `${x.m.id}:${x.r.id}`, cur = by.get(k); if (!cur || x.p > cur.p) by.set(k, x); }
+      rows = [...by.values()];
+    }
+    rows.sort((a, b) => b.p - a.p);
+    const all = !!state.socAllRows || !!q;
+    const shown = all ? rows : rows.slice(0, PROP_TOP_N);
+    const strong = rows.filter((x) => x.p >= 60).length;
+    const pickName = game === 'all' ? 'All fixtures' : (() => { const g = fx.list.find((f) => f.id === game); return g ? `${g.awayAb} @ ${g.homeAb}` : 'This fixture'; })();
+    const meta = `<div class="nb-meta"><b>${esc(view === 'best' ? 'Best, any stat' : SOC_SEARCH_NAME[view] || SOC_STAT[view])} · ${strong} at 60%+ · ${esc(pickName)}</b><span>Sort: <b>Chance</b></span></div>`;
+    const legend = '<p class="nb-leg">At the app’s line until you set PrizePicks’: ▾ sets it, and the chance follows. Each line you set is saved and graded at that number, if the player starts.</p>';
+    const more = rows.length > shown.length || (all && !q && rows.length > PROP_TOP_N)
+      ? `<button type="button" class="rf-link nb-every" data-action="soc-all-rows">${all ? `Only the best ${PROP_TOP_N} ▴` : `Every player with a line (${rows.length}) ▸`}</button>` : '';
+    return wrap(box + chips + meta + legend
+      + (shown.length ? `<ol class="rf-rows nb-prows">${shown.map((x) => socSearchRowHtml(x.m, x.r, now)).join('')}</ol>` : `<p class="rf-note">No player matches “${esc(state.socQuery || '')}”.</p>`) + more);
+  }
+  // Moneylines: the favourites at 65%+ within a day, one row each; with none, the closest tonight and
+  // the next day's biggest favourite, at their prices.
+  function socMlHtml(fx, game, mls, now) {
+    if (mls.some((x) => game === 'all' || socLegGame(x, fx) === game)) return nbMlHtml(mls.filter((x) => game === 'all' || socLegGame(x, fx) === game), 'all', 'Favorites at 65%+');
+    const head = rfHead('soccerMlH', 'Moneylines', 'ml', 'Favorites at 65%+');
+    const best = (day) => fx.list.filter((g) => ptDayOf(Date.parse(g.commence)) === day && g.fav && typeof g.fav.price === 'number' && g.fav.fair != null)
+      .sort((a, b) => b.fav.fair - a.fav.fair)[0] || null;
+    const [d0, d1] = fx.days;
+    const b0 = d0 ? best(d0) : null, b1 = d1 ? best(d1) : null;
+    const p = [b0 ? `The closest ${d0 === ptDayOf(now) ? 'tonight' : `on ${scTitle(scDay(d0, now))}`} is ${b0.fav.selection} at ${AM(b0.fav.price).replace('-', '−')} (about ${Math.round(b0.fav.fair)}%).` : '',
+      b1 ? `${scTitle(scDay(d1, now))}’s biggest favorite is ${b1.fav.selection} at ${AM(b1.fav.price).replace('-', '−')}.` : ''].filter(Boolean).join(' ');
+    return `<section class="rf-sec nb-mls" aria-labelledby="soccerMlH">${head}${scWaitHtml('No favorite at 65%+ within a day', p || 'No covered fixture in the next two days.')}</section>`;
+  }
+
   function renderSoccer() {
     const was = el.soccerGrid && el.soccerGrid.querySelector('.sp-chips');
     const left = was ? was.scrollLeft : 0;
@@ -11811,41 +12099,26 @@
   }
   function renderSoccerGrid() {
     if (!el.soccerGrid) return;
-    const d = state.soccer;
-    // One Pacific day at a time, as the NBA and NHL tables (2026-11-11, the owner: "do the same for
-    // soccer"). The worker sends its matchday and, as `later`, the next priced day's fixtures; a fixture
-    // leaves the table at kickoff (it stayed for three hours on its pre-game price), and the next day's
-    // come up as the day's last one kicks off, or early from the line under the table. The day is the
-    // whole board's, and a league button filters it.
-    const now = Date.now();
-    const sp = d && !d.error ? mlDaySplit((d.games || []).concat(d.later || []), now) : { day: null, shown: [], later: [] };
-    const board = mlTableGames('soccer', sp);
-    renderSoccerLeagues(board);
+    nbSp = 'soccer';
+    const d = state.soccer, now = Date.now();
+    // The fixtures strip filters the page (the board): the league buttons it replaces stay empty.
+    const lgBox = document.getElementById('soccerLeagues');
+    if (lgBox) { lgBox.innerHTML = ''; lgBox.hidden = true; }
     if (!d) { el.soccerGrid.innerHTML = '<div class="nfl-empty">Loading…</div>'; return; }
-    // The NHL, NBA and NFL tabs' order (2026-11-17, the page brief's step 7): today's legs, the
-    // player-props card with its stat buttons, the moneylines over every fixture's prices, Hot
-    // players. The props card is there in every state: it has its own feed, and a day with no
-    // priced fixture can still have lineups posted. The league buttons above filter it and the table.
-    const parts = socTodayParts();
-    const tab = (table) => socRecordHtml() + parts.top + socPropsCardHtml() + parts.ml(table) + hotCardHtml('soccer');
-    if (d.error) { el.soccerGrid.innerHTML = tab(`<div class="nfl-empty">Lines unavailable (${esc(d.error)}).</div>`); return; }
-    const lgOk = (g) => state.soccerLeague === 'all' || g.league === state.soccerLeague;
-    const games = board.filter(lgOk);
-    if (el.soccerCount) el.soccerCount.textContent = mlCountText({ ...sp, shown: sp.shown.filter(lgOk) }, now, 'fixture');
-    if (!games.length) { el.soccerGrid.innerHTML = tab(soccerEmptyHtml(d, state.soccerLeague)); return; }
-    // view-moneyline carries --bcols, and the soccer row has the same seven
-    // cells as the NFL moneyline row. Without the wrapper .board-row has no
-    // column template at all and every cell collapses to content width — the
-    // rows had been stacking vertically on desktop since the tab shipped, 332px
-    // each instead of 97. The NFL board hit this exact thing and its wrapper
-    // carries the note; soccer was written without one.
-    const head = ['Fixture', '1X2 lead', 'Best price', 'Value', 'Fair', 'Books', '']
-      .map((h) => `<span>${h}</span>`).join('');
-    el.soccerGrid.innerHTML = tab(`<div class="board view-moneyline"><div class="board-inner">`
-      + `<div class="board-head-row">${head}</div>`
-      + `<div>${games.map(soccerRow).join('')}</div>`
-      + `</div></div>` + mlLaterHtml('soccer', { ...sp, later: sp.later.filter(lgOk) }, now, 'fixture', 'kicks off'));
+    const fx = socFixtures(now);
+    const [d0, d1] = fx.days;
+    if (el.soccerCount) el.soccerCount.textContent = !d0 ? 'No fixture in the next two days'
+      : [`${scPlural(fx.count(d0), 'fixture')} ${scDay(d0, now)}`, d1 ? `${fx.count(d1)} ${scDay(d1, now)}` : ''].filter(Boolean).join(' · ');
+    const game = nbGamePicked(fx.list);
+    const legs = socLegs(now);
+    const mls = legs.filter((x) => x.kind === 'soccer_fav');
+    const ctx = { sport: 'soccer', same: sameGameMap(legs), topMl: null, hasBest: !!legs.length };
+    const quiet = !legs.length && !socListed(fx, 'all', now).length;
+    el.soccerGrid.innerHTML = `<div class="rf-top nb-top">${socRecordHtml()}${nbControlsHtml(true)}${quiet ? socNextHtml(fx, now) : ''}${socStripHtml(fx, game, now)}${nbJumpHtml(SOC_JUMPS)}</div>`
+      + socLegsHtml(fx, game, legs, ctx, now) + socPriceHtml(fx, game, now) + nbHotHtml(game, fx.list) + socSearchHtml(fx, game, now) + socMlHtml(fx, game, mls, now);
+    for (const b of el.soccerGrid.querySelectorAll('.pk-jl')) b.hidden = !el.soccerGrid.querySelector(b.dataset.to);
   }
+
   // The soccer tab's legs (step 7). Soccer's props were off Picks until 2026-12-10 (the owner's call
   // then: "Soccer player props"; their Unders at 70%+ are on Picks once a lineup posts), so its legs
   // are the favourites to win Picks lists: the best one large, the others as the moneylines' cards.
@@ -11862,12 +12135,8 @@
       ml: tabMlHtml('soccer', mls.slice(1), ctx, best ? 'No other favourite at 65%+ in the fixtures kicking off within a day.' : 'No favourite at 65%+ in the fixtures kicking off within a day.'),
     };
   }
-  // The favourites' record, as "Most likely to win" had it (tracked from Sep 26).
-  function socRecordHtml() {
-    const rec = state.trackRecord && state.trackRecord.soccerFav;
-    return rec && rec.n ? `<p class="soc-note">Favourites so far <b>${esc(rec.record)}</b> · ${rec.units >= 0 ? '+' : ''}${esc(String(rec.units))}u, tracked from Sep 26.</p>`
-      : '<p class="soc-note">Favourites tracked from Sep 26.</p>';
-  }
+  // The favourites' record: socRecordHtml, with the Soccer board (2026-12-12).
+
 
   // "Brighton and Hove Albion" cannot sit three-to-a-row on a phone. Drop the
   // connecting words and keep the first distinctive one; the full names are

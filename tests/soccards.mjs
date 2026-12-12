@@ -102,15 +102,17 @@ state.picks = PK;
 
 console.log('\n-- 4. the favourites\' record, as "Most likely to win" had it --');
 console.log('        ' + text(F.socRecordHtml()));
-ok(F.socRecordHtml() === '<p class="soc-note">Favourites so far <b>279–203</b> · +18.4u, tracked from Sep 26.</p>', 'the tab\'s first line');
+// 2026-12-12, the Soccer board (tests/soccerboard.mjs): "Favorites so far 279–203 · +18.4u since Sep 26", the units sky when up.
+ok(F.socRecordHtml() === '<p class="nb-rec">Favorites so far <b>279–203</b> · <b class="sc-u up">+18.4u</b> since Sep 26</p>', 'the tab\'s first line');
 state.trackRecord = null;
-ok(text(F.socRecordHtml()) === 'Favourites tracked from Sep 26.', 'before the record has loaded');
+ok(text(F.socRecordHtml()) === 'Favorites tracked from Sep 26.', 'before the record has loaded');
 
 console.log('\n-- 5. the tab, in order --');
-const grid = src.slice(src.indexOf('function renderSoccerGrid('), src.indexOf('function socTodayParts('));
-ok(/const tab = \(table\) => socRecordHtml\(\) \+ parts\.top \+ socPropsCardHtml\(\) \+ parts\.ml\(table\) \+ hotCardHtml\('soccer'\);/.test(grid),
-  'the record, today\'s legs, the props card, the moneylines over the table, Hot players');
-ok((grid.match(/el\.soccerGrid\.innerHTML = tab\(/g) || []).length === 3 && !/soccerFavCard\(/.test(grid), 'every state draws it so (no lines, no fixture, the table); "Most likely to win" off it');
+// 2026-12-12, the Soccer board: the record, Top legs, Prices, Hot players, Search props, Moneylines (tests/soccerboard.mjs).
+const gAt = src.indexOf('function renderSoccerGrid('), grid = src.slice(gAt, src.indexOf('\n  }\n', gAt));
+ok(/socRecordHtml\(\)[\s\S]*socLegsHtml\(fx, game, legs, ctx, now\) \+ socPriceHtml\(fx, game, now\) \+ nbHotHtml\(game, fx\.list\) \+ socSearchHtml\(fx, game, now\) \+ socMlHtml\(fx, game, mls, now\)/.test(grid),
+  'the record, today\'s legs, the prices, Hot players, the props search, the moneylines');
+ok((grid.match(/el\.soccerGrid\.innerHTML = /g) || []).length === 2 && !/soccerFavCard\(/.test(grid), 'one draw for every state (the loading line apart); "Most likely to win" off it');
 ok(/const LEG_CARD_TABS = new Set\(\['nhl', 'nba', 'nfl', 'soccer'\]\);/.test(src), "the tab's old top card is off it");
 const rp = src.slice(src.indexOf("The NHL, NBA, NFL and soccer tabs' best leg"));
 ok(/^The NHL, NBA, NFL and soccer tabs' best leg[^\n]*\n(\s+if \(state\.sport === '\w+'\) render\w+\(\);\n){3}\s+if \(state\.sport === 'soccer'\) renderSoccer\(\);/.test(rp), 'redrawn when Picks loads');

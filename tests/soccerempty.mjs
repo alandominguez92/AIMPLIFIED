@@ -40,7 +40,8 @@ ok(/^No fixtures in the next day and a half\. Next matchday is .+ — 12 fixture
 ok(text(html(empty, 'mls')) === 'No fixtures on the next matchday for this league.' && /for this league/.test(html(ahead, 'epl')),
   'a league chip with nothing on it still says so, with or without a day ahead');
 // Inside the moneylines section since 2026-11-17 (the page brief's step 7: tests/soccards.mjs).
-ok(/if \(!games\.length\) \{ el\.soccerGrid\.innerHTML = tab\(soccerEmptyHtml\(d, state\.soccerLeague\)\); return; \}/.test(src),
+// 2026-12-12, the Soccer board (tests/soccerboard.mjs): in Every game's price, where the 3-way table goes.
+ok(/const body = !gs\.length \? \(fx\.list\.length \? '[^']*' : soccerEmptyHtml\(d, 'all'\)\)/.test(src),
   'and the board draws it, where the table goes');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
