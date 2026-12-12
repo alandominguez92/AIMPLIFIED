@@ -5143,7 +5143,7 @@
       case 'leg-sort': if (target.tagName === 'BUTTON') { state.legSort = target.dataset.sort || 'chance'; renderPicks(); } break;
       // The jump menu over Picks (2026-12-11, rollout step 4): to a section, opening it if it folds.
       case 'pk-jump': {
-        const to = pickJumpTarget(target.closest('#picksGrid, #nbaGrid') || document.getElementById('picksGrid'), target.dataset.to);
+        const to = pickJumpTarget(target.closest('#picksGrid, #nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid') || document.getElementById('picksGrid'), target.dataset.to);
         if (to) {
           if (to.tagName === 'DETAILS') to.open = true;
           const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
