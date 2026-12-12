@@ -68,7 +68,18 @@ const count = () => el.nflCount.textContent;
 const tap = (b) => (b ? F.dispatchAction({ dataset: { action: 'ml-later', sport: b.sport, day: b.day }, getAttribute: (k) => (k === 'aria-expanded' ? b.expanded : null) }, null)
   : ok(false, 'there is a button to tap'));
 
-if (F) {
+// 2026-12-12, the NFL board (the owner's approved board, design/nfl/): the week's games show at once,
+// the next slate under this one, so the scenes below (the next slate behind "Show them now") belong to
+// the old table, renderNflMoneyline. The board's week is tests/nflweekboard.mjs's; here, that the
+// board draws it.
+const board = /const wk = nflWeek\(now\)/.test(src.slice(src.indexOf('function renderNfl(')));
+if (board) {
+  console.log('\n-- the NFL board --');
+  const w = src.slice(src.indexOf('function nflWeek('), src.indexOf('function nflWeek(') + 900);
+  ok(/\.\.\.\(\(d && d\.games\) \|\| \[\]\), \.\.\.\(\(d && d\.later\) \|\| \[\]\)/.test(w), 'the board lists this slate and the next one at once (nflWeek)');
+  ok(/Date\.parse\(g\.commence\) > now/.test(w), 'and a game still leaves it at kickoff');
+}
+if (F && !board) {
   console.log('\n-- 2:36 PM Wednesday: Thursday night is the slate --');
   F.renderNfl();
   ok(rows().join() === 'WAS at NYG', `Thursday's one game: ${rows().join(', ')}`);

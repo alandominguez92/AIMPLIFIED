@@ -1,0 +1,101 @@
+/* AIMPLIFIED, Picks refresh: every colour, font and size the design uses, as CSS custom properties.
+   Taken from design/*.html (the "Picks refresh" boards). Dark is the default; light swaps the values.
+   Map these onto style.css's own tokens (--bg, --card, --border, --text, ...) rather than adding a
+   second system: where the site's value differs, the board's value wins. */
+
+:root {
+  /* type */
+  --font-sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;        /* body, rows, buttons */
+  --font-display: 'Barlow Condensed', 'Archivo', sans-serif;           /* page + section titles, uppercase */
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;       /* picks, prices, units, numbers in cells */
+  /* Google Fonts: Archivo 400-800, Barlow Condensed 600-700, JetBrains Mono 500-700 (the site loads IBM Plex Mono today) */
+
+  /* surfaces */
+  --page: #0A0D12;          /* page background */
+  --panel: #10141B;         /* table / record panel */
+  --card: #121824;          /* every card and row */
+  --card-hero: #131A26;     /* the best leg's card */
+  --well: #0D1118;          /* price chips, inputs, cells inside a card */
+  --cell: #1A2130;          /* a missed number cell, Hot players' miss cell */
+  --chip-gray: #1C2330;     /* neutral chip fill ("0.7 below the 2-pick bar") */
+  --selected: #232B3A;      /* the chosen entry size */
+  --track: #222A38;         /* the projection bar's track */
+
+  /* lines */
+  --border: #222B3A;        /* card border */
+  --border-strong: #2A3344; /* buttons, game buttons, jump chips, inputs */
+  --rule: #1F2633;          /* rows inside a table */
+  --header-rule: #1C222D;   /* under the site header / tabs */
+
+  /* text */
+  --text-strong: #F2F4F7;   /* names, numbers, titles */
+  --text: #E6E9EE;          /* body */
+  --text-2: #C9CED6;        /* secondary, miss numbers */
+  --text-3: #A8B0BD;        /* labels, sub lines */
+  --text-4: #98A2B3;        /* inactive tabs */
+  --text-body: #E8ECF2;
+
+  /* section colours (the bar left of each section title, its 2px rule, its jump-menu dot) */
+  --sec-legs: #FFB020;      /* amber: Today's best leg, Today's legs, the active tab, the logo dot, Add to slip */
+  --sec-ml: #8C9EFF;        /* indigo: Moneylines, Today's best moneyline */
+  --sec-price: #2DD4BF;     /* teal: Bets with an edge, "14 of 19" beat the close */
+  --sec-hot: #F06BC5;       /* pink: Hot players */
+  --sec-rec: #5AB8FF;       /* sky: Last night, How the list did */
+  --sec-props: #8A93A3;     /* slate */
+
+  /* hits and misses: no red, no green, no brown anywhere */
+  --hit: #5AB8FF;           /* a hit, a positive cushion, a chance over the bar, +units */
+  --hit-tint: #10263A;      /* a hit cell / ✓ chip fill */
+  --miss: #3A4458;          /* a missed square */
+  --miss-text: #C9CED6;     /* a miss number, "over the line", ✗ */
+  --flag: #8A93A3;          /* the outline of a ⚠ warning chip and "History disagrees" */
+
+  /* the best leg's glow */
+  --hero-border: rgba(255, 176, 32, 0.5);
+  --hero-shadow: 0 0 0 1px rgba(255, 176, 32, 0.18), 0 14px 44px rgba(255, 176, 32, 0.16);
+
+  /* shape */
+  --r-card: 14px;           /* cards, Last night cards, tables */
+  --r-hero: 16px;           /* the best leg */
+  --r-row: 12px;            /* rows, game buttons */
+  --r-btn: 10px;            /* buttons */
+  --r-cell: 6px;            /* number cells */
+  --r-pill: 999px;          /* jump chips, chips */
+}
+
+[data-theme="light"] {
+  --page: #F6F7F9;
+  --panel: #FFFFFF;
+  --card: #FFFFFF;
+  --card-hero: #FFFFFF;
+  --well: #F1F3F6;
+  --cell: #EEF0F4;
+  --chip-gray: #EEF0F4;
+  --selected: #FFF1CC;      /* the chosen entry size: pale amber fill, dark number */
+  --track: #E6E9EE;
+
+  --border: #DDE1E8;
+  --border-strong: #CDD3DC;
+  --rule: #E6E9EE;
+  --header-rule: #E2E5EA;
+
+  --text-strong: #12161D;
+  --text: #232935;
+  --text-2: #3D4452;
+  --text-3: #5A6272;
+  --text-4: #5A6272;
+  --text-body: #12161D;
+
+  --sec-legs: #F5A400;      /* a FILL in light mode; any text on it, or "amber text", is #12161D */
+  --sec-ml: #3F4DC0;
+  --sec-price: #0B7466;
+  --sec-hot: #B0247F;
+  --sec-rec: #0B63B8;
+  --sec-props: #6B7383;
+
+  --hit: #0B63B8;
+  --hit-tint: #E3F0FC;
+  --miss: #C5CBD5;
+  --miss-text: #3D4452;
+  --flag: #6B7383;
+}
