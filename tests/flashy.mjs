@@ -161,7 +161,9 @@ ok(/case 'ticket-n': state\.ticketN = Number\(target\.dataset\.n\) \|\| 3; rende
   && /entryImage\(\{/.test(lift('saveTicketImage'))
   && /cv\.toBlob\(/.test(lift('entryImage')) && /navigator\.canShare && navigator\.canShare\(\{ files: \[file\] \}\)/.test(lift('entryImage')),
   'Save image draws it on a canvas, to the share sheet where the phone has one, else a download');
-ok(/\+ ticketHtml\(ticketData\(d, ppLegs, whole\)\)/.test(lift('renderPicks')), "on the entry's card, under its legs");
+// 2026-12-12 (the Picks refresh): the site's entry card left Picks (the board has none), and its ticket with it; the slip
+// saves an image the same way (entryImage). It sat on the entry's card, under its legs, from 2026-10-28.
+ok(!/ticketHtml/.test(lift('renderPicks')), 'off Picks with the site\'s entry card');
 
 // ---- the chance ring ------------------------------------------------------------------------------
 console.log('\n-- the ring --');

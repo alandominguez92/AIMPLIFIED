@@ -39,7 +39,7 @@
   // The phone's status bar follows the page, as on the board (--field in each theme).
   function paintStatusBar() {
     var bar = document.querySelector('meta[name="theme-color"]');
-    if (bar) bar.content = document.documentElement.getAttribute('data-theme') === 'light' ? '#F2F4F8' : '#0a0d12';
+    if (bar) bar.content = document.documentElement.getAttribute('data-theme') === 'light' ? '#F6F7F9' : '#0a0d12';
   }
   paintStatusBar();
   document.addEventListener('click', function (e) {

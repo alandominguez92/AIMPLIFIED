@@ -9,14 +9,14 @@
   --board:#0f131a;
   --board2:#1b212a;
   --board3:#0c1016;
-  --card:#12161d;
-  --border:#232a35;
+  --card:#121824;         /* the board's (2026-12-12); was #12161d */
+  --border:#222B3A;       /* was #232a35 */
   --borderSoft:#171d25;   /* row dividers — quieter than the panel edge */
   --borderFaint:#2a323d;  /* chip + pill outlines */
   --text:#e8ecf2;
   --textDim:#98a2b3;
   --textFaint:#7d8796;    /* third tier of text: axis labels, secondary book */
-  --accent:#f2c34d;
+  --accent:#ffb020;       /* the board's amber (2026-12-12); was gold #f2c34d */
   --accentDim:#d9a83c;
   /* Gold splits by job. As TEXT on the light ground it must be dark to pass AA,
      so --accent is dropped to a brown-gold in light mode. But that same brown
@@ -24,7 +24,7 @@
      fills use --accentFill (real gold in both themes) with --onAccent as the
      dark glyph that rides on it. In dark mode both equal the originals, so the
      dark theme is unchanged. */
-  --accentFill:#f2c34d;
+  --accentFill:#ffb020;
   --onAccent:#15110a;
   --accentGrad:#e0ad33;   /* deep end of the active-tab gradient */
   --danger:#f0776b;
@@ -60,7 +60,7 @@
      number set in Archivo, or an uppercase mono label, is a bug. These were
      166 inline copies of the same two stacks before they were named. */
   --sans:'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif;
-  --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;   /* the board's (2026-12-12); was IBM Plex Mono */
   /* Type sizes, also theme-independent (2026-10-12). --fsXs is the floor: no
      text on the site is set below it. At 1100px, 196 of 546 visible text
      elements were 9-10.5px, most of them uppercase letter-spaced mono. */
@@ -97,6 +97,25 @@
   --miss:#3a4458;
   --missText:#c9ced6;
   --flag:#8a93a3;         /* the outline of a warning chip */
+  /* The Picks refresh's board (2026-12-12, tokens.css): its surfaces, lines and text tiers where the
+     site had none, in both themes. Card, border, gold and the mono face take the board's values. */
+  --panel:#10141B;
+  --cardHero:#131A26;
+  --well:#0D1118;
+  --cell:#1A2130;
+  --chipGray:#1C2330;
+  --selected:#232B3A;
+  --track:#222A38;
+  --borderStrong:#2A3344;
+  --rule:#1F2633;
+  --headerRule:#1C222D;
+  --textStrong:#F2F4F7;
+  --text2:#C9CED6;
+  --text3:#A8B0BD;
+  --amberText:#ffb020;    /* amber as text: the best leg's kicker, the chosen entry size */
+  --onAmber:#0A0D12;      /* text on an amber fill */
+  --sortOn:#E6E9EE;
+  --sortOnText:#0A0D12;
   /* Card lift, light mode's alone (2026-11-09): on near-black a shadow reads as
      nothing, so dark keeps its outlines. */
   --lift:none;
@@ -114,14 +133,14 @@
 }
 
 [data-theme="light"] {
-  --field:#F2F4F8;
+  --field:#F6F7F9;   /* the board's page (2026-12-12); was #F2F4F8 */
   --board:#FFFFFF;
   --board2:#E7EAF1;
   --board3:#F5F7FA;
   --card:#FFFFFF;
   /* Lighter since 2026-11-09 (was #D8DDE6): cards now lift on a soft shadow
      (--lift, below), so the edge no longer has to carry the outline alone. */
-  --border:#E1E5EC;
+  --border:#DDE1E8;   /* the board's (2026-12-12); was #E1E5EC */
   --lift:0 1px 2px rgba(16,24,40,.05), 0 2px 6px -1px rgba(16,24,40,.07);
   --liftHi:0 1px 2px rgba(16,24,40,.05), 0 10px 24px -8px rgba(120,86,10,.22);
   --borderSoft:#E6EAF0;
@@ -131,11 +150,11 @@
      light mode read faint, and these two carry most of the page's small type. */
   --textDim:#3b4452;  /* 9.8:1 on white */
   --textFaint:#586271; /* 6.2:1 on white */
-  --accent:#8a610a;   /* gold as TEXT: darkened for AA on white (5.5:1) */
-  --accentDim:#6f4e08;
+  --accent:#12161D;   /* gold as text is dark text since the Picks refresh (2026-12-12, "no brown anywhere"); was #8a610a */
+  --accentDim:#3D4452;
   /* gold as a FILL: real gold, with dark glyphs on it (#E8B33A + ink = 8.4:1) */
-  --accentFill:#E8B33A;
-  --onAccent:#231a02;
+  --accentFill:#F5A400;
+  --onAccent:#12161D;
   --accentGrad:#E0A81F;
   --danger:#BE3B2C;
   --warm:#9c6a12;
@@ -188,6 +207,23 @@
   --miss:#c5cbd5;
   --missText:#3d4452;
   --flag:#6b7383;
+  --panel:#FFFFFF;
+  --cardHero:#FFFFFF;
+  --well:#F1F3F6;
+  --cell:#EEF0F4;
+  --chipGray:#EEF0F4;
+  --selected:#FFF1CC;     /* the chosen entry size: a pale amber fill, dark number */
+  --track:#E6E9EE;
+  --borderStrong:#CDD3DC;
+  --rule:#E6E9EE;
+  --headerRule:#E2E5EA;
+  --textStrong:#12161D;
+  --text2:#3D4452;
+  --text3:#5A6272;
+  --amberText:#12161D;    /* no amber text on white, and no brown: dark text (the board) */
+  --onAmber:#12161D;
+  --sortOn:#12161D;
+  --sortOnText:#FFFFFF;
 }
 
 /* ============================ ROLE MAP ============================
@@ -4275,4 +4311,250 @@ b.tr-kind-mu { color:var(--textDim); }
   .sp-row .tc-leg { padding-left:10px; padding-right:10px; }
   .sp-tap.sp-hs { column-gap:8px; }
   .sp-tap.sp-hs > .hs { --hs-size:32px; }
+}
+
+/* The Picks refresh (2026-12-12, the owner's approved "Picks refresh" board: design/picks-desktop-*
+   and picks-phone-*). The board's values throughout, from its tokens (--panel, --well, --cell,
+   --chipGray, --selected, --track, --borderStrong, --rule, --textStrong, --text2, --text3 above, both
+   themes). Sizes under the floor on the board (a cell's opponent, "Chance" under a number) take
+   --fsXs, the only change from it (tests/typefloor.mjs). */
+#picksGrid { display:flex; flex-direction:column; gap:40px; }
+#picksGrid > .pk-cols { gap:24px; }
+.rf-sec, .rf-top { display:flex; flex-direction:column; gap:14px; min-width:0; scroll-margin-top:calc(var(--hdrH) + var(--sportsH) + 64px); }
+.rf-legs { gap:12px; }
+.rf-top { gap:14px; }
+.rf-tt { display:flex; flex-direction:column; gap:6px; }
+.rf-tt h1 { margin:0; font-family:var(--display); font-size:52px; font-weight:700; text-transform:uppercase; line-height:1; color:var(--textStrong); }
+.rf-tt p { margin:0; font-size:15px; color:var(--text2); }
+/* The entry size. */
+.rf-size { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.rf-sk { font-size:13px; font-weight:700; color:var(--text2); }
+.rf-seg { display:flex; background:var(--well); border:1px solid var(--border); border-radius:10px; padding:3px; }
+.rf-seg .pk-sz { min-width:40px; min-height:38px; border:0; border-radius:8px; background:transparent; color:var(--text2); font-family:var(--sans); font-size:14px; font-weight:800; cursor:pointer; }
+.rf-seg .pk-sz.on { background:var(--selected); color:var(--amberText); }
+.rf-sb { font-size:13px; color:var(--text3); }
+.rf-sb b { color:var(--textStrong); }
+/* The games strip. */
+.rf-games { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; margin:0; }
+.rf-games::-webkit-scrollbar { display:none; }
+.rf-game.pk-game { flex:none; display:flex; flex-direction:column; gap:3px; min-width:110px; padding:9px 12px; border-radius:12px; border:1px solid var(--borderStrong); background:var(--panel); text-align:left; cursor:pointer; font-family:var(--sans); }
+.rf-game.pk-game:first-child { min-width:70px; }
+.rf-game span { font-size:var(--fsSm); font-weight:700; color:var(--text3); }
+.rf-game b { font-size:14px; color:var(--textStrong); white-space:nowrap; }
+.rf-game.pk-game.on { border:2px solid var(--textStrong); background:var(--chipGray); padding:8px 11px; }
+/* The jump menu, sticky under the tabs (rollout step 4), as the board draws it. */
+.rf-top .pk-jump { margin:0; padding:10px 0; border-top:1px solid var(--headerRule); border-bottom:1px solid var(--headerRule); }
+.rf-top .pk-jl { border-color:var(--borderStrong); color:var(--text); }
+.pk-jd.jd-hot { background:var(--secHot); }
+/* A section's head: the colour bar, the title, the helper; a 2px rule in the section's colour. */
+.rf-sh { --sec:var(--secLegs); display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:12px; border-bottom:2px solid var(--sec); }
+.rf-c-rec { --sec:var(--secRec); } .rf-c-hot { --sec:var(--secHot); } .rf-c-ml { --sec:var(--secMl); } .rf-c-price { --sec:var(--secPrice); }
+.rf-st { display:flex; align-items:center; gap:10px; }
+.rf-bar { width:9px; height:22px; border-radius:3px; background:var(--sec); flex:none; }
+.rf-sh h2 { margin:0; font-family:var(--display); font-size:28px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--textStrong); line-height:1.1; }
+.rf-help { margin-left:auto; font-size:14px; color:var(--text3); }
+.rf-link { padding:0; border:0; background:none; font:inherit; color:var(--text3); text-decoration:underline; cursor:pointer; }
+.rf-link:hover { color:var(--textStrong); }
+.rf-note { margin:0; font-size:13px; color:var(--text3); }
+.rf-note a { color:var(--text3); }
+.rf-note a:hover { color:var(--textStrong); }
+.rf-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rf-k { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text3); }
+.rf-lb { margin:2px 0 6px; font-size:22px; font-weight:800; color:var(--textStrong); }
+/* Last night: three cards across, stacked on a phone. */
+.rf-lgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; align-items:start; }
+.rf-lc { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rf-lls.two { display:grid; grid-template-columns:1fr 1fr; column-gap:10px; }
+.rf-ll { display:flex; align-items:center; gap:8px; padding:5px 0; min-width:0; }
+.rf-ll > span:last-child { font-size:14px; color:var(--text); display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.rf-mk { flex:none; min-width:36px; text-align:center; font-size:12px; font-weight:800; padding:2px 6px; border-radius:6px; }
+.rf-mk-h { background:var(--hitTint); color:var(--hit); }
+.rf-mk-m { background:var(--borderStrong); color:var(--text2); }
+.rf-mk-v, .rf-mk-o { border:1px solid var(--flag); color:var(--text2); padding:1px 5px; }
+.rf-ucs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.rf-uc { font-size:12px; font-weight:700; padding:4px 9px; border-radius:8px; background:var(--well); color:var(--text2); }
+.rf-uc b { font-family:var(--mono); color:var(--textStrong); }
+.rf-ln-note { margin-top:8px; font-size:13px; color:var(--text3); }
+.rf-ln-today { margin:0; font-size:13px; color:var(--text3); }
+.rf-ln-today b { color:var(--textStrong); }
+.rf-ln.min .rf-lls, .rf-ln.min .rf-ucs, .rf-ln.min .rf-ln-note { display:none; }
+/* Today's best leg: the amber hero. */
+.rf-best { background:var(--cardHero); border:1px solid rgba(255,176,32,.5); border-top:4px solid var(--secLegs); box-shadow:0 0 0 1px rgba(255,176,32,.18), 0 14px 44px rgba(255,176,32,.16);
+  border-radius:16px; padding:20px 22px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.rf-bt { display:flex; gap:12px; align-items:flex-start; }
+.rf-bt > .hs { flex:none; }
+.rf-bw { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.rf-kick { font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--amberText); }
+.rf-best h3 { margin:0; font-size:22px; font-weight:800; color:var(--textStrong); }
+.rf-bp { margin:0; font-size:17px; font-weight:700; color:var(--text); }
+.rf-bs { margin:0; font-size:13px; color:var(--text3); }
+.rf-bn { text-align:right; flex:none; display:flex; flex-direction:column; }
+.rf-bn b { font-size:42px; line-height:1; font-weight:800; color:var(--textStrong); }
+.rf-bn span { margin-top:4px; font-size:12px; color:var(--text3); }
+.rf-bg { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+.rf-pb, .rf-ten { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.rf-pbh { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--text3); }
+.rf-pbh b { color:var(--textStrong); }
+.rf-pbt { position:relative; height:44px; margin-top:8px; }
+.rf-pbk { position:absolute; left:0; right:0; top:18px; height:8px; border-radius:4px; background:var(--track); }
+.rf-pbs { position:absolute; top:18px; height:8px; background:var(--miss); }
+.rf-pbs.on { background:var(--hit); }
+.rf-pbl { position:absolute; top:8px; width:2px; height:28px; background:var(--textStrong); }
+.rf-pbln, .rf-pbpn { position:absolute; font-family:var(--mono); font-size:12px; font-weight:700; white-space:nowrap; }
+.rf-pbln { top:-8px; transform:translateX(-50%); color:var(--textStrong); }
+.rf-pbd { position:absolute; top:14px; width:16px; height:16px; margin-left:-8px; border-radius:50%; background:var(--secLegs); border:2px solid var(--field); }
+.rf-pbpn { top:34px; transform:translateX(-60%); color:var(--amberText); }
+.rf-pbf { margin-top:8px; font-size:13px; color:var(--text2); }
+.rf-cells { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:4px; }
+.rf-cell { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; border-radius:6px; background:var(--cell); min-width:0; }
+.rf-cell b { font-family:var(--mono); font-size:15px; color:var(--text2); }
+.rf-cell span { font-size:var(--fsXs); color:var(--text3); }
+.rf-cell.h { background:var(--hitTint); }
+.rf-cell.h b { color:var(--hit); }
+.rf-bb { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.rf-sp { flex:1; }
+.rf-px { font-family:var(--mono); font-size:14px; font-weight:700; color:var(--textStrong); background:var(--well); border:1px solid var(--borderStrong); border-radius:8px; padding:9px 12px; }
+.rf-btn { min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--borderStrong); background:transparent; color:var(--textStrong); font-family:var(--sans); font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; }
+.rf-btn.lc-nb { display:inline-flex; padding:0 16px; border:1px solid var(--borderStrong); border-radius:10px; text-align:center; }
+.rf-add { border:0; background:var(--secLegs); color:var(--onAmber); font-weight:800; }
+.rf-add.on { background:var(--selected); color:var(--textStrong); border:1px solid var(--secLegs); }
+/* Today's legs: the sort buttons, the legend, a card a leg. */
+.rf-sorts { display:flex; gap:8px; flex-wrap:wrap; }
+.rf-sort { min-height:38px; padding:0 12px; border-radius:999px; border:1px solid var(--borderStrong); background:var(--panel); color:var(--text2); font-family:var(--sans); font-size:13px; font-weight:700; cursor:pointer; }
+.rf-sort.on { background:var(--sortOn); color:var(--sortOnText); }
+.rf-legend { margin:0; display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--text3); }
+.rf-legend > span { display:inline-block; }
+.rf-legend i { display:inline-block; vertical-align:-2px; margin-right:6px; width:10px; height:14px; border-radius:2px; background:var(--miss); }
+.rf-legend i.h { background:var(--hit); }
+.rf-legend b { color:var(--textStrong); }
+.rf-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.rf-row { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; cursor:pointer; min-width:0; }
+.rf-row.on { border-color:rgba(255,176,32,.5); }
+.rf-r1 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.rf-r1 > .hs { flex:none; }
+.rf-who { flex:1 1 140px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.rf-who b { font-size:15px; color:var(--textStrong); }
+.rf-who span { font-size:12px; color:var(--text3); }
+.rf-pick { font-family:var(--mono); font-size:14px; font-weight:700; color:var(--textStrong); white-space:nowrap; }
+.rf-m { min-width:56px; display:flex; flex-direction:column; align-items:flex-end; gap:1px; }
+.rf-m b { font-size:16px; color:var(--textStrong); }
+.rf-m.up b { color:var(--hit); }
+.rf-m span { font-size:var(--fsXs); color:var(--text3); }
+.rf-ib { width:40px; height:44px; border-radius:10px; border:1px solid var(--borderStrong); background:transparent; color:var(--text); font-size:16px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex:none; }
+.rf-ib.lc-nb { display:inline-flex; text-align:center; }
+.rf-star.on { color:var(--secLegs); border-color:var(--secLegs); }
+.rf-star.on svg { fill:currentColor; }
+.rf-r2 { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; color:var(--text2); }
+.rf-r2 b { color:var(--textStrong); }
+.rf-on { font-weight:700; color:var(--hit); }
+.rf-off { font-weight:700; color:var(--missText); }
+.rf-l10 { display:inline-flex; align-items:center; gap:6px; }
+.rf-l10 b { font-family:var(--mono); }
+.rf-sq { display:inline-flex; gap:2px; }
+.rf-sq i { width:10px; height:14px; border-radius:2px; background:var(--miss); }
+.rf-sq i.h { background:var(--hit); }
+.rf-chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.rf-chip { font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; border:1px solid transparent; }
+.rf-chip.rf-w { border-color:var(--flag); color:var(--textStrong); }
+.rf-chip.rf-n { background:var(--chipGray); border-color:var(--chipGray); color:var(--text2); }
+.rf-chip.rf-f { border-color:var(--missText); color:var(--textStrong); }
+.rf-chips .rf-px { font-size:14px; padding:6px 10px; }
+/* ▾ opens the leg's own card in full under its row: its top row is the row above. */
+.rf-open { list-style:none; margin:0; padding:0; cursor:auto; }
+.rf-open > .lc { border:0; padding:0; margin:0; background:none; box-shadow:none; }
+.rf-open > .lc > .lc-top { display:none; }
+/* Hot players: three across, a pink edge each. */
+.rf-hgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+.rf-hc { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--secHot); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rf-hh { display:flex; justify-content:space-between; gap:10px; }
+.rf-hh > div:first-child { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rf-hh > div:first-child b { font-size:16px; color:var(--textStrong); }
+.rf-hh > div:first-child span { font-size:13px; color:var(--text3); }
+.rf-hn { text-align:right; display:flex; flex-direction:column; flex:none; }
+.rf-hn b { font-size:22px; color:var(--secHot); }
+.rf-hn span { font-size:12px; color:var(--text3); }
+.rf-hcells { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:3px; margin-top:8px; }
+.rf-hcells b { font-family:var(--mono); font-size:13px; text-align:center; padding:4px 0; border-radius:4px; background:var(--cell); color:var(--text2); font-weight:700; min-width:0; }
+.rf-hcells b.h { background:var(--hitTint); color:var(--hit); }
+.rf-hf { margin-top:6px; font-size:13px; color:var(--text2); }
+/* Moneylines: the best as an indigo card. */
+.rf-bml { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--secMl); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.rf-bml .rf-kick { color:var(--secMl); }
+.rf-bml h3 { margin:0; font-size:20px; font-weight:800; color:var(--textStrong); display:flex; align-items:center; gap:8px; }
+.rf-bml .rf-bn b { font-size:36px; }
+.rf-fgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.rf-fc { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.rf-fh { display:flex; align-items:center; gap:8px; }
+.rf-fh b { font-size:14px; color:var(--textStrong); }
+.rf-fh > span:last-child { margin-left:auto; font-size:13px; color:var(--text3); }
+.rf-f5 { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; }
+.rf-fg { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px; border-radius:8px; background:var(--cell); min-width:0; }
+.rf-fg > b { font-size:12px; color:var(--text2); }
+.rf-fg.h { background:var(--hitTint); }
+.rf-fg.h > b { color:var(--hit); }
+.rf-fs { font-family:var(--mono); font-size:var(--fsXs); color:var(--text); }
+.rf-fo { display:flex; align-items:center; gap:3px; font-size:var(--fsXs); color:var(--text3); white-space:nowrap; }
+/* Bets with an edge: the bets and Check a price, DraftKings' record beside them. */
+.rf-egrid { display:grid; grid-template-columns:1.4fr 1fr; gap:12px; align-items:start; }
+.rf-egrid.one { grid-template-columns:1fr; }
+.rf-et { font-size:16px; color:var(--textStrong); }
+.rf-eb { margin-top:4px; font-size:14px; line-height:1.5; color:var(--text2); }
+.rf-teal { color:var(--secPrice); }
+.rf-bets { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; }
+.rf-bets li { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--rule); }
+.rf-ev { font-family:var(--mono); color:var(--secPrice); }
+.rf-edge .pk-check { margin-top:12px; }
+.rf-edge .pk-check > .tc-head, .rf-edge .pk-check > .tc-sub { display:none; }
+.rf-edge .pk-check-f input { min-height:46px; background:var(--well); border:1px solid var(--borderStrong); border-radius:10px; padding:0 12px; font-size:14px; color:var(--text); }
+.rf-er .rf-lb { font-size:24px; margin-bottom:0; }
+.rf-er .rf-note { margin-top:6px; }
+/* How the list did. */
+.rf-tbl { background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:4px 16px 8px; }
+.rf-tr { display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:8px; padding:10px 0; border-top:1px solid var(--rule); font-size:15px; color:var(--text2); }
+.rf-tr > b:first-child { color:var(--textStrong); }
+.rf-th { border-top:0; font-size:12px; font-weight:700; color:var(--text3); }
+.rf-th span:nth-child(n+3), .rf-u { text-align:right; }
+.rf-u { font-family:var(--mono); color:var(--text2); }
+.rf-u.up { color:var(--hit); }
+/* The header and tabs as the board has them: the amber dot, uppercase tabs, the active one underlined
+   in amber, no icons. */
+.logo span { color:var(--accent); }
+.stab { padding:14px; font-size:14px; letter-spacing:.04em; }
+.stab.active { border-bottom-color:var(--secLegs); }
+.stab .sport-ico { display:none; }
+footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; line-height:1.6; color:var(--flag); }
+/* Last night is a section like the others, not the step-4 pod card it borrows pod-min from. */
+.rf-ln.pk-pod { background:none; border:0; border-radius:0; padding:0; box-shadow:none; }
+@media (max-width:640px) {
+  #picksGrid { gap:30px; }
+  /* A leg's row on a phone: the name over the full width, then the pick, the chance and its two
+     buttons on one line (the board's phone rows). */
+  .rf-r1 { display:grid; grid-template-columns:34px minmax(0, 1fr) auto auto auto; grid-template-areas:"f w w w w" "f p m b s"; column-gap:10px; row-gap:6px; align-items:center; }
+  .rf-r1 > .hs { grid-area:f; align-self:start; }
+  .rf-r1 > .rf-who { grid-area:w; }
+  .rf-r1 > .rf-pick { grid-area:p; }
+  .rf-r1 > .rf-m { grid-area:m; }
+  .rf-r1 > .rf-chev { grid-area:b; }
+  .rf-r1 > .rf-star { grid-area:s; }
+  .rf-tt h1 { font-size:38px; }
+  .rf-sh { flex-direction:column; align-items:flex-start; gap:6px; }
+  .rf-sh h2 { font-size:26px; }
+  .rf-help { margin-left:0; }
+  .rf-lgrid, .rf-hgrid, .rf-egrid, .rf-bg, .rf-fgrid { grid-template-columns:1fr; }
+  .rf-best { padding:16px; }
+  .rf-best h3 { font-size:19px; }
+  .rf-bn b { font-size:34px; }
+  .rf-cells { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+  .rf-tr { font-size:13px; }
+  /* At 400px and under the best leg's chance goes under its name, not beside it. */
+}
+@media (max-width:360px) {
+  /* At 320 the pick takes the face's column too on the second line (it ran into the Edge at 60px). */
+  .rf-r1 { grid-template-areas:"f w w w w" "p p m b s"; }
+  .rf-r1 > .hs { grid-row:1; }
+}
+@media (max-width:400px) {
+  .rf-bt { flex-wrap:wrap; }
+  .rf-bn { order:3; width:100%; flex-direction:row; align-items:baseline; gap:8px; text-align:left; }
+  .stab { padding:12px 10px; font-size:13px; letter-spacing:0; }
 }

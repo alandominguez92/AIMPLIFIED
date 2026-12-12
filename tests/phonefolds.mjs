@@ -90,7 +90,8 @@ ok(/\.pk-fold\[open\] \.pk-fold-k \{ display:none; \}/.test(css) && /\.pk-fold >
 console.log('\n-- the redraws keep each as the reader left it --');
 const rp = lift('renderPicks');
 ok(/const kept = new Map\(\[\.\.\.grid\.querySelectorAll\('details\[data-keep\]'\)\]\.map\(\(x\) => \[x\.dataset\.keep, x\.open\]\)\);/.test(rp), 'every fold, open or closed, read before the redraw');
-ok(rp.indexOf('const kept') < rp.indexOf('if (d.error)') && (rp.match(/keepFolds\(\);/g) || []).length === 3 && /dt\.open = o;/.test(rp), 'and put back on all three of its draws: an error, nothing to list, the list');
+// Two draws since the Picks refresh (2026-12-12): an error, and the list, which says so itself when nothing clears the bar.
+ok(rp.indexOf('const kept') < rp.indexOf('if (d.error)') && (rp.match(/keepFolds\(\);/g) || []).length === 2 && /dt\.open = o;/.test(rp), 'and put back on both of its draws: an error and the list');
 
 console.log('\n-- 2. the NBA unders note --');
 const how = (/case 'pr-how': \{[\s\S]*?break;\n\s+\}/.exec(app) || [''])[0];

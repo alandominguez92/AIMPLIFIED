@@ -133,7 +133,8 @@ for (const [when, want] of [['2026-11-04T19:00:00Z', false], ['2026-12-15T19:00:
   ok(L.mlbInSeason() === want && (L.mlbUnreadHtml(noMlb) !== '') === want, `${when.slice(0, 10)}: ${want ? 'in season' : 'off season, no line'}`);
 }
 // First on the page since last night's results moved below the legs (2026-12-05, tests/podcard.mjs).
-ok((app.match(/grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ /g) || []).length === 2, 'drawn in both of the list\'s states, with legs and with none');
+// Under the title, the size and the jump menu since the Picks refresh (2026-12-12).
+ok((app.match(/grid\.innerHTML = rfTopHtml\([^)]*\) \+ mlbUnreadHtml\(d\) \+ /g) || []).length === 2, 'drawn in both of the list\'s states, with legs and with none');
 const css = fs.readFileSync(BOARD + '/style.css', 'utf8').replace(/\r\n/g, '\n');
 ok(/\.pk-mlb-note \{/.test(css), 'and styled');
 

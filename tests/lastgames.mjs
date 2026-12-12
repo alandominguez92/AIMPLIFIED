@@ -330,8 +330,10 @@ state.trendLook = 'squares';
 const look2 = F.trendLookHtml('pkLookLbl');
 delete state.trendLook;
 ok(/data-look="squares" aria-pressed="true"/.test(look2) && /data-look="bars" aria-pressed="false"/.test(look2), 'set to Squares, Squares is pressed');
-ok(/legSizeToolHtml\('pkSizeLbl'\) \+ trendLookHtml\('pkLookLbl'\)/.test(app) && /\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}\$\{trendLookHtml\(`\$\{sport\}LookLbl`\)\}/.test(app),
-  "on Picks' Today's legs and every tab's, beside the entry size");
+// Every tab's, beside the entry size. Off Picks since the Picks refresh (2026-12-12): its rows draw ten squares, the hero ten
+// numbers (the board); Picks had the setting beside its size from 2026-11-30.
+ok(!/trendLookHtml/.test(lift('renderPicks') || app.slice(app.indexOf('function renderPicks'), app.indexOf('function picksAnimate'))) && /\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}\$\{trendLookHtml\(`\$\{sport\}LookLbl`\)\}/.test(app),
+  "on every tab's Today's legs, beside the entry size; not on Picks");
 ok(/case 'trend-look': \{\n\s+state\.trendLook = target\.dataset\.look === 'squares' \? 'squares' : 'bars';\n\s+try \{ localStorage\.setItem\('aimplified_trend_look', state\.trendLook\);/.test(app)
   && /localStorage\.getItem\('aimplified_trend_look'\);\n\s+if \(v === 'bars' \|\| v === 'squares'\) state\.trendLook = v;/.test(app), 'kept between visits');
 ok(/\$\{pickBarHtml\(x, s\)\}\$\{legTrendHtml\(x\)\}\$\{priceSparkHtml\(x\.hist\)\}/.test(app) && /const trend = v\.vals\.length \? trendHtml\(/.test(app),

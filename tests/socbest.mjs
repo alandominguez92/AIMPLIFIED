@@ -241,9 +241,9 @@ const body = lift('renderPicks');
 // tests/pickhistory.mjs.)
 // Since 2026-12-05 last night's results sit between it and the history (tests/podcard.mjs); an
 // error draws the strip and the history alone.
-ok(/const soc = socBestStripHtml\(\), /.test(body) && /const after = soc \+ /.test(body) && (body.match(/\+ after;/g) || []).length === 2
-  && /Picks unavailable \(\$\{esc\(d\.error\)\}\)\.<\/div><\/section>` \+ soc \+ hist;/.test(body),
-  'Picks draws the strip after the list, an empty list and an error alike');
+// 2026-12-12 (the Picks refresh): the strip left Picks (the board has none); soccer props on the list are its legs
+// (soccer_pp), and the strip is no longer drawn. Picks drew it after the list, empty or not, from 2026-11-20.
+ok(!/socBestStripHtml/.test(body), 'off Picks');
 const rp = lift('refreshPicks');
 ok(/state\.sport === 'picks' && \(!state\.socProps \|\| Date\.now\(\) - \(state\.socPropsAt \|\| 0\) > 120e3\)/.test(rp) && /fetchJson\('\/api\/soccer-props'\)/.test(rp),
   'and reads the props feed only on the Picks tab, at most every two minutes');

@@ -488,7 +488,7 @@
     // The phone's status bar follows the page (--field in each theme). The
     // button's icon is drawn in style.css.
     const bar = document.querySelector('meta[name="theme-color"]');
-    if (bar) bar.content = state.theme === 'dark' ? '#0a0d12' : '#F2F4F8';
+    if (bar) bar.content = state.theme === 'dark' ? '#0a0d12' : '#F6F7F9';
   }
 
   function renderTicker() {
@@ -5123,6 +5123,8 @@
       case 'leg-sport': state.legSport = target.dataset.sport || 'all'; renderPicks(); break;
       // One game's legs, from the games strip (2026-12-11, rollout step 4); "All games" shows them all.
       case 'leg-game': state.legGame = target.dataset.game || 'all'; renderPicks(); break;
+      // The three sort buttons over Today's legs (the Picks refresh, 2026-12-12; a list before).
+      case 'leg-sort': if (target.tagName === 'BUTTON') { state.legSort = target.dataset.sort || 'chance'; renderPicks(); } break;
       // The jump menu over Picks (2026-12-11, rollout step 4): to a section, opening it if it folds.
       case 'pk-jump': {
         const to = pickJumpTarget(document.getElementById('picksGrid'), target.dataset.to);
@@ -5160,8 +5162,9 @@
         if (again) again.focus({ preventScroll: true });
         // Folded from low on a long card (a tap anywhere on it, 2026-12-10): its top was off the screen
         // above, so bring it back rather than leave the page at whatever came after it.
-        const card = closing && host && host.querySelector(sel);
-        const box = card && card.closest('.lc');
+        // A refresh row's ▾ or Why stays when its card folds; the card's own "Less" doesn't.
+        const card = closing && host && (host.querySelector(sel) || host.querySelector(`[data-action="leg-open"][data-leg="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`));
+        const box = card && card.closest('.rf-row, .rf-best, .rf-bml, .lc');
         if (box && box.getBoundingClientRect().top < (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)) box.scrollIntoView({ block: 'start' });
         break;
       }
@@ -6052,6 +6055,10 @@
     // and the D1 projections, no odds credits), at most every two minutes.
     const soc = state.sport === 'picks' && (!state.socProps || Date.now() - (state.socPropsAt || 0) > 120e3)
       ? fetchJson('/api/soccer-props').catch(() => null) : null;
+    // Hot players reads the NBA props read (2026-12-12, the Picks refresh): free, no odds credits, at
+    // most every five minutes, and the NBA tab's own copy where that's fresher.
+    const nbaAt = state.propsAt && state.propsAt.nba;
+    const nbaProps = state.sport === 'picks' && (!nbaAt || Date.now() - nbaAt > 300e3) ? fetchJson('/api/nba-props').catch(() => null) : null;
     // A refresh that fails keeps the list already on the page (2026-10-22):
     // one refused database read replaced it with "Picks unavailable".
     const prev = state.picks && !state.picks.error && (state.picks.legs || []).length ? state.picks : null;
@@ -6073,6 +6080,12 @@
     // the list never waits on it; each league's redraws Picks, and its own tab where that's open.
     for (const s of TEAM_FORM_SPORTS) {
       teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl })[s](); });
+    }
+    const np = nbaProps && await nbaProps;
+    if (np && Array.isArray(np.players)) {
+      state.props = { ...(state.props || {}), nba: np };
+      state.propsAt = { ...(state.propsAt || {}), nba: Date.now() };
+      renderPicks();
     }
     const pp = soc && await soc;
     if (pp && Array.isArray(pp.matches)) {
@@ -6410,13 +6423,14 @@
   // The jump menu over Picks (2026-12-11, the owner's canvas redesign, rollout step 4): one button a
   // section, in the page's order, each in its section's colour; a section not on the page today
   // hides its button (renderPicks). It stays under the sports bar as the page scrolls.
-  const PICK_JUMPS = [['.pk-today', 'Today’s legs', 'legs'], ['ml', 'Moneylines', 'ml'], ['.pk-ev-card', 'Edge bets', 'price'],
-    ['.sp-best', 'Soccer props', 'props'], ['.pk-pod', 'Last night', 'rec'], ['.pk-hist', 'Record', 'rec']];
+  // In the board's order since the Picks refresh (2026-12-12): Last night · Best leg · Legs · Hot
+  // players · Moneylines · Edge bets · Record. It was Today's legs, Moneylines, Edge bets, Soccer props,
+  // Last night, Record (rollout step 4).
+  const PICK_JUMPS = [['.rf-ln', 'Last night', 'rec'], ['.rf-bsec', 'Best leg', 'legs'], ['.rf-legs', 'Legs', 'legs'], ['.rf-hot', 'Hot players', 'hot'],
+    ['.rf-mls', 'Moneylines', 'ml'], ['.rf-edge', 'Edge bets', 'price'], ['.rf-rec', 'Record', 'rec']];
   const pickJumpHtml = () => '<nav class="pk-jump" aria-label="Jump to a section">'
     + PICK_JUMPS.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
-  const pickJumpTarget = (grid, to) => (!grid || !to ? null
-    : to === 'ml' ? [...grid.querySelectorAll('.pk-today .pk-gh')].find((h) => h.textContent.trim() === 'Moneylines') || null
-      : grid.querySelector(to));
+  const pickJumpTarget = (grid, to) => (!grid || !to ? null : grid.querySelector(to));
   // The moneyline with the best chance on show, by leg id (step 6's "Today's best moneyline").
   const PICK_TOP = { ml: null };
   // The legs opened in full in the Simple view, by leg id (2026-11-16, the owner's ask), kept
@@ -6922,6 +6936,399 @@
       + c.star
       + '</div></li>';
   }
+  // ---------------------------------------------------------------------------------------------
+  // The Picks refresh (2026-12-12, the owner's approved "Picks refresh" board: design/picks-desktop-
+  // and picks-phone-, dark and light). Built on rollout step 6 in place of step 7, which drew the page
+  // from the site's older pieces and drifted from the board. The page as the board has it, top to
+  // bottom: the title and its line, the entry size, the games strip, the jump menu, Last night,
+  // Today's best leg, Today's legs, Hot players, Moneylines, Bets with an edge, How the list did.
+  // Every number is the worker's; the board's names and numbers are examples. Off Picks because the
+  // board doesn't have them (they stay where else they live): Simple/Detailed, the sport chips, the
+  // Sort list, Bars/Squares, the soccer props strip, the site's own entries, the bankroll and "What
+  // gets on the list". Each section wears its colour (--sec*): a bar left of its title, a 2px rule
+  // under it, the dot on its jump button.
+  // ---------------------------------------------------------------------------------------------
+  // American odds with a real minus, as the board prints them ("DK ML −395").
+  const rfAm = (n) => (typeof n === 'number' ? AM(n).replace(/^-/, '−') : '—');
+  const rfUnits = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}u`;
+  const rfNum = (v) => esc(String(Math.round(v * 10) / 10));
+  // A section's head: its colour bar, its title, the helper (right of it wide, under it on a phone).
+  const rfHead = (id, title, sec, help) => `<div class="rf-sh rf-c-${sec}"><div class="rf-st"><span class="rf-bar" aria-hidden="true"></span><h2 id="${id}">${title}</h2></div>`
+    + (help ? `<span class="rf-help">${help}</span>` : '') + '</div>';
+  const rfChip = (kind, text) => `<span class="rf-chip rf-${kind}">${kind === 'w' ? '⚠ ' : ''}${esc(text)}</span>`;
+  // A game as codes, the board's "MIN @ SAC": each side's code from the team-form read, its last
+  // word where the read doesn't have it (soccer, UFC, LoL).
+  function rfMatch(x) {
+    const g = pickGameLabel(x);
+    const sp = (x.spec && x.spec.sport) || x.sport;
+    const sides = g.split(' @ ');
+    if (sides.length !== 2 || !['nba', 'nhl', 'nfl'].includes(sp)) return g;
+    return sides.map((n) => { const c = teamFormClub(sp, n.trim()); return c ? c.code : n.trim(); }).join(' @ ');
+  }
+  // The pick split from the name: "Jonathan Kuminga" and Under 1.5, "Hurricanes" to win.
+  function rfPick(x) {
+    const m = String(x.title || '').match(/^(.*?) (Under|Over) ([\d.]+)(?: (.+))?$/);
+    if (!m) return { name: String(x.title || '').replace(/ ML$/, ''), side: null, line: null, rest: '' };
+    return { name: m[1], side: m[2], line: Number(m[3]), rest: m[4] || '' };
+  }
+  // The projection against the line: the cushion on the pick's side, or how far it sits the wrong way.
+  function rfCushion(x) {
+    const s = x.spec || {};
+    const line = s.pp && typeof s.pp.line === 'number' ? s.pp.line : null;
+    if (typeof x.proj !== 'number' || line == null) return null;
+    const over = s.side === 'Over' || s.side === 'More';
+    const c = Math.round((over ? x.proj - line : line - x.proj) * 100) / 100;
+    return { line, proj: x.proj, over, c, edge: line > 0 ? Math.round(c / line * 100) : null };
+  }
+  const rfCushText = (k) => (k.c > 0 ? `${rfNum(k.c)} cushion` : k.c < 0 ? `${rfNum(-k.c)} ${k.over ? 'short of' : 'over'} the line` : 'right on the line');
+  // His last ten at the leg's line, oldest first: { v, o, hit }.
+  function rfLastTen(x) {
+    const t = trendAtLeg(x);
+    if (!t || typeof t.line !== 'number') return null;
+    const under = t.side !== 'over';
+    const gs = trendGamesOf(t).slice(-10).map((e) => ({ ...e, hit: under ? e.v < t.line : e.v > t.line }));
+    return gs.length ? { gs, hits: gs.filter((e) => e.hit).length, under } : null;
+  }
+  const rfSquares = (l) => `<span class="rf-sq" role="img" aria-label="${esc(`${l.under ? 'Under' : 'Over'} in ${l.hits} of his last ${l.gs.length}, oldest first: ${l.gs.map((e) => e.v).join(', ')}`)}">${l.gs.map((e) => `<i class="${e.hit ? 'h' : 'm'}"></i>`).join('')}</span>`;
+  // Whose chance the big number is, as the leg cards say it.
+  const rfSrc = (x) => (pickIsTeam(x) ? 'win' : x.pIsSharp || x.kind === 'nfl_ptd' ? 'sharp' : x.kind === 'nba_reb_gap' ? 'past'
+    : typeof x.sharp === 'number' && typeof x.modelP === 'number' && x.modelP !== x.p ? 'blended' : 'model');
+  // Chance where a sharp book prices the line, else Edge: the cushion as a share of the line (the
+  // spec's "never both on one row"). A moneyline's is its win chance. Sky blue more than a point over
+  // the entry size's break-even a leg, plain otherwise.
+  function rfMeasure(x) {
+    const be = PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2];
+    const k = rfCushion(x);
+    const priced = pickIsTeam(x) || x.pIsSharp || x.kind === 'nfl_ptd' || typeof x.sharp === 'number' || typeof x.p === 'number' && !k;
+    if (!priced && k && k.edge != null) return { big: `${k.edge > 0 ? '+' : ''}${k.edge}%`, lbl: 'Edge', up: k.edge > 0 };
+    const vd = typeof x.p === 'number' ? Math.round((x.p - be[1]) * 10) / 10 : null;
+    return { big: pct0(x.p), lbl: 'Chance', up: vd != null && vd > 1 && !x.offPicks, vd, be };
+  }
+  // A leg's chips: an outlined ⚠ for one to check, a gray fill for a plain fact, an outline with no ⚠
+  // for "History disagrees" (the spec's three kinds).
+  function rfChips(x, ctx, best) {
+    const out = [];
+    const team = pickIsTeam(x);
+    const lg = pickLeg(x);
+    if (best) {
+      const m = rfMeasure(x);
+      if (m.vd != null) out.push(rfChip('n', `${rfNum(Math.abs(m.vd))} ${m.vd < 0 ? 'below' : 'over'} the ${m.be[0].replace(/ (power|flex)$/, '')} bar`));
+    }
+    if (x.kind === 'mlb_pp' && x.lineup !== 'in') out.push(rfChip('w', 'Lineup not posted'));
+    const it = injuryTag(x);
+    if (it) for (const t of it.parts || [it.text]) out.push(rfChip(it.warn ? 'w' : 'n', t));
+    const k = !team ? rfCushion(x) : null;
+    if (k && k.c < 0) out.push(rfChip('w', 'Projection disagrees'));
+    const ra = x.lineSet ? null : readAgeTag(x);
+    if (ra && ra.stale) out.push(rfChip('w', ra.text));
+    if (x.lineSet) out.push(rfChip('n', 'Your line'));
+    const gn = goalieNote(x);
+    if (gn) out.push(gn.text === 'check the goalie' ? rfChip('w', 'Check the goalie') : rfChip('n', `Goalies: ${gn.text}`));
+    const mins = team || !x.spec ? null : legMinutes(x.spec.sport || x.sport, x.spec.playerId);
+    if (mins && legMinutesMoved(x.spec.sport || x.sport, mins)) out.push(rfChip('n', `Playing ${mins.min > mins.mw ? 'more' : 'less'}: ${mins.min} min`));
+    const sg = ctx && ctx.same && ctx.same.get(lg.id);
+    if (sg) out.push(rfChip('w', sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${sg}`));
+    const l = team ? null : rfLastTen(x);
+    if (l && l.gs.length === 10 && l.hits <= 4) out.push(rfChip('f', `History disagrees · hit ${l.hits} of 10`));
+    return out.length ? `<div class="rf-chips">${out.join('')}</div>` : '';
+  }
+  const rfStarSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+  // The leg's own card in full under it (For and Against, his games, every book), as Why opens it.
+  const rfOpenCard = (x, ctx) => `<ul class="rf-open">${legCardHtml(x, false, '', false, ctx)}</ul>`;
+  // What a moneyline's price needs, and the gap: "−395 needs 79.8% · 0.8 short".
+  function rfNeeds(x) {
+    if (typeof x.odds !== 'number' || typeof x.p !== 'number') return '';
+    const need = (x.odds < 0 ? -x.odds / (-x.odds + 100) : 100 / (x.odds + 100)) * 100;
+    const gap = Math.round((x.p - need) * 10) / 10;
+    return `${rfAm(x.odds)} needs ${need.toFixed(1)}% · ${gap < 0 ? `${rfNum(-gap)} short` : gap > 0 ? `${rfNum(gap)} to spare` : 'right on it'}`;
+  }
+
+  // Today's legs: a card a leg (the board's rows). The face, the name over sport · game · start · stat;
+  // the pick in mono; Chance or Edge; ▾ opens the leg's full card in place; ☆ adds it to the slip.
+  // Under: the projection and its cushion, his last ten as squares; then the chips.
+  function rfRowHtml(x, ctx) {
+    const lg = pickLeg(x), id = esc(lg.id), team = pickIsTeam(x);
+    const opened = PICK_OPEN.has(lg.id);
+    const on = !!state.slip[offerLeg(lg)];
+    const pk = rfPick(x);
+    const sp = esc(x.league || PICK_SPORT[x.sport] || x.sport);
+    const stat = team ? '' : legStatWord(x) || pk.rest;
+    const sub = [sp, esc(rfMatch(x)), esc(soccerKick(x.commence)), stat ? esc(stat) : ''].filter(Boolean).join(' · ');
+    const pickTxt = team ? (typeof x.odds === 'number' ? `ML ${rfAm(x.odds)}` : 'to win') : pk.side ? `${pk.side} ${pk.line}` : '';
+    const m = rfMeasure(x);
+    const k = team ? null : rfCushion(x);
+    const l = team ? null : rfLastTen(x);
+    const line2 = team ? (rfNeeds(x) ? `<span>${esc(rfNeeds(x))}</span>` : '')
+      : (k ? `<span><b>Proj ${rfNum(k.proj)}</b> <span class="${k.c > 0 ? 'rf-on' : 'rf-off'}">${rfCushText(k)}</span></span>` : '')
+        + (l ? `<span class="rf-l10">L10 <b>${l.hits}/${l.gs.length}</b>${rfSquares(l)}</span>` : '');
+    return `<li class="lc rf-row${opened ? ' lc-opened' : ''}${on ? ' on' : ''}">`
+      + `<div class="rf-r1">${pickFace(x, 34)}`
+      + `<div class="rf-who"><b>${esc(pk.name)}${team ? ' to win' : ''}</b><span>${sub}</span></div>`
+      + (pickTxt ? `<span class="rf-pick">${esc(pickTxt)}</span>` : '')
+      + `<span class="rf-m${m.up ? ' up' : ''}"><b>${esc(m.big)}</b><span>${m.lbl}</span></span>`
+      + `<button type="button" class="rf-ib rf-chev lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="${opened}" aria-label="${opened ? 'Hide' : 'Show'} ${esc(x.title)}'s full card">${opened ? '▴' : '▾'}</button>`
+      + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${id}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button>`
+      + '</div>'
+      + (line2 ? `<div class="rf-r2">${line2}</div>` : '')
+      + rfChips(x, ctx)
+      + (opened ? rfOpenCard(x, ctx) : '')
+      + '</li>';
+  }
+
+  // The projection bar: a track from 0 to a round number above the line, a tick at the line ("Line
+  // 1.5"), a dot at the projection ("Proj 1.3"), the span between them sky blue where the projection
+  // is on the pick's side.
+  function rfProjBarHtml(x) {
+    const k = rfCushion(x);
+    if (!k) return '';
+    const big = Math.max(k.line, k.proj) * 2;
+    const step = big <= 6 ? 1 : big <= 20 ? 2 : big <= 60 ? 5 : 10;
+    const top = Math.max(Math.ceil(big / step) * step, Math.ceil(k.line + step));
+    const pos = (v) => Math.max(0, Math.min(100, v / top * 100));
+    const lo = Math.min(pos(k.line), pos(k.proj)), w = Math.abs(pos(k.line) - pos(k.proj));
+    const word = (legStatWord(x) || '').toLowerCase();
+    return `<div class="rf-pb"><div class="rf-pbh"><span>Projection against the line</span><span>0 to ${top}${word ? ` ${esc(word)}` : ''}</span></div>`
+      + `<div class="rf-pbt" role="img" aria-label="${esc(`Projection ${k.proj} against the line ${k.line}`)}"><span class="rf-pbk"></span>`
+      + `<span class="rf-pbs${k.c > 0 ? ' on' : ''}" style="left:${lo.toFixed(1)}%;width:${w.toFixed(1)}%"></span>`
+      + `<span class="rf-pbl" style="left:${pos(k.line).toFixed(1)}%"></span><span class="rf-pbln" style="left:${pos(k.line).toFixed(1)}%">Line ${esc(String(k.line))}</span>`
+      + `<span class="rf-pbd" style="left:${pos(k.proj).toFixed(1)}%"></span><span class="rf-pbpn" style="left:${pos(k.proj).toFixed(1)}%">Proj ${rfNum(k.proj)}</span></div>`
+      + `<span class="rf-pbf">${rfCushText(k)}${k.c > 0 ? ` ${k.over ? 'over' : 'under'} the line` : ''}${k.c > 0 && k.edge != null ? ` · Edge ${k.edge}%` : ''}</span></div>`;
+  }
+  // His last ten as numbers over the club he played, oldest to latest, hits tinted.
+  function rfTenHtml(x) {
+    const l = rfLastTen(x);
+    if (!l) return '';
+    return `<div class="rf-ten"><div class="rf-pbh"><span>Last ${l.gs.length} · <b>${l.under ? 'Under' : 'Over'} in ${l.hits}</b></span><span>oldest → latest</span></div>`
+      + `<div class="rf-cells">${l.gs.map((e) => `<span class="rf-cell${e.hit ? ' h' : ''}"><b>${esc(String(e.v))}</b>${e.o ? `<span>${esc(e.o)}</span>` : ''}</span>`).join('')}</div></div>`;
+  }
+  // DraftKings' line both ways, the pick's side first: "DK U1.5 −124 · O1.5 −106".
+  function rfDkHtml(x) {
+    const d = Array.isArray(x.dkOu) && typeof x.dkOu[0] === 'number' ? x.dkOu : null;
+    if (!d) return x.noDk ? '<span class="rf-px">Not offered at DraftKings</span>' : '';
+    const side = x.spec && x.spec.side;
+    const one = (k, v) => (typeof v === 'number' ? `${k[0]}${esc(String(d[0]))} ${rfAm(v)}` : '');
+    const xs = (side === 'Over' ? [one('Over', d[1]), one('Under', d[2])] : [one('Under', d[2]), one('Over', d[1])]).filter(Boolean);
+    return xs.length ? `<span class="rf-px">DK ${xs.join(' · ')}</span>` : '';
+  }
+  // Today's best leg: the hero card, amber.
+  function rfBestHtml(x, ctx) {
+    const lg = pickLeg(x), id = esc(lg.id);
+    const on = !!state.slip[offerLeg(lg)];
+    const opened = PICK_OPEN.has(lg.id);
+    const pk = rfPick(x);
+    const word = legStatWord(x);
+    const pick = pk.side ? `${pk.side} ${pk.line} ${(word || pk.rest).toLowerCase()}`.trim() : '';
+    const day = pickDayWord(x.commence);
+    return `<article class="rf-best" aria-labelledby="rfBestN">`
+      + `<div class="rf-bt">${pickFace(x, 52)}<div class="rf-bw"><span class="rf-kick">${esc(day ? `${day} best leg` : 'Best leg')}</span>`
+      + `<h3 id="rfBestN">${esc(pk.name)}</h3>${pick ? `<p class="rf-bp">${esc(pick)}</p>` : ''}`
+      + `<p class="rf-bs">${esc(x.league || PICK_SPORT[x.sport] || x.sport)} · ${esc(pickGameLabel(x))} · ${esc(soccerKick(x.commence))}</p></div>`
+      + `<div class="rf-bn"><b>${pct0(x.p)}</b><span>${rfSrc(x)} chance</span></div></div>`
+      + rfChips(x, ctx, true)
+      + `<div class="rf-bg">${rfProjBarHtml(x)}${rfTenHtml(x)}</div>`
+      + `<div class="rf-bb">${rfDkHtml(x)}<span class="rf-sp"></span>`
+      + `<button type="button" class="rf-btn lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="${opened}">${opened ? 'Less ▴' : 'Why ▸'}</button>`
+      + `<button type="button" class="rf-btn rf-add${on ? ' on' : ''}" data-action="leg-add" data-leg="${id}" aria-pressed="${on}">${on ? '★ On your slip' : '☆ Add to slip'}</button></div>`
+      + (opened ? rfOpenCard(x, ctx) : '')
+      + '</article>';
+  }
+
+  // Last night: the PrizePicks entry, the moneyline entry and the night's edge bets, a card each:
+  // its count, every leg ✓ / ✗ / void, its units. Minimized (state.podMin), the counts alone.
+  function rfLastNightHtml(h, edge, min) {
+    const night = ptDayOf(Date.now() - 864e5);
+    const d = h && Array.isArray(h.days) ? h.days.find((x) => x.date === night) : null;
+    const mark = (r) => `<span class="rf-mk rf-mk-${r === 'hit' ? 'h' : r === 'miss' ? 'm' : r === 'void' || r === 'push' ? 'v' : 'o'}">${{ hit: '✓', miss: '✗', void: 'void', push: 'tie' }[r] || '·'}</span>`;
+    const uc = (k, v) => `<span class="rf-uc">${esc(k)} <b>${v}</b></span>`;
+    const leg = (x, team) => `<div class="rf-ll">${mark(x.result)}<span>${team && x.face ? faceHtml(x.face, shortLeg(x.label), 18) : ''}${esc(shortLeg(x.label))}</span></div>`;
+    const card = (who, big, rows, chips, note, two) => `<div class="rf-lc"><span class="rf-k">${who}</span><p class="rf-lb">${big}</p>`
+      + `<div class="rf-lls${two ? ' two' : ''}">${rows}</div>${chips ? `<div class="rf-ucs">${chips}</div>` : ''}${note ? `<span class="rf-ln-note">${note}</span>` : ''}</div>`;
+    const cards = [];
+    if (d) {
+      const ents = [[d.pool && d.pool.length ? 'PrizePicks entry' : 'The list', d.pool && d.pool.length ? d.pool : d.legs || [], d.entries, false],
+        ['Moneyline entry', Array.isArray(d.ml) && d.ml.length >= 2 ? d.ml : [], d.mlEntries, true]];
+      for (const [who, all, es, team] of ents) {
+        const legs = all.slice(0, RECAP_ENTRY_MAX);
+        if (!legs.length) continue;
+        const dec = legs.filter((x) => x.result === 'hit' || x.result === 'miss');
+        const go = legs.filter((x) => x.result == null).length;
+        const chips = [['p2', 'Power'], ['f3', 'Flex'], ['f6', 'Flex']].map(([key, kind]) => {
+          const e = es && es[key];
+          if (!e) return '';
+          const n = Number(key.slice(1));
+          return uc(`${n} ${kind}${e.legs && e.legs !== n ? ` as ${e.legs}` : ''}`, e.refund ? 'refund' : rfUnits(e.net));
+        }).join('');
+        cards.push(card(who, `${dec.filter((x) => x.result === 'hit').length} of ${dec.length} landed${go ? ` · ${go} to grade` : ''}`, legs.map((x) => leg(x, team)).join(''), chips, '', team));
+      }
+    }
+    const eb = edge && edge.byDay && edge.byDay[night];
+    // The legs pulled before their start, and how they would have gone, on the edge card as the board
+    // has it, else under the cards.
+    const kept = new Set(d ? [...(d.pool || []), ...(d.legs || []), ...(d.ml || [])].map((x) => x.label) : []);
+    const off = d ? (d.dropped || []).filter((x) => !kept.has(x.label)) : [];
+    let offNote = '';
+    if (off.length) {
+      const by = { hit: 0, miss: 0, push: 0 };
+      for (const x of off) if (by[x.result] != null) by[x.result]++;
+      const n = off.length, words = ['', 'one', 'both', 'all three', 'all four', 'all five', 'all six'];
+      const sum = by.hit === n ? `${n === 1 ? 'It' : words[n] ? words[n][0].toUpperCase() + words[n].slice(1) : `All ${n}`} would have landed.`
+        : by.miss === n ? `${n === 1 ? 'It' : words[n] ? words[n][0].toUpperCase() + words[n].slice(1) : `All ${n}`} would have missed.`
+          : [by.hit ? `${by.hit} would have landed` : '', by.miss ? `${by.miss} missed` : '', by.push ? `${by.push} tied` : ''].filter(Boolean).join(', ') + '.';
+      offNote = `Pulled before the start: ${esc(off.map((x) => shortLeg(x.label)).join(', '))}. ${esc(sum)}`;
+    }
+    if (eb && eb.n) {
+      const rows = (Array.isArray(eb.bets) ? eb.bets : []).map((b) => `<div class="rf-ll">${mark(b.result)}<span>${esc(shortLeg(b.label))} ${rfAm(b.price)}</span></div>`).join('');
+      cards.push(card(`Edge bets${edge.book === 'draftkings' ? ' at DraftKings' : ''}`, `${eb.hit} of ${eb.n} won`, rows,
+        uc('Flat', rfUnits(eb.units)) + (eb.clvN ? uc('Beat the close', `${eb.beat} of ${eb.clvN}`) : ''), offNote));
+      offNote = '';
+    }
+    const today = h && Array.isArray(h.days) ? h.days.find((x) => x.date === ptDayOf(Date.now())) : null;
+    const soFar = today && today.decided ? `<p class="rf-ln-today">Today so far: <b>${today.hit} of ${today.decided}</b> landed${today.pending ? `, ${today.pending} still to play` : ''}.</p>` : '';
+    const has = cards.length > 0;
+    return `<section class="rf-sec rf-ln pk-pod${has && min ? ' min' : ''}" aria-labelledby="rfLnH">`
+      + `<div class="rf-sh rf-c-rec"><div class="rf-st"><span class="rf-bar" aria-hidden="true"></span><h2 id="rfLnH">Last night${has || offNote ? ` · ${esc(shortDay(night))}` : ''}</h2></div>`
+      + `<span class="rf-help">Logged as shown${has ? ` · <button type="button" class="rf-link pod-tg" data-action="pod-min" aria-expanded="${!min}">${min ? 'Enlarge' : 'Minimize'}</button>` : ''}</span></div>`
+      + (has ? `<div class="rf-lgrid">${cards.join('')}</div>` : `<p class="rf-note">${offNote ? 'No leg was on the list at its start.' : 'Last night’s legs show here once they are graded, after midnight PT.'}</p>`)
+      + (offNote ? `<p class="rf-note">${offNote}</p>` : '')
+      + soFar
+      + '</section>';
+  }
+
+  // Hot players (the board's measure, 2026-12-12): today's PrizePicks lines on the NBA props read whose
+  // Over beat the line in the most of his last ten, six or more, one stat a player, the top three. A
+  // look at who's running, not a pick: no star, and it moves no chance. The read carries PrizePicks'
+  // rebounds, assists, threes, steals and blocks lines (the logged ones); no other is read.
+  function rfHotList(d, now = Date.now()) {
+    if (!d || !Array.isArray(d.players) || !Array.isArray(d.games)) return [];
+    const best = new Map();
+    for (const p of d.players) {
+      const g = d.games[p.g];
+      if (!g || !(Date.parse(g.commence) > now) || (p.inj && p.inj.out)) continue;
+      for (const [s, ln] of Object.entries(p.lines || {})) {
+        if (!ln || typeof ln.l !== 'number' || !PROP_STATS.nba[s]) continue;
+        const vals = propVals(d, p, s).slice(-10);
+        if (vals.length < 10) continue;
+        const over = vals.filter((v) => v > ln.l).length;
+        if (over < 6) continue;
+        const proj = p.proj && typeof p.proj[s] === 'number' ? p.proj[s] : null;
+        const row = { p, g, s, line: ln.l, vals, over, proj, c: proj == null ? null : Math.round((proj - ln.l) * 10) / 10 };
+        const had = best.get(p.k);
+        if (!had || over > had.over || (over === had.over && (row.c || 0) > (had.c || 0))) best.set(p.k, row);
+      }
+    }
+    return [...best.values()].sort((a, b) => b.over - a.over || (b.c || 0) - (a.c || 0)).slice(0, 3);
+  }
+  function rfHotHtml() {
+    const xs = rfHotList(state.props && state.props.nba);
+    if (!xs.length) return '';
+    const cards = xs.map((r) => {
+      const home = r.p.team === r.g.homeAb;
+      const opp = home ? r.g.away : r.g.home;
+      return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(r.p.name)}</b><span>${esc(r.p.team || '')} · ${home ? 'v' : '@'} ${esc(nbaNick(opp))} · ${esc(PROP_STATS.nba[r.s][1])}</span></div>`
+        + `<div class="rf-hn"><b>${r.over} of 10</b><span>Over ${esc(String(r.line))}</span></div></div>`
+        + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${r.vals.join(', ')}`)}">${r.vals.map((v) => `<b class="${v > r.line ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>`
+        + (r.proj != null ? `<span class="rf-hf">Proj ${rfNum(r.proj)} · <span class="${r.c > 0 ? 'rf-on' : 'rf-off'}">${r.c > 0 ? `${rfNum(r.c)} cushion` : r.c < 0 ? `${rfNum(-r.c)} short of the line` : 'right on the line'}</span></span>` : '')
+        + '</div>';
+    }).join('');
+    return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', 'Hot players', 'hot', 'Over the line in most of the last 10')}<div class="rf-hgrid">${cards}</div></section>`;
+  }
+
+  // Moneylines: today's best as a large indigo card (the logo, "Hurricanes to win", the win chance,
+  // DraftKings' price, what it needs, the goalies, both clubs' record and last five with the opponent's
+  // mark), then the rest as leg cards, then the list's record.
+  function rfFormCol(sport, name, other, t) {
+    const c = teamFormClub(sport, name);
+    if (!c || !Number.isFinite(t)) return '';
+    const o = teamFormClub(sport, other);
+    const f = teamFormLine(c, sport, t, o ? o.code : null);
+    if (!f.n) return '';
+    const nm = (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
+    return `<div class="rf-fc"><div class="rf-fh">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code, 18) : ''}<b>${esc(nm)}</b><span>${esc(f.rec)}${f.run ? ` · ${esc(f.run)}` : ''}</span></div>`
+      + `<div class="rf-f5">${f.last5.map((g) => `<span class="rf-fg${g.r === 'W' ? ' h' : ''}"><b>${esc(g.r)}</b><span class="rf-fs">${esc(g.s)}</span>`
+        + `<span class="rf-fo">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o, 18) : ''} ${esc(g.o)}</span></span>`).join('')}</div></div>`;
+  }
+  function rfBestMlHtml(x, ctx) {
+    const lg = pickLeg(x), id = esc(lg.id);
+    const on = !!state.slip[offerLeg(lg)];
+    const opened = PICK_OPEN.has(lg.id);
+    const sport = (x.spec && x.spec.sport) || x.sport;
+    const name = pickShortName(x);
+    const day = pickDayWord(x.commence);
+    const [away, home] = pickGameLabel(x).split(' @ ');
+    const t = Date.parse(x.commence || '');
+    const form = away && home ? rfFormCol(sport, away, home, t) + rfFormCol(sport, home, away, t) : '';
+    const bk = mlBookChipHtml(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().replace(/-(\d)/, '−$1');
+    const chips = [rfNeeds(x) ? rfChip('n', rfNeeds(x)) : ''];
+    const gn = goalieNote(x);
+    if (gn) chips.push(gn.text === 'check the goalie' ? rfChip('w', 'Check the goalie') : rfChip('n', `Goalies: ${gn.text}`));
+    const it = injuryTag(x);
+    if (it) for (const p of it.parts || [it.text]) chips.push(rfChip(it.warn ? 'w' : 'n', p));
+    return `<article class="rf-bml" aria-labelledby="rfBmlN"><div class="rf-bt"><div class="rf-bw"><span class="rf-kick">${esc(day ? `${day} best moneyline` : 'Best moneyline')}</span>`
+      + `<h3 id="rfBmlN">${pickFace(x, 22)}${esc(name)} to win</h3><p class="rf-bs">${esc(x.league || PICK_SPORT[x.sport] || x.sport)} · ${esc(pickGameLabel(x))} · ${esc(soccerKick(x.commence))}</p></div>`
+      + `<div class="rf-bn"><b>${pct0(x.p)}</b><span>win chance</span></div></div>`
+      + `<div class="rf-chips">${bk ? `<span class="rf-px">${esc(bk)}</span>` : ''}${chips.join('')}</div>`
+      + (form ? `<div class="rf-fgrid">${form}</div>` : '')
+      + `<div class="rf-bb"><button type="button" class="rf-btn lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="${opened}">${opened ? 'Less ▴' : 'Why ▸'}</button>`
+      + `<button type="button" class="rf-btn${on ? ' on' : ''}" data-action="leg-add" data-leg="${id}" aria-pressed="${on}">${on ? '★ On your slip' : '☆ Add to slip'}</button></div>`
+      + (opened ? rfOpenCard(x, ctx) : '')
+      + '</article>';
+  }
+
+  // Bets with an edge: the bets (or what clears the bar, when none does) with Check a price under
+  // them, and DraftKings' record beside them.
+  function rfEdgeHtml(d) {
+    const bets = (d && d.evBets || []).filter((b) => Date.parse(b.commence) > Date.now());
+    const off = d && d.kelly && d.kelly.offPrice;
+    const betFace = (b) => faceHtml(b.face, b.label) || avatarHtml({ sport: b.sport, name: String(b.label || '').replace(/ (ML|goals)$/, ''), isTeam: b.market === 'ml' || b.market === 'totals' });
+    const left = bets.length
+      ? `<b class="rf-et">${bets.length} DraftKings price${bets.length === 1 ? '' : 's'} beat${bets.length === 1 ? 's' : ''} the sharp line</b><ol class="rf-bets">${bets.map((b) => `<li>${betFace(b)}<div class="rf-who"><b>${esc(b.label)}</b>`
+        + `<span>${esc(PICK_SPORT[b.sport] || b.sport)} · ${esc(b.sub)} · ${esc(soccerKick(b.commence))}</span>`
+        + `<span>${rfAm(b.price)} ${esc(bkLabel(b.book))} · fair ${esc(pct0(b.fair))} · ${b.longHalf ? '⅛' : '¼'} Kelly ${esc(stakeTxt(b.stake))}</span></div>`
+        + `<b class="rf-ev">+${esc(String(b.ev))}%</b>${betLinkHtml(legLink(b), true)}</li>`).join('')}</ol>`
+      : '<b class="rf-et">Nothing beats the sharp line by enough right now.</b>'
+        + `<span class="rf-eb">Game lines need 1.5%+, props 3%+${off ? `, shorter than ${esc(rfAm(off))}` : ''}. Prices refresh every 5 minutes; this fills in as lines move.</span>`;
+    const r = d && d.edgeRecord;
+    const b = r && r.before;
+    const right = !r ? '' : `<div class="rf-card rf-er"><span class="rf-k">${r.book === 'draftkings' ? `Since ${esc(shortDay(r.since || r.bookFrom))} at DraftKings` : `Since ${esc(shortDay(r.since))}`}</span>`
+      + (r.n ? `<p class="rf-lb">${r.hit} of ${r.n} · ${rfUnits(r.units)}</p>` : '<p class="rf-lb">None graded yet</p>')
+      + (r.clv && r.clv.n ? `<span class="rf-eb">Beat the closing line <b class="rf-teal">${r.clv.beat} of ${r.clv.n}</b> (avg ${r.clv.avg > 0 ? '+' : ''}${r.clv.avg}%)</span>` : '')
+      + (b && b.n ? `<span class="rf-note">${esc(shortDay(b.since))} to ${esc(shortDay(b.until))} at the best book: ${b.hit} of ${b.n} · ${rfUnits(b.units)}</span>` : '')
+      + '</div>';
+    return `<section class="rf-sec rf-edge pk-ev-card" aria-labelledby="rfEdgeH">${rfHead('rfEdgeH', 'Bets with an edge', 'price', 'DraftKings prices that beat the sharp line')}`
+      + `<div class="rf-egrid${right ? '' : ' one'}"><div class="rf-card">${left}${priceCheckHtml(d)}</div>${right}</div></section>`;
+  }
+
+  // How the list did: each entry's days won, units and return, then the moneyline entry's line.
+  function rfRecordHtml(h) {
+    if (!h || !Array.isArray(h.days) || !h.days.length) return '';
+    const rows = (h.entries || []).filter((e) => e.days);
+    const since = h.entriesFrom === 'pool' && h.poolSince ? `PrizePicks entry since ${esc(shortDay(h.poolSince))}` : h.since ? `The list since ${esc(shortDay(h.since))}` : '';
+    const ml = (h.mlEntries || []).find((e) => e.key === 'p2' && e.days);
+    const table = rows.length ? `<div class="rf-tbl" role="table" aria-label="How each entry did"><div class="rf-tr rf-th" role="row"><span role="columnheader">Entry</span><span role="columnheader">Days won</span><span role="columnheader">Units</span><span role="columnheader">Return</span></div>`
+      + rows.map((e) => `<div class="rf-tr" role="row"><b role="cell">${esc(e.label)}</b><span role="cell">${e.won} of ${e.days}</span>`
+        + `<b role="cell" class="rf-u${e.units > 0 ? ' up' : ''}">${rfUnits(e.units)}</b><span role="cell" class="rf-u">${e.roi > 0 ? '+' : e.roi < 0 ? '−' : ''}${Math.abs(e.roi)}%</span></div>`).join('') + '</div>' : '';
+    return `<section class="rf-sec rf-rec pk-hist" aria-labelledby="rfRecH">${rfHead('rfRecH', 'How the list did', 'rec', since ? `${since} · 1 unit an entry` : '1 unit an entry')}`
+      + table
+      + `<p class="rf-note">${ml && h.mlSince ? `Moneyline entry since ${esc(shortDay(h.mlSince))}: ${esc(ml.label)} won ${ml.won} of ${ml.days}, ${rfUnits(ml.units)} · ` : ''}<a href="/track-record">Full track record ▸</a></p></section>`;
+  }
+
+  // The title, its line, the entry size, the games strip and the jump menu.
+  function rfTopHtml(games, game, nAll) {
+    const size = PP_BREAK_EVEN[state.entrySize] ? state.entrySize : 2;
+    const be = PP_BREAK_EVEN[size];
+    const kind = be[0].replace(/(power|flex)$/, (w) => w[0].toUpperCase() + w.slice(1));
+    const ptClock = (ms) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+    const gb = (k, top, label) => `<button type="button" class="rf-game pk-game${k === game ? ' on' : ''}" data-action="leg-game" data-game="${esc(k)}" aria-pressed="${k === game}"><span>${esc(top)}</span><b>${esc(label)}</b></button>`;
+    const strip = games.length > 1 ? `<div class="rf-games pk-games" role="group" aria-label="Show one game, in start-time order">`
+      + gb('all', 'Every game', `All · ${nAll} leg${nAll === 1 ? '' : 's'}`) + games.map((g) => gb(g.k, g.at ? ptClock(g.at) : '', g.label)).join('') + '</div>' : '';
+    return '<section class="rf-top" aria-labelledby="rfTitle"><div class="rf-tt"><h1 id="rfTitle">Picks of the day</h1>'
+      + '<p>Every prop and moneyline that clears the bar, for your PrizePicks entry. Tap ☆ to start your slip. The call is yours.</p></div>'
+      + `<div class="rf-size"><span class="rf-sk" id="rfSizeLbl">Entry size</span><div class="rf-seg" role="group" aria-labelledby="rfSizeLbl">`
+      + [2, 3, 4, 5, 6].map((n) => `<button type="button" class="pk-sz${n === size ? ' on' : ''}" data-action="entry-size" data-n="${n}" aria-pressed="${n === size}">${n}</button>`).join('')
+      + `</div><span class="rf-sb">${esc(kind)} needs <b>${be[1]}%</b> a leg</span></div>`
+      + strip + pickJumpHtml() + '</section>';
+  }
+
   function renderPicks() {
     const grid = document.getElementById('picksGrid');
     if (!grid) return;
@@ -6930,110 +7337,27 @@
     if (!d) { grid.innerHTML = PICKS_SKELETON; return; }
     // Picks of the day in full or minimized: on a phone, by the night (podSync).
     podSync(state, d.record && d.record.history);
-    // Folds stay as the reader left them through the five-minute redraws, open or closed: the
-    // reference cards open wide and fold on a phone (2026-11-24), so either can be the change.
     const kept = new Map([...grid.querySelectorAll('details[data-keep]')].map((x) => [x.dataset.keep, x.open]));
     const keepFolds = () => { for (const [k, o] of kept) { const dt = grid.querySelector(`details[data-keep="${k}"]`); if (dt) dt.open = o; } };
-    // The soccer props strip follows the list in every state: its own feed,
-    // and not on the list until it has a record at PrizePicks' lines. Then how
-    // the list did, once a day has graded.
-    // Last night's results under today's (2026-12-05): after the soccer strip, over the history.
-    const soc = socBestStripHtml(), hist = pickHistoryHtml(d.record && d.record.history, !!state.daysAll);
-    if (d.error) { grid.innerHTML = `<section class="nba-pp pk-card">${PICKS_HEAD}<div class="nfl-empty">Picks unavailable (${esc(d.error)}).</div></section>` + soc + hist; keepFolds(); return; }
-    const after = soc + recapHtml(d.record && d.record.history, d.edgeRecord, state.podMin) + hist;
+    const hist = d.record && d.record.history;
+    const night = rfLastNightHtml(hist, d.edgeRecord, state.podMin);
+    const jumps = () => { for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to); };
+    if (d.error) {
+      grid.innerHTML = rfTopHtml([], 'all', 0) + mlbUnreadHtml(d) + night + `<section class="rf-sec rf-legs pk-today">${rfHead('rfLegsH', 'Today’s legs', 'legs', '')}<p class="rf-note">Picks unavailable (${esc(d.error)}).</p></section>` + rfRecordHtml(hist);
+      jumps(); keepFolds(); return;
+    }
     const legs = (d.legs || []).map(pickAtLine).filter((x) => Date.parse(x.commence) > Date.now());
-    if (count) count.textContent = legs.length ? `${legs.length} leg${legs.length === 1 ? '' : 's'}` : '';
-    const kinds = d.kinds || {};
-    const rules = `<details class="pk-rules"><summary>What gets on the list</summary><ul>${Object.values(kinds).map((k) => {
-      const r = k.record || {};
-      // A kind held off the list while its record is under its bar (the rebounds Less, 2026-11-18), or
-      // by hand from a date (the blocks More and rebounds Less, 2026-11-24), with what it has done
-      // since its rule where the record keeps that.
-      const held = !k.held ? '' : k.held.since
-        ? ` · <span class="tc-wait">off Picks from ${esc(shortDay(k.held.since) || k.held.since)}${r.since && r.since.n ? `, ${r.since.hit} of ${r.since.n} since ${esc(shortDay(r.since.from) || r.since.from)}` : ''}</span>`
-        : ` · <span class="tc-wait">off Picks while under the ${esc(String(k.held.bar))}% a 6-Flex needs</span>`;
-      return `<li><b>${esc(k.label)}</b> at ${k.min}%+ · ${r.n ? `${r.hit} of ${r.n} landed (${pct0(r.hitRate)})` : 'no graded legs yet'}${r.n && !r.proven ? ' · <span class="pk-new">new</span>' : ''}${held}</li>`;
-    }).join('')}</ul><p>Only the best leg of each game, because legs from one game tend to land or miss together. Strikeout unders, NBA threes and assists unders, passing-TD unders under 60% and MLB unders under 70% are left off: their numbers have not held up.</p></details>`;
     const rec = d.record || {};
     const recLine = rec.legs && rec.legs.n
-      ? `This list: <b>${rec.legs.hit} of ${rec.legs.n}</b> landed${rec.since ? ' since ' + esc(shortDay(rec.since) || rec.since) : ''}`
-        + (rec.top2 && rec.top2.days ? ` · top two both landed <b>${rec.top2.bothHit} of ${rec.top2.days}</b> days` : '')
+      ? `This list: ${rec.legs.hit} of ${rec.legs.n} landed${rec.since ? ' since ' + esc(shortDay(rec.since) || rec.since) : ''}`
+        + (rec.top2 && rec.top2.days ? ` · top two both landed ${rec.top2.bothHit} of ${rec.top2.days} days` : '')
         + (rec.voided ? ` · ${rec.voided} void` : '')
       : 'This list keeps its own record from today: each leg on it when its game starts is graded.';
-    if (!legs.length) {
-      grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. MLB legs appear once their games are logged, NBA PrizePicks lines once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>`
-        + `<div class="tc-sub">${recLine}</div>${rules}</div>` + evBetsHtml(d) + after;
-      for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
-      keepFolds();
-      syncSlipSection();
-      return;
-    }
-    const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);
-    // Simple (the top row) or Detailed (step 4): the reader's choice, else by the screen.
-    const simple = pickLegView() === 'simple';
-    // Simple as rows (2026-12-06, legRowHtml); the best moneyline's id is set below, before any is drawn.
-    const itemHtml = (x) => (simple ? legCardHtml(x, true, '', false, { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null, row: true }) : legRow(x, simple));
-    // Entry math over the legs still to come: the top two as a 2-pick power,
-    // and the average leg of three to six against the flex break-even.
-    // An entry is built from the legs PrizePicks takes (2026-10-27): its
-    // player picks and one NFL team pick -- since 2026-10-28 the worker's own
-    // pool of them (ppPool), from everything that qualifies, not only the
-    // list's six. Each entry's EV at PrizePicks' payouts and its quarter-Kelly
-    // stake are the worker's entryStake -- while the pool is the one it priced
-    // (no leg of it under way yet).
-    const { legs: ppLegs, whole, off: ppOff } = ppEntryLegs(d);
-    const entryRows = (entLegs, priced) => {
-      const rows = [];
-      const evOf = (n) => {
-        const w = priced && priced.find((e) => e.legs === n);
-        if (!w || typeof w.ev !== 'number') return '<span class="pk-ev"></span>';
-        return w.ev > 0 && w.stake > 0
-          ? `<span class="pk-ev up" title="Expected value at PrizePicks' payout; a quarter of the Kelly stake${w.capped ? ', held to the 2% an entry is allowed' : ''}">+${esc(String(w.ev))}% · ${esc(stakeTxt(w.stake))}${w.capped ? ' cap' : ''}</span>`
-          : '<span class="pk-ev">no edge</span>';
-      };
-      for (let n = 2; n <= entLegs.length; n++) {
-        const top = entLegs.slice(0, n);
-        const be = PP_BREAK_EVEN[n];
-        if (!be) continue;
-        // Three columns that never break mid-phrase: the entry, the chance, the
-        // bar. Every row is read a leg at a time (2026-11-16, the owner's "do 6"):
-        // the 2-pick power's "39% both · needs 33%" sat above the flex rows'
-        // "60% a leg · needs 59.1%". A power pays only if both land, so its leg is
-        // the pair's geometric mean, which clears 57.7% exactly when both landing
-        // clears a third; the both-land chance is in the title.
-        const kind = be[0].replace(/^\d-pick /, '');
-        if (n === 2) {
-          const powerRow = (pair, cls, label, ev) => {
-            const both = pair.reduce((a, x) => a * x.p / 100, 1) * 100;
-            return `<li${cls ? ` class="${cls}"` : ''}><span>${esc(label)}</span><span class="pk-v" title="Both land: ${esc(pct0(both))}; it needs ${esc(pct0(be[1] * be[1] / 100))}"><b>${pct0(Math.sqrt(both / 100) * 100)}</b> a leg</span><span class="pk-be">needs ${be[1]}%</span>${ev}</li>`;
-          };
-          rows.push(powerRow(top, '', `Top 2 ${kind}`, evOf(2)));
-          // The two best legs at 75%+ (2026-10-25): legs that strong landed 28
-          // of 31 from Oct 10 to 24, those at 65-75% 20 of 29.
-          const hi = entLegs.filter((x) => x.p >= 75).slice(0, 2);
-          if (hi.length === 2) rows.push(powerRow(hi, 'pk-e75', `Top 2 ${kind}, 75%+`, '<span class="pk-ev"></span>'));
-        } else {
-          const avg = top.reduce((a, x) => a + x.p, 0) / n;
-          rows.push(`<li><span>Top ${n} ${esc(kind)}</span><span class="pk-v"><b>${pct0(avg)}</b> a leg</span><span class="pk-be">needs ${be[1]}%</span>${evOf(n)}</li>`);
-        }
-      }
-      return rows;
-    };
-    const ent = entryRows(ppLegs, whole && (d.entries || []));
-    // The moneyline-only entry (2026-11-01, the owner: PrizePicks takes all
-    // moneylines; DraftKings and FanDuel won't take moneyline-only picks). Its
-    // edge is at PrizePicks' standard payouts, so the card says to check them:
-    // a -480 favourite at a standard multiplier reads very high.
+    // The legs PrizePicks takes, at the lines it can be played at (the worker's pool, refilled where a
+    // line moved), the moneyline pool, and any leg of the list in neither: props here, moneylines below.
+    const { legs: ppLegs, off: ppOff } = ppEntryLegs(d);
     const allMl = d.mlPool || [];
     const mlLegs = allMl.filter((x) => Date.parse(x.commence) > Date.now());
-    const mlWhole = mlLegs.length === allMl.length;
-    const mlEnt = entryRows(mlLegs, mlWhole && (d.mlEntries || []));
-    // Today's legs (2026-11-16, the page brief's step 3): every prop and moneyline that clears its
-    // bar, in one list, props then moneylines, best chance first. The props are the PrizePicks
-    // pool at the lines it can be played at (refilled from the bench where a line moved); the
-    // moneylines the moneyline pool; and a leg of "Most likely to land" in neither joins its
-    // group, so nothing that list showed goes missing. An NFL team pick in the PrizePicks pool is
-    // a moneyline here. The leading prop is the large card above both, as the entry's was.
     const seenLeg = new Set(), allProps = [], allMls = [];
     for (const x of [...ppLegs, ...mlLegs, ...legs]) {
       const id = x.legId || x.title;
@@ -7041,25 +7365,17 @@
       seenLeg.add(id);
       (pickIsTeam(x) ? allMls : allProps).push(x);
     }
-    // One sport or all of them, and an order (step 4). The large card is the best prop by chance
-    // of the sport shown; the order is the rest's. The slip keeps whatever is starred.
-    const sports = ['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'].filter((s) => [...allProps, ...allMls].some((x) => x.sport === s));
-    const sport = sports.includes(state.legSport) ? state.legSport : 'all';
-    const inSport = (x) => sport === 'all' || x.sport === sport;
-    // The day's games in start-time order (2026-12-11, the owner's canvas redesign, rollout step 4):
-    // a button for each game of the sport shown, with its count of legs; a tap shows that game's
-    // legs alone. The strip shows from two games up.
+    // The day's games in start-time order; a tap shows that game's legs alone.
     const gameOf = new Map();
     for (const x of [...allProps, ...allMls]) {
-      if (!inSport(x)) continue;
       const k = pickGameKey(x);
-      const g = gameOf.get(k) || { k, at: Date.parse(x.commence) || 0, label: pickGameLabel(x), n: 0 };
+      const g = gameOf.get(k) || { k, at: Date.parse(x.commence) || 0, label: rfMatch(x), n: 0 };
       g.n++;
       gameOf.set(k, g);
     }
     const games = [...gameOf.values()].sort((a, b) => a.at - b.at || a.label.localeCompare(b.label));
     const game = games.some((g) => g.k === state.legGame) ? state.legGame : 'all';
-    const shown = (x) => inSport(x) && (game === 'all' || pickGameKey(x) === game);
+    const shown = (x) => game === 'all' || pickGameKey(x) === game;
     const byChance = (a, b) => (b.p || 0) - (a.p || 0);
     const sortKey = ['record', 'time'].includes(state.legSort) ? state.legSort : 'chance';
     const hitOf = (x) => (x.record && typeof x.record.hitRate === 'number' && x.record.n ? x.record.hitRate : -1);
@@ -7069,72 +7385,41 @@
     const best = props[0] || null;
     const rest = props.slice(1).sort(bySort);
     const mls = allMls.filter(shown).sort(bySort);
-    PICK_TOP.ml = mls.length ? pickLeg([...mls].sort(byChance)[0]).id : null;
+    const bestMl = mls.length ? [...mls].sort(byChance)[0] : null;
+    PICK_TOP.ml = bestMl ? pickLeg(bestMl).id : null;
     const nAll = allProps.length + allMls.length;
     if (count) count.textContent = nAll ? `${nAll} leg${nAll === 1 ? '' : 's'} today` : '';
     // A second leg from one game is tagged with the first leg's name, in the order they show.
     PICK_SAME.clear();
     const firstOfGame = new Map();
-    for (const x of [...props.slice(0, 1), ...rest, ...mls]) {
+    for (const x of [...props, ...mls]) {
       const k = pickGameKey(x);
       if (firstOfGame.has(k)) PICK_SAME.set(pickLeg(x).id, firstOfGame.get(k));
       else firstOfGame.set(k, pickShortName(x));
     }
-    const view = simple ? 'simple' : 'detailed';
-    const viewBtns = `<div class="pk-view" role="group" aria-label="How much each leg shows">${[['simple', 'Simple'], ['detailed', 'Detailed']]
-      .map(([v, l]) => `<button type="button" class="pk-vw${v === view ? ' on' : ''}" data-action="leg-view" data-view="${v}" aria-pressed="${v === view}">${l}</button>`).join('')}</div>`;
-    const opt = (v, l, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
-    // The controls in fewer rows on a phone (2026-11-30, the design review's step 5): a button for
-    // each sport with its count of legs, the sort beside them, then the entry size with its
-    // break-even. The lines that explain the list (.pk-hlp) fold behind the "?" there.
-    const nOf = (s) => [...allProps, ...allMls].filter((x) => s === 'all' || x.sport === s).length;
-    const ptClock = (ms) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
-    const gameBtn = (k, time, label, n) => `<button type="button" class="pk-game${k === game ? ' on' : ''}" data-action="leg-game" data-game="${esc(k)}" aria-pressed="${k === game}">`
-      + `<span class="pk-gt">${esc(time)}</span><b class="pk-gl">${esc(label)}</b><span class="pk-chn">${n}</span></button>`;
-    const strip = games.length > 1 ? `<div class="pk-games" role="group" aria-label="Show one game, in start-time order">`
-      + gameBtn('all', 'Every game', 'All games', games.reduce((t, g) => t + g.n, 0))
-      + games.map((g) => gameBtn(g.k, g.at ? ptClock(g.at) : '', g.label, g.n)).join('') + '</div>' : '';
-    const chip = (s, l) => `<button type="button" class="pk-chip${s === sport ? ' on' : ''}" data-action="leg-sport" data-sport="${s}" aria-pressed="${s === sport}">${esc(l)} <span class="pk-chn">${nOf(s)}</span></button>`;
-    const tools = '<div class="pk-tools">'
-      + (nAll ? `<div class="pk-chips" role="group" aria-label="Show one sport">${chip('all', 'All')}${sports.map((s) => chip(s, PICK_SPORT[s] || s)).join('')}</div>`
-        + `<label class="pk-srt"><span class="pk-tl">Sort</span><select id="pkSort" class="pk-sel" data-action="leg-sort">${opt('chance', 'Chance', sortKey)}${opt('record', 'Legs like this', sortKey)}${opt('time', 'Start time', sortKey)}</select></label>` : '')
-      + legSizeToolHtml('pkSizeLbl') + trendLookHtml('pkLookLbl') + '</div>' + strip
-      + '<p class="pk-tnote pk-hlp">Entry size sets each leg\'s break-even and the color of its chance. Every prop and moneyline stays listed.</p>';
-    // Simple's rows carry the table's head on a wide screen (legRowHeadHtml).
-    const group = (title, xs) => (xs.length ? `<h3 class="pk-gh">${title}</h3><ol class="tc-legs pk-pool${simple ? ' pk-rows' : ''}">${simple ? legRowHeadHtml(title === 'Moneylines') : ''}${xs.map(itemHtml).join('')}</ol>` : '');
-    const todayCard = `<section class="nba-pp pk-card pk-today${state.legHelp ? ' help-open' : ''}" aria-labelledby="pkTodayH">`
-      + `<div class="pk-th"><h2 class="pk-h2" id="pkTodayH">Today’s legs</h2><div class="pk-hctl">${viewBtns}${legHelpBtnHtml()}</div>`
-      + '<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry. The call is yours.</p>'
-      + (Object.keys(state.slip).length ? '' : '<p class="pks-hint">Tap the star on any leg to start your slip.</p>') + '</div></div>'
-      + tools
-      + (best ? legRow(best, false, '', true)
-        : sport === 'all' && game === 'all' ? '<div class="tc-wait-note">No leg PrizePicks takes clears its bar for the next games yet. NBA and NHL lines come in once PrizePicks posts them, often the night before; this page checks again every 10 minutes.</div>' : '')
-      + group('Props', rest)
+    const ctx = { same: PICK_SAME, topMl: PICK_TOP.ml, sport: null };
+    const bestSec = best ? `<section class="rf-sec rf-bsec" aria-labelledby="rfBestH">${rfHead('rfBestH', 'Today’s best leg', 'legs', 'Highest sharp chance on the board')}${rfBestHtml(best, ctx)}</section>` : '';
+    const sortWord = { chance: 'chance', time: 'start time', record: 'legs like this' }[sortKey];
+    const sortBtn = (k, l) => `<button type="button" class="rf-sort${k === sortKey ? ' on' : ''}" data-action="leg-sort" data-sort="${k}" aria-pressed="${k === sortKey}">${l}</button>`;
+    const legsSec = `<section class="rf-sec rf-legs pk-today" aria-labelledby="rfLegsH">`
+      + rfHead('rfLegsH', 'Today’s legs', 'legs', rest.length ? `${rest.length} more · sorted by ${sortWord}` : '')
+      + (rest.length ? `<div class="rf-sorts" role="group" aria-label="Sort the legs">${sortBtn('chance', 'Sort: Chance')}${sortBtn('time', 'Start time')}${sortBtn('record', 'Legs like this')}</div>`
+        + '<p class="rf-legend"><span><i class="h"></i>hit the pick</span><span><i class="m"></i>missed</span><span><b>Edge</b> = cushion as % of the line · <b>Chance</b> when a sharp book prices it</span><span>Tap ▾ for the full card</span></p>'
+        + `<ol class="rf-list">${rest.map((x) => rfRowHtml(x, ctx)).join('')}</ol>`
+        : `<p class="rf-note">${best ? 'The best leg above is the only prop that clears its bar so far.' : game === 'all' ? `Nothing clears the bar for games in the next day${d.qualifyingGames ? '' : ' yet'}. NBA and NHL lines come in once PrizePicks posts them, often the night before; this page checks again every 10 minutes.` : 'No prop from this game clears its bar.'}</p>`)
       + ppMovedHtml(d.ppMoved, ppOff)
       + entryNextHtml(d.ppNextAt, ppLegs)
-      + group('Moneylines', mls)
-      + (mlLegs.length ? entryNextHtml(d.mlNextAt, mlLegs) : '')
-      + `<div class="tc-sub pk-record">${recLine}</div>${rules}`
       + '</section>';
-    // The entries the site logs and grades itself (the night's recap reports them): its best legs
-    // in order at PrizePicks' payouts, the ticket image, and how each size has done. Folded under
-    // the list since the page brief, which leaves the entry to the reader.
-    const siteCard = !(ppLegs.length > 1 || mlLegs.length > 1) ? ''
-      : '<details class="nba-pp pk-card pk-site" data-keep="site"><summary><span class="tc-title">The site’s own entries today</span><span class="pk-site-k">logged and graded each night</span></summary>'
-        + (ppLegs.length > 1 ? '<h3 class="pk-gh">PrizePicks entry</h3><div class="tc-sub pk-intro">The best leg PrizePicks takes in each of the day’s games, best first. Tomorrow’s Last night card grades it.</div>'
-          + ticketHtml(ticketData(d, ppLegs, whole))
-          + (ent.length ? `<ul class="pk-entries pk-entries-ev"><li class="pk-eh"><span>As a PrizePicks entry</span><span>chance</span><span>to pay</span><span>edge · ¼ Kelly</span></li>${ent.join('')}</ul>` : '')
-          + ppEntryRecordHtml(d.record && d.record.history) : '')
-        + (mlLegs.length > 1 ? '<h3 class="pk-gh">Moneyline entry</h3><div class="tc-sub pk-intro">The best moneyline in each game, any sport. The edge assumes PrizePicks’ standard payouts, so check what the app shows before you place it.</div>'
-          + ticketHtml(ticketData(d, mlLegs, mlWhole, true), true)
-          + (mlEnt.length ? `<ul class="pk-entries pk-entries-ev"><li class="pk-eh"><span>At standard payouts</span><span>chance</span><span>to pay</span><span>edge · ¼ Kelly</span></li>${mlEnt.join('')}</ul>` : '')
-          + ppEntryRecordHtml(d.record && d.record.history, true) : '')
-        + '</details>';
-    // The slip beside the legs (step 5), once a leg is starred.
     const slipPanel = slipPanelHtml(d);
-    const legsCols = slipPanel ? `<div class="pk-cols">${todayCard}${slipPanel}</div>` : todayCard;
-    grid.innerHTML = pickJumpHtml() + mlbUnreadHtml(d) + legsCols + bankHtml() + evBetsHtml(d) + siteCard + after;
-    for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !pickJumpTarget(grid, b.dataset.to);
+    const legsCols = slipPanel ? `<div class="pk-cols">${legsSec}${slipPanel}</div>` : legsSec;
+    const others = mls.filter((x) => x !== bestMl);
+    const mlSec = mls.length ? `<section class="rf-sec rf-mls" aria-labelledby="rfMlH">${rfHead('rfMlH', 'Moneylines', 'ml', `Favorites at 65%+ · ${mls.length} today so far`)}`
+      + rfBestMlHtml(bestMl, ctx)
+      + (others.length ? `<ol class="rf-list">${others.map((x) => rfRowHtml(x, ctx)).join('')}</ol>` : '')
+      + (mlLegs.length ? entryNextHtml(d.mlNextAt, mlLegs) : '')
+      + `<p class="rf-note">${recLine}</p></section>` : '';
+    grid.innerHTML = rfTopHtml(games, game, nAll) + mlbUnreadHtml(d) + night + bestSec + legsCols + rfHotHtml() + mlSec + rfEdgeHtml(d) + rfRecordHtml(hist);
+    jumps();
     keepFolds();
     syncSlipSection();
     picksAnimate(grid);

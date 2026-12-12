@@ -54,42 +54,23 @@ const PBE = make(['PP_BREAK_EVEN'], [], 'PP_BREAK_EVEN')();
 const PICK_SPORT = make(['PICK_SPORT'], [], 'PICK_SPORT')();
 const pickIsTeam = make(['pickIsTeam'], [], 'pickIsTeam')();
 
-console.log('\n-- 1. a button for each sport on the list, with its count --');
-// The list's own loop, its sports and the count, run on Nov 29's pools.
-const pick = (re) => (re.exec(rp) || [''])[0];
-const loop = pick(/const seenLeg = new Set\(\), allProps = \[\], allMls = \[\];\n[\s\S]*?\n {4}\}\n/);
-const sportsLine = pick(/const sports = \[[^\]]+\]\.filter\([^\n]+\n/);
-const nOfLine = pick(/const nOf = [^\n]+\n/), chipLine = pick(/const chip = [^\n]+\n/);
-ok(!!(loop && sportsLine && nOfLine && chipLine), 'renderPicks builds the list, its sports, a count for each and a button for each');
-let R = null;
-try {
-  R = new Function('ppLegs', 'mlLegs', 'legs', 'state', 'pickIsTeam', 'esc', 'PICK_SPORT',
-    `${loop}${sportsLine}const sport = sports.includes(state.legSport) ? state.legSport : 'all';\n${nOfLine}${chipLine}return { sports, sport, nOf, chip, allProps, allMls };`);
-} catch (e) { R = null; }
-const run = (legSport) => { try { return R ? R(D.ppPool, D.mlPool, D.legs, { legSport }, pickIsTeam, esc, PICK_SPORT) : null; } catch (e) { return null; } };
-const A = run('all');
-console.log('        ' + (A ? ['all', ...A.sports].map((s) => `${s} ${A.nOf(s)}`).join(' · ') : 'none'));
-ok(!!A && A.sports.join() === 'nba,nhl,nfl,soccer', 'the sports on the list, in the tabs\' order: NBA, NHL, NFL, soccer');
-ok(!!A && ['all', ...A.sports].map((s) => A.nOf(s)).join() === '10,2,1,5,2', 'All 10: NBA 2, NHL 1, NFL 5 (four TD unders and the Bengals), Soccer 2');
-ok(!!A && A.sports.reduce((n, s) => n + A.nOf(s), 0) === A.nOf('all'), 'and they add up to All');
-ok(!!A && A.chip('all', 'All') === '<button type="button" class="pk-chip on" data-action="leg-sport" data-sport="all" aria-pressed="true">All <span class="pk-chn">10</span></button>',
-  'All is pressed to start');
-const N = run('nfl');
-ok(!!N && N.sport === 'nfl' && N.chip('nfl', 'NFL') === '<button type="button" class="pk-chip on" data-action="leg-sport" data-sport="nfl" aria-pressed="true">NFL <span class="pk-chn">5</span></button>'
-  && N.chip('all', 'All').includes('aria-pressed="false"'), 'NFL picked: its button pressed, All not');
-ok(!!run('mlb') && run('mlb').sport === 'all', 'a sport with no legs today falls back to All');
-ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'\]\.filter/.test(rp), 'UFC and LoL legs get a button too (the dropdown showed them under All only)');
-ok(/\+ \(nAll \? `<div class="pk-chips" role="group" aria-label="Show one sport">\$\{chip\('all', 'All'\)\}\$\{sports\.map\(\(s\) => chip\(s, PICK_SPORT\[s\] \|\| s\)\)\.join\(''\)\}<\/div>`/.test(rp),
-  'All first, then each sport, only while the list has a leg');
-ok(/case 'leg-sport': state\.legSport = target\.dataset\.sport \|\| 'all'; renderPicks\(\); break;/.test(src) && !/t\.dataset\.action === 'leg-sport'/.test(src)
-  && !/id="pkSport"|Filter these legs/.test(src), 'a tap shows that sport; the dropdown is gone');
+console.log('\n-- 1. Picks: no sport buttons (2026-12-12, the Picks refresh) --');
+// The board has none: the games strip picks a game, and every sport's legs show together. From
+// 2026-11-30 to 2026-12-12 Picks had a button for each sport on the list with its count of legs
+// (All 10: NBA 2, NHL 1, NFL 5, soccer 2 on Nov 29's read), UFC and LoL included.
+ok(!/data-action="leg-sport"|pk-chips/.test(rp) && !/id="pkSport"|Filter these legs/.test(src), 'no sport buttons and no sport dropdown on Picks');
+ok(/data-action="leg-game" data-game="\$\{esc\(k\)\}"/.test(lift('rfTopHtml') || ''), 'the games strip picks a game instead');
 
 console.log('\n-- 2. the sort beside them, then the entry size --');
-ok(/`<label class="pk-srt"><span class="pk-tl">Sort<\/span><select id="pkSort" class="pk-sel" data-action="leg-sort">\$\{opt\('chance', 'Chance', sortKey\)\}\$\{opt\('record', 'Legs like this', sortKey\)\}\$\{opt\('time', 'Start time', sortKey\)\}<\/select><\/label>`/.test(rp),
-  '"Sort" beside its list, the three orders as before');
+// 2026-12-12 (the Picks refresh): three buttons over the list, the board's "Sort: Chance / Start time / Legs like this";
+// a "Sort" dropdown from 2026-11-30.
+ok(/\$\{sortBtn\('chance', 'Sort: Chance'\)\}\$\{sortBtn\('time', 'Start time'\)\}\$\{sortBtn\('record', 'Legs like this'\)\}/.test(rp)
+  && /case 'leg-sort': if \(target\.tagName === 'BUTTON'\) \{ state\.legSort = target\.dataset\.sort \|\| 'chance'; renderPicks\(\); \} break;/.test(src),
+  'the three orders as buttons over the list');
 // Since 2026-11-30 (step 3) the "Last games as" setting sits beside it (tests/lastgames.mjs).
-ok(/\+ legSizeToolHtml\('pkSizeLbl'\) \+ trendLookHtml\('pkLookLbl'\) \+ '<\/div>'/.test(rp) && /return `<div class="pk-tools">\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}\$\{trendLookHtml\(`\$\{sport\}LookLbl`\)\}<\/div>`/.test(src),
-  'Picks and the tabs draw the size from one helper');
+// Picks draws its own size since 2026-12-12 (rfTopHtml, the board's); the tabs keep the helper.
+ok(!/legSizeToolHtml/.test(rp) && /return `<div class="pk-tools">\$\{legSizeToolHtml\(`\$\{sport\}SizeLbl`\)\}\$\{trendLookHtml\(`\$\{sport\}LookLbl`\)\}<\/div>`/.test(src),
+  'the tabs draw the size from one helper');
 const size = make(['legSizeToolHtml'], ['state', 'PP_BREAK_EVEN', 'esc'], 'legSizeToolHtml');
 const s6 = size ? size({ entrySize: 6 }, PBE, esc)('pkSizeLbl') : '';
 console.log('        ' + text(s6));
@@ -106,11 +87,10 @@ ok(!!helpBtn && helpBtn({})() === '<button type="button" class="pk-help" data-ac
 ok(!!helpBtn && helpBtn({ legHelp: true })() === '<button type="button" class="pk-help on" data-action="leg-help" aria-expanded="true" aria-label="How this list works">?</button>', 'pressed and expanded once open');
 ok(/case 'leg-help': \{\n\s+state\.legHelp = !state\.legHelp;\n\s+document\.querySelectorAll\('\.pk-today'\)\.forEach\(\(s\) => s\.classList\.toggle\('help-open', state\.legHelp\)\);\n\s+document\.querySelectorAll\('\.pk-help'\)\.forEach\(\(b\) => \{ b\.classList\.toggle\('on', state\.legHelp\); b\.setAttribute\('aria-expanded', String\(state\.legHelp\)\); \}\);/.test(src),
   'a tap opens or folds them on every Today\'s legs at once, without a redraw');
-ok(/const todayCard = `<section class="nba-pp pk-card pk-today\$\{state\.legHelp \? ' help-open' : ''\}" aria-labelledby="pkTodayH">`/.test(rp)
-  && /`<div class="pk-th"><h2 class="pk-h2" id="pkTodayH">Today’s legs<\/h2><div class="pk-hctl">\$\{viewBtns\}\$\{legHelpBtnHtml\(\)\}<\/div>`/.test(rp),
-  'Picks: the heading, Simple / Detailed and the "?" in one header, the state kept across redraws');
-ok(/'<div class="pk-tt pk-hlp"><p class="pk-tsub">Every prop and moneyline that clears the bar, for your PrizePicks entry\. The call is yours\.<\/p>'/.test(rp)
-  && /'<p class="pk-tnote pk-hlp">Entry size sets each leg/.test(rp), 'Picks folds its line, the slip hint with it, and the size note');
+// 2026-12-12 (the Picks refresh): Picks has no "?" and nothing folds behind one; its line sits under the title
+// (rfTopHtml) as the board has it. From 2026-11-30 its heading, Simple / Detailed and the "?" shared a header.
+ok(!/legHelpBtnHtml|pk-hlp/.test(rp) && /Every prop and moneyline that clears the bar, for your PrizePicks entry\. Tap ☆ to start your slip\. The call is yours\./.test(lift('rfTopHtml') || ''),
+  'Picks: no "?", its line under the title');
 const tab = make(['pickLegView', 'legSizeToolHtml', 'trendLookHtml', 'tabLegSizeHtml', 'legHelpBtnHtml', 'tabLegViewHtml', 'tabTodayHtml'], ['state', 'PP_BREAK_EVEN', 'esc', 'window'], 'tabTodayHtml');
 const phoneWin = { matchMedia: () => ({ matches: true }) };
 const sub = 'The NHL props and moneylines that clear the bar, for your PrizePicks entry. The call is yours.';

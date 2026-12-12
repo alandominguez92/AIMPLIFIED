@@ -146,26 +146,10 @@ ok(names.length > 2 && names.every(Boolean) && /ankle soreness/.test(text(klayRo
 ok(firstOut > lastIn, `every out player below everyone who isn't (${names.map((n) => (outs.includes(n) ? `[${n}]` : n)).join(', ')})`);
 
 // ---- the entry table ----
-console.log('\n-- the 2-pick Power, a leg at a time --');
-const bank = { state: { bank: null } };
-const ER = ['PP_BREAK_EVEN', 'pct0', 'stakeTxt', 'entryRows'];
-let E;
-try {
-  E = new Function('state', 'esc', ER.map(lift).join('\n') + '\nreturn { entryRows };')(bank.state, esc);
-} catch (e) { console.log(`  FAIL  the entry table lifts out of app.js (${e.message})`); process.exit(1); }
-const pp = PK.ppPool, ml = PK.mlPool;
-ok(pp.length === 3 && pp[0].p === 63 && pp[1].p === 62.1 && PK.entries[0].ev === 14.5, `Nov 16's entry: ${pp.map((x) => `${x.title} ${x.p}`).join(', ')}; the Power priced +14.5%`);
-const rowsPP = E.entryRows(pp, PK.entries).map(text);
-ok(/^Top 2 power 63% a leg needs 57\.7% \+14\.5%/.test(rowsPP[0]), `"${rowsPP[0]}"`);
-// The need is the page's, at PrizePicks' table from Sept 18, 2026 (3x and 1x, 57.7%, the owner's
-// app on Nov 27); the edge beside it is the recorded answer's, priced on the table before.
-ok(/^Top 3 flex 60% a leg needs 57\.7%/.test(rowsPP[1]), `the Flex row as before, at the 3-pick Flex's new 57.7%: "${rowsPP[1]}"`);
-const raw = E.entryRows(pp, PK.entries)[0];
-ok(/title="Both land: 39%; it needs 33%"/.test(raw), 'the both-land chance and its bar in the title');
-const rowsML = E.entryRows(ml, PK.mlEntries).map(text);
-ok(/^Top 2 power 79% a leg needs 57\.7%/.test(rowsML[0]) && /^Top 2 power, 75%\+ 79% a leg needs 57\.7%/.test(rowsML[1]),
-  `the moneyline entry's two Power rows: "${rowsML[0]}" / "${rowsML[1]}"`);
-ok(rowsPP.concat(rowsML).every((r) => !/ both | needs 33%/.test(r)), 'no row reads "both" or "needs 33%"');
+// 2026-12-12 (the Picks refresh): the site's own entries left Picks with their table (the board has none). From 2026-11-16
+// it read each row a leg at a time: "Top 2 power 63% a leg needs 57.7% +14.5%" on Nov 16's entry.
+console.log('\n-- the entry table --');
+ok(!/function entryRows|const entryRows/.test(app), 'off Picks with the site\'s own entries');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

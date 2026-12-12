@@ -52,7 +52,7 @@ function lift(name) {
 // legRow lives inside renderPicks.
 const rp = lift('renderPicks');
 const lrAt = rp.indexOf('const legRow = (x, compact, foot, best) =>');
-const legRowSrc = lrAt < 0 ? null : closeFrom(rp, lrAt, true);
+const legRowSrc = "const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);" /* 2026-12-12: renderPicks no longer has legRow (the Picks refresh draws rows with rfRowHtml and opens legCardHtml under them); the alias it was, kept here so the card's checks run */;
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
@@ -182,8 +182,10 @@ ok(/const byChance = \(a, b\) => \(b\.p \|\| 0\) - \(a\.p \|\| 0\);/.test(rpSrc)
 const sizeSrc = lift('legSizeToolHtml');
 ok(/\[2, 3, 4, 5, 6\]\.map\(\(n\) => `<button type="button" class="pk-sz\$\{n === size \? ' on' : ''\}" data-action="entry-size" data-n="\$\{n\}" aria-pressed="\$\{n === size\}">\$\{n\}<\/button>`\)/.test(sizeSrc)
   && /<span class="pk-szk">Entry size · <\/span><span class="pk-szn">\$\{esc\(name\)\}<\/span> <span class="pk-szb">needs \$\{be\[1\]\}% a leg<\/span>/.test(sizeSrc)
-  && /legSizeToolHtml\('pkSizeLbl'\)/.test(rpSrc), 'five buttons, 2 to 6, the chosen one pressed, its break-even named with them');
-ok(/Entry size sets each leg\\'s break-even and the color of its chance\. Every prop and moneyline stays listed\./.test(rpSrc), 'and it says no leg leaves the list, and that the size sets the color (since 2026-11-30)');
+  // Picks draws its own since the Picks refresh (2026-12-12): the board's segmented 2-6 in rfTopHtml; the tabs keep legSizeToolHtml.
+  && /\[2, 3, 4, 5, 6\]\.map\(\(n\) => `<button type="button" class="pk-sz\$\{n === size \? ' on' : ''\}" data-action="entry-size" data-n="\$\{n\}" aria-pressed="\$\{n === size\}">/.test(lift('rfTopHtml')), 'five buttons, 2 to 6, the chosen one pressed, its break-even named with them');
+// 2026-12-12 (the Picks refresh): the board's line, "2-pick Power needs 57.7% a leg"; it said "Entry size sets each leg's break-even and the color of its chance. Every prop and moneyline stays listed." from 2026-11-30.
+ok(/<span class="rf-sb">\$\{esc\(kind\)\} needs <b>\$\{be\[1\]\}%<\/b> a leg<\/span>/.test(lift('rfTopHtml')), 'and the size names its break-even a leg');
 ok(/case 'entry-size': \{\n\s+const n = Number\(target\.dataset\.n\);\n\s+if \(PP_BREAK_EVEN\[n\]\) \{ state\.entrySize = n; try \{ localStorage\.setItem\('aimplified_entry_size', String\(n\)\);/.test(src)
   && /const n = Number\(localStorage\.getItem\('aimplified_entry_size'\)\);\n\s+if \(n >= 2 && n <= 6\) state\.entrySize = n;/.test(src), 'a tap sets it and keeps it for the next visit');
 ok(/\.pk-sz \{[^}]*min-height:44px;/.test(css) && /\.pk-sz\.on \{[^}]*border-color:var\(--accentFill\);[^}]*background:var\(--tintAccent\);/.test(css), 'the buttons are 44px, the chosen one gold');
@@ -193,11 +195,12 @@ ok(/case 'leg-view': \{\n\s+state\.legView = target\.dataset\.view === 'simple' 
   && /const v = localStorage\.getItem\('aimplified_leg_view'\);\n\s+if \(v === 'simple' \|\| v === 'detailed'\) state\.legView = v;/.test(src), 'the reader\'s choice of view is kept for the next visit');
 ok(/const pickLegView = \(\) => state\.legView \|\| 'simple';/.test(src),
   'until they choose: Simple on every screen (since 2026-12-06: its rows are a table on a wide one; Simple on a phone, Detailed wider before)');
-ok(/const simple = pickLegView\(\) === 'simple';\n(?:\s*\/\/[^\n]*\n)*\s+const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{[^}]*row: true \}\) : legRow\(x, simple\)\);/.test(rpSrc) && /\(best \? legRow\(best, false, '', true\)/.test(rpSrc),
-  'every list card follows it (Simple as rows since 2026-12-06, pickrows.mjs); the best leg stays large');
-ok(/data-action="leg-view" data-view="\$\{v\}" aria-pressed="\$\{v === view\}"/.test(rpSrc), 'two buttons, the one in force pressed');
-ok(/const sports = \['nba', 'nhl', 'nfl', 'soccer', 'mlb', 'ufc', 'lol'\]\.filter\(\(s\) => \[\.\.\.allProps, \.\.\.allMls\]\.some\(\(x\) => x\.sport === s\)\);/.test(rpSrc)
-  && /const sport = sports\.includes\(state\.legSport\) \? state\.legSport : 'all';/.test(rpSrc), 'a sport button for each sport on the list (UFC and LoL too since 2026-11-30), all of them if the one picked has none');
+// 2026-12-12 (the Picks refresh): Picks has no Simple or Detailed; every leg is the board's row (rfRowHtml) and the best
+// one its hero (rfBestHtml). From 2026-12-06 Simple drew rows and Detailed the cards, two buttons over the list.
+ok(/rest\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(rpSrc) && /rfBestHtml\(best, ctx\)/.test(rpSrc), 'every leg a row; the best leg stays large');
+ok(!/data-action="leg-view"/.test(rpSrc), 'no Simple / Detailed buttons on Picks');
+// 2026-12-12 (the Picks refresh): no sport buttons on Picks; the games strip picks a game. From 2026-11-30 a button a sport.
+ok(!/leg-sport/.test(rpSrc) && /const shown = \(x\) => game === 'all' \|\| pickGameKey\(x\) === game;/.test(rpSrc), 'no sport buttons; a game picked or every game');
 ok(/const props = allProps\.filter\(shown\)\.sort\(byChance\);\n\s+const best = props\[0\] \|\| null;\n\s+const rest = props\.slice\(1\)\.sort\(bySort\);\n\s+const mls = allMls\.filter\(shown\)\.sort\(bySort\);/.test(rpSrc),
   'the large card is the best prop by chance; the order is the rest\'s, props and moneylines each');
 const sortSrc = (/const bySort = [\s\S]*?: byChance;/.exec(rpSrc) || [''])[0];
@@ -264,7 +267,7 @@ F.PICK_TOP.ml = F.pickLeg(nuggets).id;
 ok(/<span class="lc-tags"><span class="lc-bestml">Today’s best moneyline<\/span>/.test(F.legRow(nuggets, false)), 'the best moneyline is tagged first');
 ok(!/lc-bestml/.test(F.legRow(jabari, false)), 'and only it');
 F.PICK_TOP.ml = null;
-ok(/PICK_TOP\.ml = mls\.length \? pickLeg\(\[\.\.\.mls\]\.sort\(byChance\)\[0\]\)\.id : null;/.test(rp), 'by chance, whatever the sort');
+ok(/const bestMl = mls\.length \? \[\.\.\.mls\]\.sort\(byChance\)\[0\] : null;\n\s+PICK_TOP\.ml = bestMl \? pickLeg\(bestMl\)\.id : null;/.test(rp), 'by chance, whatever the sort');
 ok(/\.lc-best \{[^}]*border:1px solid var\(--accentFill\);/.test(css) && /\.lc-add \{[^}]*min-height:48px;/.test(css), 'gold border; a 48px button');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

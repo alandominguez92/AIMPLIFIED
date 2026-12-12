@@ -116,9 +116,9 @@ ui.picks.kinds.nba_reb_gap = { ...k, held: undefined };
 ok(H() === '' && (ui.picks = null, H() === ''), 'nothing when it is on, or before Picks has loaded');
 ok(/\+ nbaRebHeldHtml\(\);\n/.test(app.slice(app.indexOf('  function nbaPpCardHtml('), app.indexOf('  function nbaRebHeldHtml('))), 'under the PrizePicks unders heading on the NBA tab');
 // The held-by-hand form (k.held.since, 2026-11-24) is tests/heldkinds.mjs's; the bar's is this.
-ok(/const held = !k\.held \? '' : k\.held\.since\n/.test(app)
-  && /\n\s+: ` · <span class="tc-wait">off Picks while under the \$\{esc\(String\(k\.held\.bar\)\)\}% a 6-Flex needs<\/span>`;/.test(app)
-  && /\$\{held\}<\/li>`;/.test(app), '"What gets on the list" tags it: "off Picks while under the 54.2% a 6-Flex needs"');
+// 2026-12-12 (the Picks refresh): "What gets on the list" left Picks (the board has none); the Track Record rules panel marks each kind On Picks, Held off or Off Picks.
+// It tagged the kind "off Picks while under the 54.2% a 6-Flex needs" from 2026-11-18.
+ok(!/<details class="pk-rules">/.test(app), '"What gets on the list" is off Picks (the Track Record panel shows the hold)');
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

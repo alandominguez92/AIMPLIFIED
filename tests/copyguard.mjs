@@ -44,7 +44,8 @@ const at = app.indexOf('function shortDay(');
 const body = at < 0 ? '' : app.slice(at, app.indexOf('\n  }\n', at) + 4);
 const shortDay = body ? new Function(body + '\nreturn shortDay;')() : () => null;
 ok(shortDay('2026-10-10') === 'Oct 10' && shortDay('') === '' && shortDay(null) === '', `"2026-10-10" reads "${shortDay('2026-10-10')}"`);
-const recLine = (app.match(/This list: <b>[^\n]*/) || [''])[0];
+// The line under Moneylines since the Picks refresh (2026-12-12); "This list: <b>…" over the list before.
+const recLine = (app.match(/const recLine = rec\.legs[^\n]*\n[^\n]*/) || [''])[0];
 ok(/since ' \+ esc\(shortDay\(rec\.since\)/.test(recLine) && !/since \$\{esc\(rec\.since/.test(recLine),
   'and Picks of the day prints its since date through it');
 

@@ -123,10 +123,11 @@ console.log('\n5. Only the lists');
 const fnOf = (at) => { const s = src.lastIndexOf('\n  function ', at); return (/function (\w+)\(/.exec(src.slice(s, s + 60)) || [])[1]; };
 const builders = [...src.matchAll(/<ol class="tc-legs pk-pool(?:">|\$\{)/g)].map((m) => fnOf(m.index));
 console.log('        lists built in: ' + builders.join(', '));
-ok(builders.length >= 6 && builders.every((f) => ['renderPicks', 'nflTodayParts', 'nbaPpCardHtml', 'nbaBlkMoreHtml', 'nhlPpCardHtml', 'tabMlHtml'].includes(f)), 'every list of leg cards comes from Picks or a tab\'s legs');
+// Picks' rows are the refresh's own list since 2026-12-12 (rf-list in .rf-legs.pk-today, below); renderPicks built one of these before.
+ok(builders.length >= 5 && builders.every((f) => ['nflTodayParts', 'nbaPpCardHtml', 'nbaBlkMoreHtml', 'nhlPpCardHtml', 'tabMlHtml'].includes(f)), 'every list of leg cards comes from Picks or a tab\'s legs');
 const bodyOf = (name) => { const a = src.indexOf(`function ${name}(`); const b = src.indexOf('\n  function ', a + 10); return src.slice(a, b); };
 ok(/<section class="nba-pp pk-card pk-today tab-legs/.test(bodyOf('tabTodayHtml')) && /<section class="nba-pp pk-card pk-today tab-legs tab-ml"/.test(bodyOf('tabMlHtml'))
-  && /<section class="nba-pp pk-card pk-today\$\{/.test(bodyOf('renderPicks')), 'and each is drawn inside a .pk-today section');
+  && /<section class="rf-sec rf-legs pk-today"/.test(bodyOf('renderPicks')), 'and each is drawn inside a .pk-today section');
 for (const [fn, uses] of [['nbaPpCardHtml', 'nbaTodayParts'], ['nbaBlkMoreHtml', 'nbaTodayParts'], ['nhlPpCardHtml', 'nhlTodayParts'], ['nflTodayParts', 'tabTodayHtml']]) {
   const at = fn === 'nflTodayParts' ? bodyOf(fn) : bodyOf(uses);
   ok(fn === 'nflTodayParts' ? /tabTodayHtml\('nfl'/.test(at) : new RegExp(`${fn}\\(`).test(at) && /tabTodayHtml\(/.test(at), `${fn}'s list goes into ${fn === 'nflTodayParts' ? "the NFL tab's" : `${uses}'s`} Today's legs`);

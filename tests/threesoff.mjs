@@ -91,7 +91,9 @@ ok(dl && dl.picks && dl.picks.on === false && dl.picks.why === WHY, 'and so does
 console.log('\n-- the page --');
 const app = fs.readFileSync(BOARD + '/app.js', 'utf8');
 // "NFL yardage" left that sentence with the projections (2026-11-08).
-ok(/Strikeout unders, NBA threes and assists unders,[^<]*are left off/.test(app), '"What gets on the list" says they are left off');
+// 2026-12-12 (the Picks refresh): "What gets on the list" left Picks (the board has none); the Track Record rules panel marks each kind On Picks, Held off or Off Picks.
+// It said "Strikeout unders, NBA threes and assists unders, … are left off" from 2026-11-01.
+ok(!/<details class="pk-rules">/.test(app), '"What gets on the list" is off Picks (the Track Record panel shows them off)');
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

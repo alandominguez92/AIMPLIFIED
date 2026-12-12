@@ -102,7 +102,7 @@ ok(/document\.addEventListener\('load', \(e\) => \{[\s\S]*?hs-img[\s\S]*?classLi
 
 console.log('\n-- the legs that carry one --');
 ok(/class="tc-leg has-hs" data-action="today-jump"[^`]*\$\{face\}/.test(lift('renderTodayCard')), 'Today\'s card');
-ok(/<div class="lc-top"[^\n]*>\$\{star\}\$\{pickFace\(x\)\}/.test(lift('legCardHtml')) && /const legRow = \(x, compact, foot, best\) => legCardHtml\(x, compact, foot, best\);/.test(lift('renderPicks')), 'Picks of the day');
+ok(/<div class="lc-top"[^\n]*>\$\{star\}\$\{pickFace\(x\)\}/.test(lift('legCardHtml')) && /rfRowHtml|rfBestHtml/.test(lift('renderPicks')) && /pickFace\(x, 34\)/.test(lift('rfRowHtml')) && /pickFace\(x, 52\)/.test(lift('rfBestHtml')), 'Picks of the day (its rows and hero since 2026-12-12)');
 // Leg cards since 2026-11-17 (step 7): pickFace reads the leg's spec.
 ok(/spec: \{ \.\.\.leg\.spec, playerId: x\.player_id \|\| null \}/.test(lift('nbaUnderCardLeg')) && /playerId: x\.player_id \|\| null/.test(lift('ppMoreLeg')), 'the NBA PrizePicks card, by its ESPN id');
 ok(/playerId: r\.player_id \|\| null, player: r\.player/.test(worker), 'and /api/picks passes an NBA leg\'s ESPN id along (it was null)');
@@ -186,7 +186,8 @@ ok(/queueMicrotask\(\(\) => \{\s*state\.sport = null;\s*setSport\(START_SPORT\);
 // Since 2026-10-28 the Picks tab leads with the PrizePicks entry, so the hero
 // is its first leg (tests/edgebets.mjs).
 // Since the page brief (2026-11-16) it is today's best prop, and the rest follow under Props.
-ok(/const best = props\[0\] \|\| null;\n\s+const rest = props\.slice\(1\)\.sort\(bySort\);[\s\S]*?\(best \? legRow\(best, false, '', true\)[\s\S]*?group\('Props', rest\)/.test(lift('renderPicks')),
+// Since the Picks refresh (2026-12-12) the hero is rfBestHtml and the rest its rows.
+ok(/const best = props\[0\] \|\| null;\n\s+const rest = props\.slice\(1\)\.sort\(bySort\);[\s\S]*?rfBestHtml\(best, ctx\)[\s\S]*?rest\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(lift('renderPicks')),
   'on the Picks tab it is the best prop of today\'s legs, and the rest follow');
 
 // ---- the worker: which logo a moneyline leg carries (2026-10-14) ----------------------

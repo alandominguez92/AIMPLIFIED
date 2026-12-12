@@ -145,7 +145,7 @@ ok(row && row.in_pool === 0 && row.pool_p === 56.1, 'the log: out of the entry b
 note = text(P.ppMovedHtml(p.ppMoved, P.ppEntryLegs(p).off));
 console.log('  ' + note);
 ok(note === `Out of the entry: the line moved Sabonis Less 12.5 → 11.5 REB ${Math.round(close)}% at 11.5 · took 12.5? keep it`, 'the page says it under the entry');
-ok(/entryNextHtml\(d\.ppNextAt, ppLegs\)/.test(app) && /\+ ppMovedHtml\(d\.ppMoved, ppOff\)/.test(app) && /const \{ legs: ppLegs, whole, off: ppOff \} = ppEntryLegs\(d\);/.test(app),
+ok(/entryNextHtml\(d\.ppNextAt, ppLegs\)/.test(app) && /\+ ppMovedHtml\(d\.ppMoved, ppOff\)/.test(app) && /const \{ legs: ppLegs, off: ppOff \} = ppEntryLegs\(d\);/.test(app) /* 2026-12-12: `whole` went with the site's entry table */,
   'the entry card builds from it, and the note sits under the legs');
 ok(/: ppEntryLegs\(d\);/.test(lift('saveTicketImage')), 'the saved ticket is the same entry');
 

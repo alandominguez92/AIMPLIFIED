@@ -92,10 +92,11 @@ console.log('\n-- 2. Today\'s legs: one list of full cards --');
 // 2026-11-16 (the page brief's steps 3 and 4): the Simple view shows each card's top row instead,
 // and the card's own checks are in tests/legcard.mjs.
 const rp = lift('renderPicks');
-ok(/const group = \(title, xs\) => \(xs\.length \? `<h3 class="pk-gh">\$\{title\}<\/h3><ol class="tc-legs pk-pool\$\{simple \? ' pk-rows' : ''\}">\$\{simple \? legRowHeadHtml\(title === 'Moneylines'\) : ''\}\$\{xs\.map\(itemHtml\)\.join\(''\)\}<\/ol>` : ''\);/.test(rp)
-  && /group\('Props', rest\)/.test(rp) && /group\('Moneylines', mls\)/.test(rp), 'the list draws them all through the same card, props then moneylines');
+// Since the Picks refresh (2026-12-12): every leg through one row (rfRowHtml), props under Today's legs and moneylines under
+// Moneylines; from 2026-11-16 one list, props then moneylines, through one card.
+ok(/rest\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(rp) && /others\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(rp), 'the list draws them all through the same row, props then moneylines');
 ok(/\+ `\$\{foot \|\| ''\}<\/li>`;/.test(lift('legCardHtml')), 'the card still takes a foot');
-ok(/\(best \? legRow\(best, false, '', true\)/.test(rp) && /const best = props\[0\] \|\| null;/.test(rp), 'the leading prop is the large card above both, as the entry\'s was');
+ok(/rfBestHtml\(best, ctx\)/.test(rp) && /const best = props\[0\] \|\| null;/.test(rp), 'the leading prop is the large card above both (rfBestHtml since 2026-12-12)');
 ok(!/likelyRowHtml|likely-toggle|likelyOpen/.test(src) && !/\.pk-lk-row/.test(css), 'the short rows are gone, code and styles: Simple shows each card\'s top row');
 
 console.log('\n-- 3. How the list did: five days, the rest behind a button --');
@@ -110,8 +111,9 @@ const upTo = (h) => h.slice(0, h.indexOf('<div class="pk-days">'));
 ok(upTo(shut) === upTo(all) && /Top 2 Power/.test(upTo(shut)), 'the totals above them count every day either way');
 const five = F.pickHistoryHtml({ ...H, days: H.days.slice(0, 5) });
 ok(dayDates(five).length === 5 && !/pk-days-more/.test(five), 'with five days or fewer there is no button');
-ok(/const soc = socBestStripHtml\(\), hist = pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(src)
-  && /case 'days-all': state\.daysAll = !state\.daysAll; renderPicks\(\); break;/.test(src), 'the tap is kept in state too');
+// Picks draws How the list did as the board's table (rfRecordHtml) since 2026-12-12; the day-by-day history with its
+// "every day" tap is off Picks (pickHistoryHtml is no longer drawn there).
+ok(/case 'days-all': state\.daysAll = !state\.daysAll; renderPicks\(\); break;/.test(src), 'the tap is kept in state too');
 
 console.log('\n-- 4. MLB out of season --');
 // The UFC tab joined after Soccer on 2026-11-20, League of Legends after UFC on 2026-11-28.

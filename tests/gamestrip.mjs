@@ -33,17 +33,21 @@ ok(label({ sub: '', sport: 'ufc' }) === 'ufc', 'no sub line: the sport');
 console.log('\n-- the strip --');
 const rp = src.slice(src.indexOf('  function renderPicks() {'), src.indexOf('  function picksAnimate('));
 ok(/const games = \[\.\.\.gameOf\.values\(\)\]\.sort\(\(a, b\) => a\.at - b\.at/.test(rp), 'the games in start-time order');
-ok(/const shown = \(x\) => inSport\(x\) && \(game === 'all' \|\| pickGameKey\(x\) === game\);/.test(rp), 'a game picked shows its legs alone, within the sport shown');
+// Every sport since the Picks refresh (2026-12-12) took the sport buttons off; within the sport shown before.
+ok(/const shown = \(x\) => game === 'all' \|\| pickGameKey\(x\) === game;/.test(rp), 'a game picked shows its legs alone');
 ok(/const game = games\.some\(\(g\) => g\.k === state\.legGame\) \? state\.legGame : 'all';/.test(rp), 'a game no longer on the strip falls back to all of them');
-ok(/const strip = games\.length > 1 \?/.test(rp) && /gameBtn\('all', 'Every game', 'All games'/.test(rp), 'from two games up, "All games" first');
+// The board's first button, "Every game / All · 10 legs", since 2026-12-12 (rfTopHtml); "All games" before.
+const top = src.slice(src.indexOf('  function rfTopHtml('), src.indexOf('  function renderPicks() {'));
+ok(/const strip = games\.length > 1 \?/.test(top) && /gb\('all', 'Every game', `All · \$\{nAll\} leg\$\{nAll === 1 \? '' : 's'\}`\)/.test(top), 'from two games up, "Every game" first');
 ok(/case 'leg-game': state\.legGame = target\.dataset\.game \|\| 'all'; renderPicks\(\); break;/.test(src), 'a tap redraws the list for that game');
 
 console.log('\n-- the jump menu --');
 const jumps = /const PICK_JUMPS = (\[[\s\S]*?\]\]);/.exec(src);
 const J = jumps ? new Function(`return ${jumps[1]};`)() : [];
-ok(J.map((j) => j[1]).join(',') === 'Today’s legs,Moneylines,Edge bets,Soccer props,Last night,Record', 'one button a section, in the page\'s order');
-ok(J.every((j) => ['legs', 'ml', 'price', 'props', 'rec'].includes(j[2])) && /\.pk-jd\.jd-ml \{ background:var\(--secMl\); \}/.test(css), 'each in its section\'s colour');
-ok((rp.match(/for \(const b of grid\.querySelectorAll\('\.pk-jl'\)\) b\.hidden = !pickJumpTarget\(grid, b\.dataset\.to\);/g) || []).length === 2, 'a section not on the page hides its button, with legs or without');
+// The board's seven since the Picks refresh (2026-12-12); Today's legs, Moneylines, Edge bets, Soccer props, Last night, Record before.
+ok(J.map((j) => j[1]).join(',') === 'Last night,Best leg,Legs,Hot players,Moneylines,Edge bets,Record', 'one button a section, in the page\'s order');
+ok(J.every((j) => ['legs', 'ml', 'price', 'hot', 'rec'].includes(j[2])) && /\.pk-jd\.jd-hot \{ background:var\(--secHot\); \}/.test(css) && /\.pk-jd\.jd-ml \{ background:var\(--secMl\); \}/.test(css), 'each in its section\'s colour');
+ok(/const jumps = \(\) => \{ for \(const b of grid\.querySelectorAll\('\.pk-jl'\)\) b\.hidden = !pickJumpTarget\(grid, b\.dataset\.to\); \};/.test(rp) && (rp.match(/\n\s+jumps\(\);/g) || []).length === 2, 'a section not on the page hides its button, with legs or without');
 ok(/\.pk-jump \{ position:sticky; top:calc\(var\(--hdrH\) \+ var\(--sportsH\)\);/.test(css), 'it stays under the sports bar');
 ok(/scroll-margin-top:calc\(var\(--hdrH\) \+ var\(--sportsH\) \+ 64px\)/.test(css), 'a section it jumps to lands clear of the bars');
 ok(/if \(to\.tagName === 'DETAILS'\) to\.open = true;/.test(src) && /prefers-reduced-motion: reduce/.test(src), 'a folded section opens; no smooth scroll for reduced motion');

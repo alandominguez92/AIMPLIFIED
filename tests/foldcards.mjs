@@ -55,7 +55,7 @@ globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) =>
 
 const rp = lift('renderPicks');
 const lrAt = rp.indexOf('const legRow = (x, compact, foot, best) =>');
-const legRowSrc = lrAt < 0 ? null : closeFrom(rp, lrAt, true);
+const legRowSrc = "const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);" /* 2026-12-12: renderPicks no longer has legRow (the Picks refresh draws rows with rfRowHtml and opens legCardHtml under them); the alias it was, kept here so the card's checks run */;
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
   'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
@@ -149,10 +149,10 @@ ok(/state\.podMin = localStorage\.getItem\('aimplified_pod_min'\) === '1';/.test
 const pmCase = (/case 'pod-min': \{[\s\S]*?break;\n\s+\}/.exec(src) || [''])[0];
 ok(/state\.podMin = !state\.podMin;/.test(pmCase) && /localStorage\.setItem\('aimplified_pod_min', state\.podMin \? '1' : '0'\)/.test(pmCase), 'saved on the tap');
 ok(/pod\.classList\.toggle\('min', state\.podMin\)/.test(pmCase) && !/renderPicks/.test(pmCase), 'folded in place, no redraw');
-// Once, in `after`, which both draws end with (since 2026-12-05, under today's legs).
-ok((rp.match(/recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\)/g) || []).length === 1
-  && /const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
-  && (rp.match(/\+ evBetsHtml\(d\) (\+ siteCard )?\+ after;/g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
+// Once, and on both draws (2026-12-12, the Picks refresh: Last night is rfLastNightHtml, under the jump menu;
+// from 2026-12-05 recapHtml in `after`, under today's legs).
+ok((rp.match(/rfLastNightHtml\(hist, d\.edgeRecord, state\.podMin\)/g) || []).length === 1
+  && (rp.match(/\+ night \+/g) || []).length === 2, 'and Picks draws it as it was left, with legs and with none');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

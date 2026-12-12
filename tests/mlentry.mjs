@@ -251,11 +251,12 @@ ok((histHtml.match(/The moneyline entry, best first/g) || []).length === hist.da
 const rp = lift('renderPicks');
 // Since the page brief (2026-11-16): its legs join today's list as moneylines, and the entry itself
 // folds with the PrizePicks one under the sportsbook bets.
-ok(/legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp) && /\+ \(mlLegs\.length > 1 \? '<h3 class="pk-gh">Moneyline entry<\/h3>/.test(rp), 'the entry sits with the site\'s own, under the sportsbook bets');
-ok(/const siteCard = !\(ppLegs\.length > 1 \|\| mlLegs\.length > 1\) \? ''\s*:/.test(rp), 'no entry under two legs still to play');
-ok(/Date\.parse\(x\.commence\) > Date\.now\(\)/.test(rp.slice(rp.indexOf('const mlLegs'), rp.indexOf('const mlWhole'))) && /entryRows\(mlLegs, mlWhole && \(d\.mlEntries \|\| \[\]\)\)/.test(rp), 'still to play only; a started leg takes the priced edge away, as on the entry');
-ok(/check what the app shows before you place it/.test(rp), "and it says the edge is at PrizePicks' standard payouts, to be checked");
-ok(/for \(const x of \[\.\.\.ppLegs, \.\.\.mlLegs, \.\.\.legs\]\)/.test(rp) && /group\('Moneylines', mls\)/.test(rp) && /const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{[^}]*row: true \}\) : legRow\(x, simple\)\);/.test(rp), 'its legs in today\'s list, under Moneylines, in full or Simple (rows since 2026-12-06) as the reader picks');
+// 2026-12-12 (the Picks refresh): the site's own entries left Picks (the board has none), the moneyline entry's card with them; its legs are the Moneylines section's, and the entry is still logged and graded (Last night, How the list did).
+// From 2026-11-16 the entry sat with the site's own under the sportsbook bets, from two legs still to play, its edge
+// "at PrizePicks' standard payouts" with "check what the app shows before you place it".
+ok(!/siteCard|entryRows/.test(rp) && /const mlLegs = allMl\.filter\(\(x\) => Date\.parse\(x\.commence\) > Date\.now\(\)\);/.test(rp), 'no entry card on Picks; its legs still to play join the list');
+// Under Moneylines since the Picks refresh (2026-12-12): the best as its large card, the rest as rows (Simple or Detailed before).
+ok(/for \(const x of \[\.\.\.ppLegs, \.\.\.mlLegs, \.\.\.legs\]\)/.test(rp) && /rfBestMlHtml\(bestMl, ctx\)/.test(rp) && /others\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(rp), 'its legs in today\'s list, under Moneylines');
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

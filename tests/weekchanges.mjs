@@ -158,8 +158,9 @@ ok(!/function dfsLinesHtml\(/.test(app) && !/function pickemHtml\(/.test(app) &&
   "the tag's helper and the Pick6 list are gone, and the NBA card's legs carry neither line");
 // Over the legs PrizePicks takes since 2026-10-27 (tests/evbets.mjs).
 // Read a leg at a time since 2026-11-16 (tests/outlast.mjs), the label escaped in powerRow.
-ok(/const hi = entLegs\.filter\(\(x\) => x\.p >= 75\)\.slice\(0, 2\);/.test(app) && /Top 2 \$\{kind\}, 75%\+/.test(app),
-  "the entry table's 75%+ Power, for the list still to play");
+// 2026-12-12 (the Picks refresh): the entry table left Picks with the site's own entries; the 75%+ Power is still logged
+// and graded, and How the list did lists it ("Top 2 Power, 75%+").
+ok(!/const hi = entLegs\.filter/.test(app), "the entry table's 75%+ Power is off Picks with the table");
 
 // ---- NHL reads: paused Oct 25, read again from Oct 27 -----------------------------------------
 // The pause held two days. On Oct 27 the owner had the NHL read again for its

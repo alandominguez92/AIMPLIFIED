@@ -141,9 +141,10 @@ ok(/const fold = !compact && !PICK_OPEN\.has\(lg\.id\);/.test(src) && !/const sh
 console.log('\n-- where, and the style --');
 const fnBody = (name) => { const a = src.indexOf(`function ${name}(`); return src.slice(a, src.indexOf('\n  function ', a + 10)); };
 const rp = fnBody('renderPicks');
-ok(/const itemHtml = \(x\) => \(simple \? legCardHtml\(x, true, '', false, \{ same: PICK_SAME, topMl: PICK_TOP\.ml, sport: null, row: true \}\) : legRow\(x, simple\)\);/.test(rp)
-  && /<ol class="tc-legs pk-pool\$\{simple \? ' pk-rows' : ''\}">\$\{simple \? legRowHeadHtml\(title === 'Moneylines'\) : ''\}/.test(rp), 'Simple asks for rows under the table\'s head; Detailed for the cards');
-ok((src.match(/row: true/g) || []).length === 1 && !/legTileHtml|pk-tiles|\.gt-in/.test(src + css), 'only Picks asks for rows; the tiles are gone');
+// 2026-12-12 (the Picks refresh): Picks draws the board's rows (rfRowHtml) and no longer asks legCardHtml for its row;
+// from 2026-12-06 Simple asked for rows under the table's head, Detailed for the cards.
+ok(/rest\.map\(\(x\) => rfRowHtml\(x, ctx\)\)/.test(rp) && !/row: true/.test(rp), 'Picks draws its own rows');
+ok(!/legTileHtml|pk-tiles|\.gt-in/.test(src + css), 'the tiles are gone');
 ok(/const pickLegView = \(\) => state\.legView \|\| 'simple';/.test(src), 'Simple until the reader chooses, on every screen');
 ok(/^<li class="gr-hd" aria-hidden="true"><span class="gr-h0">Player<\/span><span class="gr-h1">Market<\/span>/.test(F.legRowHeadHtml(true)), 'the head names the columns, Market for the moneylines');
 ok(/\.tc-legs li\.gr-hd \{ display:none; \}/.test(css) && /\.gr-c \{ display:none; \}/.test(css) && /\.gr-in \{ display:grid; grid-template-columns:minmax\(0, 1fr\) 72px 48px; grid-template-areas:"pl pk ch" "tk tk st";/.test(css),

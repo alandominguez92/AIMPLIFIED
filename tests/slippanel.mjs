@@ -120,9 +120,11 @@ ok(Object.keys(state.slip).length === 7 && /six legs at most: remove one/.test(t
 
 console.log('\n-- 5. on the page --');
 const rp = lift('renderPicks');
-ok(/\(Object\.keys\(state\.slip\)\.length \? '' : '<p class="pks-hint">Tap the star on any leg to start your slip\.<\/p>'\)/.test(rp), 'the hint, until a leg is starred');
-ok(/const slipPanel = slipPanelHtml\(d\);\n\s+const legsCols = slipPanel \? `<div class="pk-cols">\$\{todayCard\}\$\{slipPanel\}<\/div>` : todayCard;/.test(rp)
-  && /mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\)/.test(rp), 'the panel beside today’s legs, only once a leg is starred');
+// The board's line under the title says it since the Picks refresh (2026-12-12): "Tap ☆ to start your slip."; from step 5 a
+// hint over the list until a leg was starred.
+ok(/Tap ☆ to start your slip\./.test(src.slice(src.indexOf('  function rfTopHtml('), src.indexOf('  function renderPicks() {'))), 'the hint, under the title');
+ok(/const slipPanel = slipPanelHtml\(d\);\n\s+const legsCols = slipPanel \? `<div class="pk-cols">\$\{legsSec\}\$\{slipPanel\}<\/div>` : legsSec;/.test(rp)
+  && /\+ bestSec \+ legsCols \+ rfHotHtml\(\)/.test(rp), 'the panel beside today’s legs, only once a leg is starred');
 ok(/syncSlipSection\(\);/.test(rp) && /placeRail\(\);\n\s+syncSlipSection\(\);/.test(lift('setSport')), 'the old slip card hides on Picks and comes back on the other tabs');
 const sync = lift('syncSlipSection');
 ok(/ss\.hidden = state\.sport === 'picks' && !!document\.querySelector\('#picksGrid \.pk-today'\) && !state\.slipLog;/.test(sync), 'off Picks only while the list is drawn and the log was not asked for');

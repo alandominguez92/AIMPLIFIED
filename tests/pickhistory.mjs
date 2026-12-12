@@ -121,9 +121,10 @@ ok(/1 of 1 landed · 2 still to play/.test(text) && /pk-lr pk-open/.test(html) &
 ok(card(null) === '' && card({ days: [] }) === '', 'nothing is drawn before a day has graded');
 // Last in the tail, under last night's results since 2026-12-05 (tests/podcard.mjs); an error has no
 // results, so the strip and the history alone.
-ok(/const soc = socBestStripHtml\(\), hist = pickHistoryHtml\(d\.record && d\.record\.history, !!state\.daysAll\);/.test(app)
-  && /const after = soc \+ recapHtml\([^)]*\) \+ hist;/.test(app) && /Picks unavailable \(\$\{esc\(d\.error\)\}\)\.<\/div><\/section>` \+ soc \+ hist;/.test(app),
-  'and the Picks tab draws it after the list, in every state');
+// Since the Picks refresh (2026-12-12) Picks closes on the board's How the list did (rfRecordHtml: each entry's days won,
+// units and return), in every state; this day-by-day history drew there from 2026-10-28.
+ok((app.match(/rfRecordHtml\(hist\)/g) || []).length === 2 && /Picks unavailable \(\$\{esc\(d\.error\)\}\)/.test(app),
+  'and the Picks tab closes on the record, in every state');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

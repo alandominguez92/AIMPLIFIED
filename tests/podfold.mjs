@@ -82,7 +82,7 @@ ok(state.podMin === true, "640 wide is a phone, as the page's other folds have i
 
 console.log('\n-- the page --');
 const rp = lift('renderPicks');
-ok(/podSync\(state, d\.record && d\.record\.history\);/.test(rp) && rp.indexOf('podSync(') < rp.indexOf('recapHtml('), 'Picks syncs it before it draws the card');
+ok(/podSync\(state, d\.record && d\.record\.history\);/.test(rp) && rp.indexOf('podSync(') < rp.indexOf('rfLastNightHtml('), 'Picks syncs it before it draws the card (rfLastNightHtml since 2026-12-12)');
 const pmCase = (/case 'pod-min': \{[\s\S]*?break;\n\s+\}/.exec(app) || [''])[0];
 ok(/localStorage\.setItem\('aimplified_pod_pick', `\$\{state\.podNight\}:\$\{state\.podMin \? 'min' : 'open'\}`\)/.test(pmCase) && /if \(state\.podNight\)/.test(pmCase),
   'the tap saves the choice for that night on a phone');

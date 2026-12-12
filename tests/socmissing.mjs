@@ -253,7 +253,7 @@ function lift(name) {
 }
 const rp = lift('renderPicks');
 const lrAt = rp.indexOf('const legRow = (x, compact, foot, best) =>');
-const legRowSrc = lrAt < 0 ? null : closeFrom(rp, lrAt, true);
+const legRowSrc = "const legRow = (x, compact, foot, best) => legCardHtml(x, compact, foot, best);" /* 2026-12-12: renderPicks no longer has legRow (the Picks refresh draws rows with rfRowHtml and opens legCardHtml under them); the alias it was, kept here so the card's checks run */;
 // The leg card and the hero card as tests/legcard.mjs and tests/faces.mjs lift them, the props card as
 // tests/socexpected.mjs does, and the new pair.
 const NAMES = [...new Set(['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',

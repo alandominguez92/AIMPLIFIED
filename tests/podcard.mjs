@@ -87,18 +87,17 @@ ok(/^<section class="pk-pod"/.test(F.recapHtml(null, null)) && /<a href="\/track
 
 console.log('\n-- 3. on the page --');
 const rp = lift('renderPicks');
-// Today's legs first, the day's bets and the site's own entries under them, then last night's
-// results over the list's history; with no legs, under the empty card and the day's bets.
-ok(/const after = soc \+ recapHtml\(d\.record && d\.record\.history, d\.edgeRecord, state\.podMin\) \+ hist;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ legsCols \+ bankHtml\(\) \+ evBetsHtml\(d\) \+ siteCard \+ after;/.test(rp)
-  && /grid\.innerHTML = pickJumpHtml\(\) \+ mlbUnreadHtml\(d\) \+ `<div class="nba-pp pk-card"><div class="tc-wait-note">Nothing clears the bar[\s\S]*?\+ evBetsHtml\(d\) \+ after;/.test(rp)
-  && (rp.match(/recapHtml\(/g) || []).length === 1, 'today’s legs first; last night under them, the bets and the site’s entries, over the history');
-ok(/Tomorrow’s Last night card grades it\./.test(rp) && !/recap above/.test(rp), 'the site’s entry says where it is graded, not "the recap above"');
+// Since the Picks refresh (2026-12-12), the board's order: Last night under the title and the jump menu, over the best leg
+// and Today's legs, on the list and on an error alike. From 2026-12-05 today's legs led and last night's results sat
+// under them, the bets and the site's own entries (which said "Tomorrow's Last night card grades it.").
+ok((rp.match(/rfLastNightHtml\(/g) || []).length === 1
+  && /grid\.innerHTML = rfTopHtml\(games, game, nAll\) \+ mlbUnreadHtml\(d\) \+ night \+ bestSec \+ legsCols/.test(rp), 'last night first under the title; then the best leg and today\'s legs');
+ok(!/siteCard|recap above/.test(rp), 'no site\'s entry on Picks to point at it');
 ok(!/<h2>Picks of the day<\/h2>/.test(html) && !/id="picksCount"/.test(html) && /<section id="picksBoard">\n\s+<div id="picksGrid"><\/div>/.test(html), 'index.html carries no heading of its own');
 ok(F.PICKS_HEAD === '<div class="pk-th"><h2 class="pk-h2">Today’s legs</h2></div>'
   && /const PICKS_SKELETON = `<div class="nba-pp pk-card pk-skel"[^`]*` \+ PICKS_HEAD\n/.test(src)
-  && /grid\.innerHTML = `<section class="nba-pp pk-card">\$\{PICKS_HEAD\}<div class="nfl-empty">Picks unavailable/.test(rp)
-  && !/Picks unavailable[^\n]*recapHtml/.test(rp), 'Today’s legs heading while it loads and over an error, with no recap on an error');
+  // Over an error since 2026-12-12: the title, Last night, Today's legs with the error, the record (no recap on an error before).
+  && /rfHead\('rfLegsH', 'Today’s legs', 'legs', ''\)\}<p class="rf-note">Picks unavailable/.test(rp), 'Today’s legs heading while it loads and over an error');
 ok(/\.pod-cols \{ display:grid; grid-template-columns:repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\);/.test(css), 'side by side where they fit, stacked on a phone');
 ok(/\.pod-edge a \{ color:var\(--accent\);/.test(css), 'the link in the accent');
 

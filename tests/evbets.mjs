@@ -171,8 +171,10 @@ ok(/No DraftKings price beats the sharp line/.test(card({ evBets: [] })), 'and s
 // The boards' book names (2026-10-28): Pelicans +165 printed "betmgm".
 ok(/\+250 MGM · fair/.test(text(card({ evBets: E2.map((b) => ({ ...b, book: 'betmgm' })) }))) && /\+250 CZR · fair/.test(text(card({ evBets: E2.map((b) => ({ ...b, book: 'williamhill_us' })) }))),
   'each book by the name the boards use: MGM, CZR');
-ok(/evBetsHtml\(d\) \+ after;/.test(app) && /As a PrizePicks entry/.test(app) && /const \{ legs: ppLegs, whole, off: ppOff \} = ppEntryLegs\(d\);/.test(app),
-  'on the Picks tab under the list, with the entry table on the legs PrizePicks takes');
+// 2026-12-12 (the Picks refresh): Picks draws its bets as the board's "Bets with an edge" (rfEdgeHtml), after Moneylines and
+// Hot players; evBetsHtml drew them under the list, beside the site's entry table, from 2026-10-28.
+ok(/rfEdgeHtml\(d\) \+ rfRecordHtml\(hist\)/.test(app) && /const bets = \(d && d\.evBets \|\| \[\]\)\.filter/.test(app),
+  'on the Picks tab, the bets still to play');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

@@ -141,12 +141,9 @@ const L = leg({ commence: huerter.commence, proj: 1 }, { blkMore: blkRec });
 ok(L.offPicks && L.offPicks.text === 'off Picks: these landed 45 of 86 since Oct 27' && /from Nov 24/.test(L.offPicks.title), `each blocks leg: "${L.offPicks && L.offPicks.text}"`);
 ok(/if \(op && op\.text\) tags\.push\(`<span class="tc-wait" title="\$\{esc\(op\.title \|\| ''\)\}">\$\{esc\(op\.text\)\}<\/span>`\);/.test(fn('legCardHtml')), 'and the leg card draws that tag');
 
-// "What gets on the list".
-const rules = app.slice(app.indexOf('const rules = `<details class="pk-rules">'), app.indexOf("join('')}</ul><p>Only the best leg", app.indexOf('const rules = `<details class="pk-rules">')));
-const li = new Function('esc', 'shortDay', 'pct0', 'kinds', `return Object.values(kinds).map((k) => {${rules.slice(rules.indexOf('const r = k.record')).replace(/\}\)\.\s*$/, '})')};`)
-  (esc, shortDay, (v) => `${Math.round(v)}%`, { b: { label: 'NBA blocks More (PrizePicks)', min: 55, record: { n: 109, hit: 61, hitRate: 56, proven: true, since: blkRec.since }, held: { since: '2026-11-24' } } });
-console.log('  ' + text(li.join('')));
-ok(text(li.join('')) === 'NBA blocks More (PrizePicks) at 55%+ · 61 of 109 landed (56%) · off Picks from Nov 24, 45 of 86 since Oct 27', '"What gets on the list" tags it, with the count since the rule');
+// "What gets on the list" (2026-12-12, the Picks refresh): off Picks, as the board has it; the Track Record rules panel marks
+// each kind On Picks, Held off or Off Picks. It tagged this one "off Picks from Nov 24, 45 of 86 since Oct 27" from 2026-11-24.
+ok(!/<details class="pk-rules">/.test(app), '"What gets on the list" is off Picks (the Track Record panel shows the hold)');
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

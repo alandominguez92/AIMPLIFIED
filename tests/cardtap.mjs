@@ -81,7 +81,7 @@ console.log('\n-- wired in --');
 ok(/const target = e\.target\.closest\('\[data-action\]'\);\n    if \(!target\) \{ const t = legCardTap\(e\.target\); if \(t\) dispatchAction\(t, e\); return; \}/.test(app),
   "the page's click listener sends a tap with no control of its own to legCardTap");
 const open = (/case 'leg-open': \{[^]*?\n        break;\n      \}/.exec(app) || [''])[0];
-ok(/const closing = PICK_OPEN\.has\(id\);/.test(open) && /closing && host && host\.querySelector\(sel\)/.test(open)
+ok(/const closing = PICK_OPEN\.has\(id\);/.test(open) && /closing && host && \(?host\.querySelector\(sel\)/.test(open) /* 2026-12-12: or the refresh row's own ▾ / Why */
   && /getBoundingClientRect\(\)\.top < \(parseFloat\(getComputedStyle\(document\.documentElement\)\.scrollPaddingTop\) \|\| 0\)\) box\.scrollIntoView\(\{ block: 'start' \}\)/.test(open),
   'folded with its top under the sticky header, the card scrolls back into view');
 ok(/\n\.lc \{ cursor:pointer; scroll-margin-top:8px; \}/.test(css) && /\nhtml \{ scroll-behavior:smooth; scroll-padding-top:calc\(var\(--hdrH\) \+ var\(--sportsH\)\);/.test(css),
