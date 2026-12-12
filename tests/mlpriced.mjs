@@ -134,8 +134,9 @@ ok(w === `No NBA games in the next day and a half — lines last read ${F.soccer
 
 console.log('\n-- on the tabs --');
 for (const sport of ['nba', 'nhl']) {
-  const body = lift(sport === 'nba' ? 'renderNba' : 'renderNhl');
-  ok(body.includes(`count.textContent = mlPricedText('${sport}', sp)`) && body.includes(`mlWaitHtml('${sport}', d)`) && !/in the next day and a half/.test(body),
+  // The NBA board (2026-12-12): its count is the strip's games, else mlPricedText's; the message is in its price section.
+  const body = sport === 'nba' ? lift('renderNba') + lift('nbPriceHtml') : lift('renderNhl');
+  ok((body.includes(`count.textContent = mlPricedText('${sport}', sp)`) || body.includes(`: mlPricedText('${sport}', sp);`)) && body.includes(`mlWaitHtml('${sport}', d)`) && !/in the next day and a half/.test(body),
     `render${sport === 'nba' ? 'Nba' : 'Nhl'} heads its table with the count and empties it with the message`);
 }
 

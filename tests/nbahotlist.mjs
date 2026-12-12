@@ -422,7 +422,9 @@ const render = app.slice(app.indexOf('  function renderNba('), app.indexOf('  //
 // The props card moved up under the best leg (2026-11-05, the owner's pick); the list stays under the PrizePicks cards.
 // Since 2026-11-17 (the page brief's step 7) the tab is today's legs, the props card, the moneylines over
 // every game's prices, then the list; with no games, the table says so in its place.
-ok(/grid\.innerHTML = parts\.top \+ propsCardHtml\('nba'\) \+ parts\.ml\(table\) \+ nbaHotCardHtml\(\);/.test(render) && /const table = !games\.length\s+\?/.test(render), 'on the tab, under the PrizePicks cards, with games or without');
+// Since the NBA board (2026-12-12) the list is its Hot players section, after Top legs, drawn with games
+// or without (tests/nbaboard.mjs has the order).
+ok(/nbLegsHtml\(game, ctx\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\)/.test(render), 'on the tab, under the PrizePicks cards, with games or without');
 ok(/case 'nba-hot-all': \{\n\s+state\.nbaHotAll = !state\.nbaHotAll;\n\s+renderNba\(\);/.test(app), 'the tap redraws the tab');
 const css = fs.readFileSync(BOARD + '/style.css', 'utf8');
 ok(/\.hot-mk \{/.test(css) && /\.hot-read\.up b \{/.test(css) && /\.hot-goes b \{/.test(css), 'styled');

@@ -54,7 +54,7 @@ function lift(name) {
 
 // The page: a document whose elements are made on first ask, the tab's state, and the server.
 const els = {};
-const elOf = (id) => (els[id] ||= { id, innerHTML: '', textContent: '', hidden: false, contains: (a) => !!a && a.inside === id });
+const elOf = (id) => (els[id] ||= { id, innerHTML: '', textContent: '', hidden: false, contains: (a) => !!a && a.inside === id, querySelectorAll: () => [] });
 const doc = { hidden: false, body: { tagName: 'BODY' }, getElementById: elOf };
 doc.activeElement = doc.body;
 const state = { sport: 'nba' };
@@ -71,8 +71,13 @@ const drawn = { nhl: 0, soccer: 0, nfl: 0 };
 const noop = () => '';
 
 const HELPERS = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'priceFmt', 'priceFmtHtml', 'pricePct', 'priceText', 'priceCellHtml', 'PRICE_BOOKS', 'bookLinesHtml', 'bookPriceMap', 'signed', 'impliedPct', 'r1', 'soccerKick', 'kickWhole', 'nbaNick', 'nflNick', 'nhlNick', 'ML_TABS', 'ptDayOf', 'propDayName', 'propDayTitle', 'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'propData', 'mlDayTotal', 'mlPricedText', 'mlWaitHtml',
-  'mlTabRow', 'renderNba', 'nflMlBar', 'nflRow', 'soccerRow'];
-const ARGS = { state, document: doc, LIVE_MODE: true, fetchJson,
+  'mlTabRow', 'nbPriceHtml', 'renderNba', 'nflMlBar', 'nflRow', 'soccerRow'];
+const NB_STUBS = {
+  // The NBA board (2026-12-12): the tab draws its price table in nbPriceHtml, lifted below; its other
+  // sections are tests/nbaboard.mjs'. With no games on the strip the count is mlPricedText's, as before.
+  nbGames: () => [], nbGamePicked: () => 'all', nbaPicksProps: () => ({}), tabMlCardLegs: () => [], sameGameMap: () => new Map(), nbaUnderLegs: () => [], nbaBlkLegs: () => [],
+  nbControlsHtml: noop, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n, nbTime: (iso) => new Date(iso).toLocaleString([], { hour: 'numeric', minute: '2-digit' }) };
+const ARGS = { ...NB_STUBS, state, document: doc, LIVE_MODE: true, fetchJson,
   renderNhl: () => { drawn.nhl++; }, renderSoccer: () => { drawn.soccer++; }, renderNfl: () => { drawn.nfl++; }, renderSlip: noop,
   // Team form (2026-12-05) is read beside the boards, never in their count: tests/teamform.mjs.
   teamFormFetch: () => Promise.resolve(false),
@@ -92,8 +97,9 @@ try {
     'BOARD_STALE_MS, boardStale, boardTick, refreshNba');
 } catch (e) { ok(false, `the board reads come from app.js: ${e.message}`); }
 
-const rowCount = () => (els.nbaGrid.innerHTML.match(/<div class="board-row/g) || []).length;
-const subsOf = (html) => [...html.matchAll(/<span class="matchup-sub">([^<]*)<\/span>/g)].map((m) => m[1]);
+// The NBA board's price rows (2026-12-12): .nb-pr, the start in .nb-pt.
+const rowCount = () => (els.nbaGrid.innerHTML.match(/<div class="nb-pr(?! nb-ph)/g) || []).length;
+const subsOf = (html) => [...html.matchAll(/<span class="(?:matchup-sub|nb-pt)">([^<]*)<\/span>/g)].map((m) => m[1]);
 
 // A row's time, held on one line: "Tue 4:40 PM" with no space a line can break at.
 const NB = ' ';
@@ -130,7 +136,8 @@ if (B && R) {
   await settle();
   const subs = subsOf(els.nbaGrid.innerHTML);
   ok(rowCount() === 6 && els.nbaCount.textContent === '6 games tomorrow' && !/No NBA games/.test(els.nbaGrid.innerHTML), `the next day's six games are on the tab: ${els.nbaCount.textContent}`);
-  ok(subs.length === 6 && subs.every((s) => new RegExp(` · Wed${NB}\\d`).test(s)), `each says it is Wednesday's: "${subs[0]}"`);
+  // The NBA board's rows (2026-12-12) give the start alone, "Wed 4:40 PM", the day when it isn't today.
+  ok(subs.length === 6 && subs.every((s) => /^Wed\s\d/.test(s)), `each says it is Wednesday's: "${subs[0]}"`);
 
   console.log('\n-- out of sight, and typing --');
   NOW += 6 * MIN;

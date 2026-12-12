@@ -206,8 +206,10 @@ state.picks = PK;
 
 console.log('\n-- 7. on the page --');
 const rn = lift('renderNba');
-ok(/grid\.innerHTML = parts\.top \+ propsCardHtml\('nba'\) \+ parts\.ml\(table\) \+ nbaHotCardHtml\(\);/.test(rn),
-  "the NHL tab's order: today's legs, the props card and its stat buttons, the moneylines and the table, Hot players");
+// Since the NBA board (2026-12-12) the tab is its own sections, Top legs first (tests/nbaboard.mjs); the cards above
+// still feed Picks and the NHL tab.
+ok(/nbLegsHtml\(game, ctx\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \+ nbSearchHtml\(game, games\) \+ nbMlHtml\(mls, game\)/.test(rn),
+  "the NBA tab's order: Top legs, Hot players, every game's price, Search props, Moneylines");
 ok(/const LEG_CARD_TABS = new Set\(\['nhl', 'nba', 'nfl', 'soccer'\]\);/.test(src), 'the old top card stays off the tab: its own best card replaces it');
 ok(/\/\/ The NHL, NBA, NFL and soccer tabs' best leg, moneyline cards and goalies are Picks' \(step 7\)\.\n\s+if \(state\.sport === 'nhl'\) renderNhl\(\);\n\s+if \(state\.sport === 'nba'\) renderNba\(\);/.test(src), 'Picks arriving redraws the tab');
 for (const c of ['leg-view', 'entry-size', 'leg-open']) {

@@ -45,13 +45,19 @@ function lift(name) {
 }
 
 const els = {};
-const elOf = (id) => (els[id] ||= { id, innerHTML: '', textContent: '' });
+const elOf = (id) => (els[id] ||= { id, innerHTML: '', textContent: '', querySelectorAll: () => [] });
 const state = { nhl: NHL, nba: NBA };
 const noop = () => '';
-const ARGS = { state, document: { getElementById: elOf }, nhlRecordHtml: noop, propsCardHtml: noop, nhlPpCardHtml: noop, hotCardHtml: noop, nhlTodayParts: () => ({ top: '', ml: (t) => t }),
+const kickTime = (iso) => new Date(iso).toLocaleString([], { hour: 'numeric', minute: '2-digit' });
+const NB_STUBS = {
+  // The NBA board (2026-12-12): the tab draws its price table in nbPriceHtml, lifted below; its other
+  // sections are tests/nbaboard.mjs'. With no games on the strip the count is mlPricedText's, as before.
+  nbGames: () => [], nbGamePicked: () => 'all', nbaPicksProps: () => ({}), tabMlCardLegs: () => [], sameGameMap: () => new Map(), nbaUnderLegs: () => [], nbaBlkLegs: () => [],
+  nbControlsHtml: noop, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n, nbTime: (iso) => kickTime(iso) };
+const ARGS = { ...NB_STUBS, state, document: { getElementById: elOf }, nhlRecordHtml: noop, propsCardHtml: noop, nhlPpCardHtml: noop, hotCardHtml: noop, nhlTodayParts: () => ({ top: '', ml: (t) => t }),
   nbaPpCardHtml: noop, nbaHotCardHtml: noop, nbaTodayParts: () => ({ top: '', ml: (t) => t }), offerStar: noop, miniBar: noop, avatarHtml: noop, nbaMlLeg: () => ({}), nhlMlLeg: () => ({}), mlTabDetail: noop };
 const NAMES = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'priceFmt', 'priceFmtHtml', 'pricePct', 'priceText', 'priceCellHtml', 'PRICE_BOOKS', 'bookLinesHtml', 'bookPriceMap', 'impliedPct', 'r1', 'soccerKick', 'kickWhole', 'nbaNick', 'nhlNick', 'ptDayOf', 'propDayName', 'propDayTitle',
-  'ML_TABS', 'mlTabRow', 'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'propData', 'mlDayTotal', 'mlPricedText', 'mlWaitHtml', 'renderNba', 'renderNhl', 'dispatchAction'];
+  'ML_TABS', 'mlTabRow', 'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'propData', 'mlDayTotal', 'mlPricedText', 'mlWaitHtml', 'nbPriceHtml', 'renderNba', 'renderNhl', 'dispatchAction'];
 let F = null;
 try {
   F = new Function(...Object.keys(ARGS), NAMES.map(lift).join('\n') + '\nreturn { renderNba, renderNhl, dispatchAction, mlLaterOpen };')(...Object.values(ARGS));

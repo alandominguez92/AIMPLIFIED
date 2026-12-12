@@ -105,13 +105,16 @@ const lift = (name) => {
   throw new Error(`could not lift ${name}`);
 };
 let P;
-try { P = new Function(['TAB_SPORT_NAME', 'applyTabs'].map(lift).join('\n') + '\nreturn { applyTabs };')(); }
+// Since 2026-12-12 (the NBA board) a tab carries today's count, tabCount.
+try { P = new Function(['TAB_SPORT_NAME', 'tabCount', 'applyTabs'].map(lift).join('\n') + '\nreturn { applyTabs };')(); }
 catch (e) { console.log(`  FAIL  the tabs lift out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
-const tabOf = (sport, cls = []) => { const c = new Set(cls), at = {};
-  return { dataset: { sport }, classList: { toggle: (k, on) => { if (on) c.add(k); else c.delete(k); }, contains: (k) => c.has(k) },
+const tabOf = (sport, cls = []) => { const c = new Set(cls), at = {}, kids = [];
+  return { dataset: { sport }, querySelector: (q) => kids.find((k) => q === '.' + k.className) || null, appendChild: (k) => { kids.push(k); k.remove = () => kids.splice(kids.indexOf(k), 1); },
+    get count() { return kids[0] ? kids[0].textContent : null; }, classList: { toggle: (k, on) => { if (on) c.add(k); else c.delete(k); }, contains: (k) => c.has(k) },
     setAttribute: (k, v) => { at[k] = v; }, removeAttribute: (k) => { delete at[k]; }, get title() { return at.title; }, cls: c }; };
 const order = ['picks', 'mlb', 'nfl', 'nba', 'nhl', 'soccer', 'ufc', 'entries'];
 let tabs = order.map((k) => tabOf(k, k === 'picks' ? ['active'] : []));
+globalThis.document = { createElement: () => ({ className: '', textContent: '' }) };
 P.applyTabs(t, tabs);
 const tab = (k) => tabs.find((x) => x.dataset.sport === k);
 for (const k of order) console.log(`  ${k}: ${[...tab(k).cls].join(' ') || '-'}${tab(k).title ? ` (${tab(k).title})` : ''}`);
@@ -121,6 +124,8 @@ ok(['nfl', 'nhl', 'soccer'].every((k) => tab(k).cls.has('live') && !tab(k).cls.h
   && tab('nfl').title === '1 NFL game live' && tab('soccer').title === '3 soccer matches live', 'the NFL, the NHL and soccer wear the dot, with how many');
 ok(!tab('nba').cls.has('idle') && !tab('nba').cls.has('live') && tab('nba').title === undefined, 'the NBA, 11 games still to come: neither, and no title');
 ok(tab('picks').cls.size === 1 && tab('entries').cls.size === 0 && !tab('picks').title && !tab('entries').title, 'Picks and Entries untouched');
+ok(tab('nba').count === String(t.sports.nba.today) && tab('mlb').count === null && tab('picks').count === null,
+  `today's count beside a sport's name: NBA ${tab('nba').count}; none at zero, none on Picks from this answer`);
 // A later answer with the NHL left out (its feed failed): its tab keeps what it had.
 P.applyTabs({ sports: { ...t.sports, nhl: undefined, nfl: { today: 1, live: 0 } } }, tabs);
 ok(tab('nhl').cls.has('live') && tab('nhl').title === '7 NHL games live' && !tab('nfl').cls.has('live') && !tab('nfl').title,
