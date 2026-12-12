@@ -10648,6 +10648,103 @@
     return set != null ? set : saved != null ? saved : b.time && b.time.fits !== false ? b.time.minutes : b.rounds * 2.5;
   };
   const ufcOverAt = (b, line) => { const v = (b.curve || [])[Math.round(line * 2) - 1]; return typeof v === 'number' ? v : null; };
+  // ---- The UFC board (2026-12-12, the owner's approved "UFC board": design/ufc/) -----------------------
+  // Four record tiles, the amber card until the moneylines open (36 hours before the first fight), the
+  // market switch, the strongest fight-time reads past the 2-pick bar, then the card by section, a card
+  // a fight: the fighters face to face, fight time as an Over bar, how it ends as one stacked bar, the
+  // PrizePicks time stepper. Repeated numbers are right (DraftKings prices fights alike, and the KO
+  // share is set per weight class): no flag on them.
+  const UF_OPEN_H = 36;
+  const ufBar = () => (PP_BREAK_EVEN[2] || ['', 57.7])[1];
+  const ufLast = (f) => String((f && f.name) || '').trim().split(/\s+/).pop();
+  const ufFirstAt = (d) => Math.min(...d.bouts.map((b) => Date.parse(b.commence)).filter((t) => !isNaN(t)));
+  const ufPriced = (d) => d.bouts.some((b) => b.ml && (b.fighters || []).some((f) => b.ml[f.id] && b.ml[f.id].fair != null));
+  function ufRecTiles(d, view) {
+    const r = d.record || {}, m = d.mlRecord || {}, b65 = m.byBand && m.byBand['65+'];
+    const of = (x) => (x && x.n ? `${x.hit} of ${x.n}` : '—');
+    const tile = (k, v, s) => `<div class="uf-rt"><span>${esc(k)}</span><b>${esc(v)}</b><p>${esc(s)}</p></div>`;
+    const ml = tile('Moneyline 65%+', b65 && b65.n ? String(b65.record) : '—', b65 && b65.n ? 'on Picks' : 'none graded yet · on Picks');
+    if (view === 'sig' || view === 'td') {
+      const s = (d.propsRecord && d.propsRecord[view]) || {}, pj = s.proj || {};
+      const own = view === 'sig' ? s.atMid : s.at05;
+      return `<div class="uf-recs">${ml}${tile('At your PP lines', of(s.atPp), s.atPp && s.atPp.n ? 'off Picks until it clears' : 'none graded yet')}`
+        + (view === 'sig' ? tile('More at the 50/50 line', own && own.n ? `${own.over} of ${own.n}` : '—', 'information only')
+          : tile('A takedown (0.5)', own && own.n ? `${Math.round(own.over / own.n * 1000) / 10}%` : '—', own && own.n ? `shown ${own.shown}%` : 'none graded yet'))
+        + tile('Projected v landed', pj.n ? `${pj.shown} v ${pj.landed}` : '—', pj.n ? `${pj.n} fighters` : 'none graded yet') + '</div>';
+    }
+    return `<div class="uf-recs">${ml}${tile('Fight time at DK line', of(r.timeAtDk), r.timeAtDk && r.timeAtDk.n ? 'off Picks until it clears' : 'none graded yet')}`
+      + tile('Likeliest ending', of(r.ends), r.ends && r.ends.n ? 'information only' : 'none graded yet')
+      + tile('At your PP lines', of(r.timeAtPp), r.timeAtPp && r.timeAtPp.n ? 'off Picks until it clears' : 'none graded yet') + '</div>';
+  }
+  // The amber card until the moneylines open: when they do, the event, what comes then.
+  function ufNextHtml(d, now) {
+    const first = ufFirstAt(d);
+    if (!isFinite(first) || ufPriced(d) || d.bouts.every((b) => b.state === 'post')) return '';
+    const open = first - UF_OPEN_H * 3600e3;
+    const ev = d.event || {};
+    const day = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).format(new Date(first));
+    return `<div class="sc-next" role="status"><div class="sc-nx"><span class="sc-nk">${open > now ? `Moneylines open ${esc(soccerKick(new Date(open).toISOString()))}` : 'Moneylines open soon'}</span>`
+      + `<b>${esc([ev.name || 'UFC', day, scPlural(d.bouts.length, 'fight')].join(' · '))}</b>`
+      + `<span>Moneylines are read from ${UF_OPEN_H} hours before the first fight (${esc(soccerKick(new Date(first).toISOString()))}). Favorites at 65%+ go on Picks then. Fight time and endings are here now.</span></div></div>`;
+  }
+  // The fight's read at the line on show: the side that clears, and its chance.
+  function ufRead(b) {
+    if (b.result || b.state !== 'pre' || !b.time || b.time.fits === false) return null;
+    const line = ufcLineOf(b), p = ufcOverAt(b, line);
+    if (p == null) return null;
+    const more = p >= 50, ch = more ? p : Math.round((100 - p) * 10) / 10;
+    return { line, more, ch, clears: ch >= ufBar() };
+  }
+  function ufStrongHtml(d) {
+    const xs = d.bouts.map((b) => ({ b, r: ufRead(b) })).filter((x) => x.r && x.r.clears).sort((a, b) => b.r.ch - a.r.ch).slice(0, 3);
+    if (!xs.length) return '';
+    const tile = ({ b, r }) => {
+      const why = r.more ? (b.pDist != null ? `goes the distance ${b.pDist}%` : '') : (b.ends && (b.ends.src === 'dk' || b.ends.src === 'rounds') ? `KO/TKO ${b.ends.ko}%` : '');
+      return `<div class="uf-st"><div><b>${esc(`${ufLast(b.fighters[0])} vs ${ufLast(b.fighters[1])}`)}</b><span>${esc([`${r.more ? 'More' : 'Less'} than ${r.line} min`, why].filter(Boolean).join(' · '))}</span></div><em>${esc(String(r.ch))}%</em></div>`;
+    };
+    return `<div class="uf-strong"><span class="nb-ck">Strongest fight-time reads · not on Picks yet</span><div class="uf-sts">${xs.map(tile).join('')}</div></div>`;
+  }
+  // One fight: the weight and rounds, the fighters face to face (their moneylines once read), then the
+  // view's rows.
+  function ufCardHtml(b, view) {
+    const ml = b.ml || {};
+    const won = (f) => !!(b.result && b.result.winner === f.id);
+    const side = (f, right) => {
+      const m = ml[f.id], pick = ml.pick === f.id && !b.result;
+      return `<div class="uf-f${right ? ' r' : ''}${won(f) ? ' won' : ''}">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 40 })}`
+        + `<div><b>${esc(f.name)}${won(f) ? ' <span class="ufc-w">W</span>' : ''}</b><span>${esc([f.record, f.country].filter(Boolean).join(' · '))}</span>`
+        + (m && m.fair != null ? `<span class="uf-ml">${pick ? '★ ' : ''}${esc(String(Math.round(m.fair)))}% · ${esc(rfAm(m.price))} ${esc(bkLabel(m.book))}</span>` : '') + '</div></div>';
+    };
+    const head = `<div class="uf-ch"><b>${esc(b.weight || 'Bout')}</b><span>· ${esc(String(b.rounds))} rounds</span>${b.mainEvent ? '<span class="uf-tag">Main event</span>' : ''}${b.title ? '<span class="uf-tag t">Title fight</span>' : ''}</div>`;
+    const pair = `<div class="uf-pair">${side(b.fighters[0], false)}<span class="uf-vs">vs</span>${side(b.fighters[1], true)}</div>`;
+    let body;
+    if (b.result) body = ufcResultHtml(b);
+    else if (b.state === 'in') body = ufcTimeHtml(b) + '<div class="ufc-row"><span class="ufc-k">Now</span><span>In progress</span></div>';
+    else if (view === 'sig' || view === 'td') body = ufTimeHtml(b) + ufcPropsHtml(b, view);
+    else {
+      const r = ufRead(b);
+      body = ufTimeHtml(b) + ufEndsHtml(b) + `<div class="uf-pp">${ufcPpHtml(b)}</div>`
+        + (r && r.clears ? `<p class="uf-clr">${r.more ? 'More' : 'Less'} ${esc(String(r.ch))}% · clears the 2-pick bar (fight time is off Picks)</p>` : '');
+    }
+    return `<article class="uf-card">${head}${pair}${body}</article>`;
+  }
+  function ufTimeHtml(b) {
+    const t = b.time;
+    if (!t || t.fits === false) return ufcTimeHtml(b);
+    const dist = b.pDist != null ? ` · distance ${esc(String(b.pDist))}%` : '';
+    return `<div class="uf-row"><div class="uf-rh"><span class="uf-k">Fight time · DK ${esc(String(t.line))} rounds (${esc(ufcClock(t.minutes))})</span><span>Over <b>${esc(String(t.pOver))}%</b>${dist}</span></div>`
+      + `<div class="uf-bar" role="img" aria-label="Over ${esc(String(t.pOver))}%"><i style="width:${Math.max(0, Math.min(100, t.pOver))}%"></i></div></div>`;
+  }
+  function ufEndsHtml(b) {
+    const e = b.ends;
+    if (!e || (e.src !== 'dk' && e.src !== 'rounds')) return ufcEndsHtml(b);
+    const all = [['ko', 'KO/TKO', e.ko], ['sub', 'Sub', e.sub], ['dec', 'Decision', e.dec]];
+    const top = all.reduce((a, x) => (x[2] > a[2] ? x : a));
+    return `<div class="uf-row"><div class="uf-rh"><span class="uf-k">How it ends</span><span><b>Likeliest: ${esc(top[1])} ${esc(String(top[2]))}%</b></span></div>`
+      + `<div class="uf-ends" role="img" aria-label="${esc(all.map((x) => `${x[1]} ${x[2]}%`).join(', '))}">${all.map(([k, , v]) => `<i class="uf-${k}" style="width:${Math.max(0, Math.min(100, v))}%"></i>`).join('')}</div>`
+      + `<div class="uf-el">${all.map(([k, n, v]) => `<span><i class="uf-${k}"></i>${esc(n)} ${esc(String(v))}%</span>`).join('')}</div>`
+      + (e.src === 'rounds' ? '<span class="ufc-ends-src">No goes-the-distance price yet: the decision chance is from DraftKings’ rounds line</span>' : '') + '</div>';
+  }
   function renderUfc() {
     const grid = document.getElementById('ufcGrid');
     if (!grid) return;
@@ -10655,28 +10752,28 @@
     const count = document.getElementById('ufcCount'), note = document.getElementById('ufcNote');
     if (!d) { grid.innerHTML = '<div class="nfl-empty">Loading…</div>'; return; }
     if (!d.bouts.length) { grid.innerHTML = `<div class="nfl-empty">${d.error ? `The card is unavailable (${esc(d.error)}).` : 'No UFC card posted yet.'}</div>`; return; }
-    const ev = d.event || {};
-    if (count) count.textContent = `${d.bouts.length} fights`;
+    const ev = d.event || {}, now = Date.now(), first = ufFirstAt(d);
+    // The UFC board (2026-12-12): "UFC 335 · 13 fights · Sat" beside the title.
+    const evShort = String(ev.name || '').split(':')[0].trim();
+    if (count) count.textContent = [evShort, scPlural(d.bouts.length, 'fight'), isFinite(first) ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).format(new Date(first)) : ''].filter(Boolean).join(' · ');
     // "Prices as of" only when this card has a price (2026-11-23): mlAsOf is the last read, and
     // after a card it stays on that one, so the next card (unpriced until 36 hours out) read
-    // "prices as of" last Saturday. A finished card has no prices left and none to come.
-    if (note) {
-      const priced = d.mlAsOf && d.bouts.some((b) => b.ml && (b.fighters || []).some((f) => b.ml[f.id] && b.ml[f.id].fair != null));
-      const over = d.bouts.every((b) => b.state === 'post');
-      note.textContent = `${ev.name || 'UFC'} · sharp-book fair line · best DK/FD price`
-        + (priced ? ` · prices as of ${soccerKick(d.mlAsOf)}` : over ? '' : ' · moneylines are read from 36 hours before the first fight');
-    }
+    // "prices as of" last Saturday. The 36 hours are the amber card's now (2026-12-12).
+    if (note) note.textContent = 'Sharp-book fair line · best DK/FD price' + (d.mlAsOf && ufPriced(d) ? ` · prices as of ${soccerKick(d.mlAsOf)}` : '');
     const segs = [];
     for (const b of d.bouts) {
       let s = segs.find((x) => x.name === b.segment);
       if (!s) segs.push(s = { name: b.segment, start: b.commence, bouts: [] });
       s.bouts.push(b);
+      if (Date.parse(b.commence) < Date.parse(s.start)) s.start = b.commence;
     }
     const view = ufcView();
-    const chips = `<div class="sp-chips ufc-chips">${Object.entries(UFC_VIEWS).map(([k, name]) => `<button type="button" class="sp-chip${k === view ? ' on' : ''}" data-action="ufc-stat" data-stat="${k}" aria-pressed="${k === view}">${esc(name)}</button>`).join('')}</div>`;
-    grid.innerHTML = chips + ufcRecordHtml(d, view) + segs.map((s) => `<div class="ufc-seg"><h3 class="ufc-seg-h">${esc(s.name)}<span>${esc(soccerKick(s.start))}</span></h3>`
-      + s.bouts.map((b) => ufcBoutHtml(b, view)).join('') + '</div>').join('');
+    const sw = `<div class="nb-ctl uf-mk"><span class="nb-ck" id="ufcMkLbl">Market</span><div class="rf-seg" role="group" aria-labelledby="ufcMkLbl">${Object.entries(UFC_VIEWS).map(([k, name]) => `<button type="button" class="pk-sz${k === view ? ' on' : ''}" data-action="ufc-stat" data-stat="${k}" aria-pressed="${k === view}">${esc(name)}</button>`).join('')}</div></div>`;
+    grid.innerHTML = `<div class="rf-top nb-top">${ufRecTiles(d, view)}${ufNextHtml(d, now)}${sw}${view === 'time' ? ufStrongHtml(d) : ''}</div>`
+      + segs.map((s) => `<section class="uf-seg" aria-label="${esc(s.name)}"><div class="uf-sh"><h2>${esc(s.name)}</h2><span>${esc(`${soccerKick(s.start)} · ${scPlural(s.bouts.length, 'fight')}`)}</span></div>`
+        + `<div class="uf-grid">${s.bouts.map((b) => ufCardHtml(b, view)).join('')}</div></section>`).join('');
   }
+
   // One stat at a time, as the props cards (2026-11-20): fight time and how it ends, or each
   // fighter's significant strikes or takedowns.
   const UFC_VIEWS = { time: 'Fight time', sig: 'Sig. strikes', td: 'Takedowns' };

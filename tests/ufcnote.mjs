@@ -57,8 +57,12 @@ const UFC_VIEWS = { time: 'Fight time', sig: 'Sig. strikes', td: 'Takedowns' };
 const ufcView = () => 'time';
 const ufcRecordHtml = () => '';
 const ufcBoutHtml = () => '';
-const renderUfc = new Function('document', 'state', 'esc', 'soccerKick', 'UFC_VIEWS', 'ufcView', 'ufcRecordHtml', 'ufcBoutHtml',
-  `${lift('renderUfc')}\nreturn renderUfc;`)(document, state, esc, soccerKick, UFC_VIEWS, ufcView, ufcRecordHtml, ufcBoutHtml);
+// 2026-12-12, the UFC board (design/ufc/): its tiles, amber card, strongest reads and fight cards left out
+// here too; the moneylines' 36 hours are the amber card's now (tests/ufcboard.mjs).
+const stub = () => '';
+const liftLine = (name) => { const at = app.indexOf(`const ${name} =`); if (at < 0) throw new Error(`app.js has no ${name}`); return app.slice(at, app.indexOf('\n', at)); };
+const renderUfc = new Function('document', 'state', 'esc', 'soccerKick', 'UFC_VIEWS', 'ufcView', 'ufcRecordHtml', 'ufcBoutHtml', 'ufRecTiles', 'ufNextHtml', 'ufStrongHtml', 'ufCardHtml',
+  `${['scPlural', 'ufFirstAt', 'ufPriced'].map(liftLine).join('\n')}\n${lift('renderUfc')}\nreturn renderUfc;`)(document, state, esc, soccerKick, UFC_VIEWS, ufcView, ufcRecordHtml, ufcBoutHtml, stub, stub, stub, stub);
 const noteFor = (d) => { state.ufc = d; els.ufcNote = null; renderUfc(); return document.getElementById('ufcNote').textContent; };
 
 console.log('\n-- the line under the heading --');
@@ -66,11 +70,13 @@ const pre = noteFor(PRE);
 ok(pre.includes(`prices as of KICK(${PRE.mlAsOf})`) && !/36 hours/.test(pre), `a priced card: "prices as of" its read ("${pre}")`);
 const next = noteFor(NEXT);
 ok(!/prices as of/.test(next), `the next card, none priced: no "prices as of" last Saturday ("${next}")`);
-ok(/moneylines are read from 36 hours before the first fight/.test(next) && next.startsWith('UFC Fight Night: Adesanya vs Magomedov'),
-  'it says when they are read instead');
+// 2026-12-12: the line is the board's ("Sharp-book fair line · best DK/FD price"); when they are read is the amber card's.
+ok(next === 'Sharp-book fair line · best DK/FD price' && /Moneylines are read from \$\{UF_OPEN_H\} hours before the first fight/.test(app),
+  'it says when they are read instead, in the amber card');
 const post = noteFor(POST);
-ok(!/prices as of/.test(post) && !/36 hours/.test(post) && post.startsWith(POST.event.name), `a finished card says neither ("${post}")`);
-ok(els.ufcCount && els.ufcCount.textContent === '12 fights', 'the count beside the heading is unchanged');
+ok(!/prices as of/.test(post) && !/36 hours/.test(post) && post === 'Sharp-book fair line · best DK/FD price', `a finished card says neither ("${post}")`);
+// 2026-12-12, the UFC board: the event, the fights and the day ("UFC 335 · 13 fights · Sat").
+ok(els.ufcCount && /^UFC Fight Night · 12 fights · (Sat|Sun|Fri)$/.test(els.ufcCount.textContent), `the count beside the heading: "${els.ufcCount && els.ufcCount.textContent}"`);
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

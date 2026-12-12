@@ -4563,11 +4563,11 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
    .rf-seg, .rf-game, .rf-pb); the board's values from the same tokens. Sizes under the floor on the
    board (a tile's label, a dated line under a pick) take --fsXs (tests/typefloor.mjs). */
 .stab-n { font-size:12px; font-weight:700; letter-spacing:0; padding:2px 8px; border-radius:999px; background:var(--chipGray); color:var(--text); }
-#nbaBoard .sec-head, #nhlBoard .sec-head, #soccerBoard .sec-head, #nflBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
-#nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
-#nbaBoard .sec-head .count, #nhlBoard .sec-head .count, #soccerBoard .sec-head .count, #nflBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
-#nbaNote, #nhlNote, #soccerBoard > .soc-note, #nflNote { margin:0 0 14px; font-size:14px; color:var(--text3); }
-#nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid { display:flex; flex-direction:column; gap:44px; }
+#nbaBoard .sec-head, #nhlBoard .sec-head, #soccerBoard .sec-head, #nflBoard .sec-head, #ufcBoard .sec-head, #lolBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
+#nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
+#nbaBoard .sec-head .count, #nhlBoard .sec-head .count, #soccerBoard .sec-head .count, #nflBoard .sec-head .count, #ufcBoard .sec-head .count, #lolBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
+#nbaNote, #nhlNote, #soccerBoard > .soc-note, #nflNote, #ufcNote, #lolNote { margin:0 0 14px; font-size:14px; color:var(--text3); }
+#nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid { display:flex; flex-direction:column; gap:44px; }
 .nb-top { gap:14px; }
 .rf-c-props { --sec:var(--secProps); }
 /* The controls in one panel. */
@@ -4737,8 +4737,8 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ml .rf-chip { font-size:13px; padding:4px 10px; }
 .nb-mli { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); }
 @media (max-width:640px) {
-  #nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid { gap:30px; }
-  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2 { font-size:36px; }
+  #nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid { gap:30px; }
+  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2 { font-size:36px; }
   .nb-panel { gap:12px 16px; }
   .nb-cards, .nb-hgrid { grid-template-columns:1fr; }
   .nb-card { padding:16px; }
@@ -4838,3 +4838,56 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
   .nf-c1 { grid-area:s; } .nf-c2 { grid-area:t; text-align:right; }
   .nf-c2::before { content:"O/U "; }
 }
+
+/* The UFC board (2026-12-12, the owner's approved "UFC board": design/ufc/): record tiles, the market
+   switch, the strongest reads, a card a fight. Endings in grays (the old bar was red). */
+.uf-recs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+.uf-rt { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px 14px; min-width:0; }
+.uf-rt span { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text3); }
+.uf-rt b { display:block; margin-top:4px; font-size:22px; font-weight:800; color:var(--text); }
+.uf-rt p { margin:2px 0 0; font-size:12px; color:var(--text3); }
+.uf-mk { width:100%; }
+.uf-mk .rf-seg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.uf-strong { display:flex; flex-direction:column; gap:8px; }
+.uf-sts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.uf-st { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--border); border-left:3px solid var(--hit); border-radius:12px; padding:12px 14px; min-width:0; }
+.uf-st div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.uf-st b { color:var(--text); }
+.uf-st span { font-size:13px; color:var(--text3); }
+.uf-st em { font-style:normal; font-size:22px; font-weight:800; color:var(--hit); }
+.uf-seg { display:flex; flex-direction:column; gap:14px; }
+.uf-sh { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:2px solid var(--rule); }
+.uf-sh h2 { margin:0; font-family:var(--display); font-size:30px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--textStrong); }
+.uf-sh span { font-size:14px; color:var(--text3); }
+.uf-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start; }
+.uf-card { background:var(--card); border:1px solid var(--border); border-top:3px solid var(--rule); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.uf-ch { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:14px; color:var(--text3); }
+.uf-ch b { color:var(--text); }
+.uf-tag { padding:1px 8px; border-radius:999px; background:var(--accentFill); color:var(--onAccent); font-size:12px; font-weight:800; text-transform:uppercase; }
+.uf-tag.t { background:none; border:1px solid var(--secLegs); color:var(--secLegs); }
+.uf-pair { display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); align-items:center; gap:10px; }
+.uf-f { display:flex; align-items:center; gap:10px; min-width:0; }
+.uf-f.r { flex-direction:row-reverse; text-align:right; }
+.uf-f > div { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.uf-f b { color:var(--text); }
+.uf-f span { font-size:13px; color:var(--text3); }
+.uf-f .uf-ml { color:var(--text2); }
+.uf-vs { font-size:13px; font-weight:800; color:var(--text3); text-transform:uppercase; }
+.uf-row { display:flex; flex-direction:column; gap:6px; }
+.uf-rh { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--text3); }
+.uf-rh b { color:var(--text); font-size:15px; }
+.uf-k { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text3); }
+.uf-bar, .uf-ends { height:8px; border-radius:999px; background:var(--well); overflow:hidden; display:flex; }
+.uf-bar i { background:var(--hit); border-radius:999px; }
+.uf-ends i { height:100%; }
+.uf-ko { background:var(--text); } .uf-sub { background:var(--text3); } .uf-dec { background:var(--rule); }
+.uf-el { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--text2); }
+.uf-el i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.uf-pp { background:var(--well); border-radius:10px; padding:8px 10px; }
+.uf-pp .ufc-row { margin:0; border:0; padding:0; }
+.uf-clr { margin:0; align-self:flex-start; padding:3px 10px; border-radius:999px; border:1px solid var(--hit); color:var(--hit); font-size:13px; font-weight:700; }
+@media (max-width:900px) { .uf-recs { grid-template-columns:repeat(2, minmax(0, 1fr)); } .uf-sts { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width:760px) { .uf-grid { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width:640px) { .uf-sh h2 { font-size:24px; } .uf-card { padding:14px; } .uf-f > div span { overflow-wrap:anywhere; } }
+@media (max-width:420px) { .uf-pair { grid-template-columns:minmax(0, 1fr); gap:6px; } .uf-vs { justify-self:center; } .uf-f.r { flex-direction:row; text-align:left; } }
+.uf-el .uf-dec { box-shadow:inset 0 0 0 1px var(--text3); }
