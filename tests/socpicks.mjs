@@ -85,19 +85,24 @@ console.log('\n-- a line you set --');
 sq.prepare(`INSERT INTO soc_pp_lines (game_id, player_id, market, date, league, commence, player, team, opp, line, side, p, p_under, p_over, proj, default_line, first_at, entered_at, edits)
   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(M.id, top[0].id, 'fouls', '2026-12-10', 'uel', M.commence, top[0].player, top[0].team, top[0].opp,
   0.5, 'Over', 64.1, 35.9, 64.1, top[0].proj, top[0].line, '2026-12-10T16:55:00Z', '2026-12-10T16:55:00Z', 1);
-// Asllani's shots assisted set to 2.5, where the Under clears further.
-const asl = M.rows.find((r) => r.player === 'Fisnik Asllani' && r.stat === 'shot_ast');
+// Asllani's shots set to 4.5, where the Under clears further (the chance is the card's, typed here).
+const asl = M.rows.find((r) => r.player === 'Fisnik Asllani' && r.stat === 'shots');
 sq.prepare(`INSERT INTO soc_pp_lines (game_id, player_id, market, date, league, commence, player, team, opp, line, side, p, p_under, p_over, proj, default_line, first_at, entered_at, edits)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(M.id, asl.id, 'shot_ast', '2026-12-10', 'uel', M.commence, asl.player, asl.team, asl.opp,
-  2.5, 'Under', 91.2, 91.2, 8.8, asl.proj, asl.line, '2026-12-10T16:56:00Z', '2026-12-10T16:56:00Z', 1);
+  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(M.id, asl.id, 'shots', '2026-12-10', 'uel', M.commence, asl.player, asl.team, asl.opp,
+  4.5, 'Under', 84.6, 84.6, 15.4, asl.proj, asl.line, '2026-12-10T16:56:00Z', '2026-12-10T16:56:00Z', 1);
 NOW += 3 * 60e3;
 P = await get('/api/picks');
 const all = cand().filter((l) => l.kind === 'soccer_pp');
 const lead2 = (P.legs || []).find((l) => l.kind === 'soccer_pp');
 console.log('  on the list: ' + (lead2 ? `${lead2.title} ${lead2.p} · ${lead2.sub}` : 'none'));
 ok(!all.some((l) => l.legId.endsWith(':fouls') && l.spec.player === top[0].player), "Prass's fouls are off: at your 0.5 the Under doesn't clear");
-ok(!!lead2 && lead2.title === 'Fisnik Asllani Under 2.5 Shots Ast' && lead2.p === 91.2 && lead2.sub === 'TSG Hoffenheim @ Anderlecht' && lead2.lineMine === true,
-  "Asllani's shots assisted at your 2.5 lead, at its chance there, no line note");
+ok(!!lead2 && lead2.title === 'Fisnik Asllani Under 4.5 Shots' && lead2.p === 84.6 && lead2.sub === 'TSG Hoffenheim @ Anderlecht' && lead2.lineMine === true,
+  "Asllani's shots at your 4.5 lead, at its chance there, no line note");
+// 2026-12-12: the stats the summary doesn't carry can't be graded, so never go on. His shots assisted
+// Under is 70.5% at the card's 1.5, over the bar.
+const sa = M.rows.find((r) => r.player === 'Fisnik Asllani' && r.stat === 'shot_ast');
+ok(sa.pUnder >= 70 && sa.pUnder >= sa.pOver && !all.some((l) => /:(passes|tackles|clear|crosses|shot_ast)$/.test(l.legId)),
+  `no passes, tackles, clearances, crosses or shots assisted (Asllani's shots assisted Under ${sa.pUnder}% stays off)`);
 
 console.log('\n-- the rules and the record --');
 const rules = await get('/api/pick-rules');
@@ -118,13 +123,13 @@ const rr = rk2 && (rk2.record || rk2.rec);
 ok(!!rr && rr.n === 2 && rr.hit === 1, "the kind's record: the log's graded 70%+ Unders, 1 of 2 (the 64% one aside)");
 
 console.log('\n-- grading a listed leg --');
-// Asllani's, listed at your 2.5, through the worker's own grader (the five-minute trigger) on your line.
-sq.prepare("UPDATE soc_pp_lines SET result = 'under', actual = 1 WHERE player_id = ? AND market = 'shot_ast'").run(asl.id);
+// Asllani's, listed at your 4.5, through the worker's own grader (the five-minute trigger) on your line.
+sq.prepare("UPDATE soc_pp_lines SET result = 'under', actual = 3 WHERE player_id = ? AND market = 'shots'").run(asl.id);
 await mod.default.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (p) => p && p.catch && p.catch(() => null) }).catch((e) => console.log('  scheduled: ' + e.message));
 await new Promise((r) => setTimeout(r, 300));
 const graded = sq.prepare("SELECT label, result FROM daypicks WHERE kind = 'soccer_pp' AND (on_list = 1 OR in_pool = 1)").all();
 console.log('  graded: ' + graded.map((r) => `${r.label} ${r.result}`).join(' | '));
-ok(graded.length === 1 && graded[0].label === 'Fisnik Asllani Under 2.5 Shots Ast' && graded[0].result === 'hit', "Asllani's at your 2.5, graded on your line: landed");
+ok(graded.length === 1 && graded[0].label === 'Fisnik Asllani Under 4.5 Shots' && graded[0].result === 'hit', "Asllani's at your 4.5, graded on your line: landed");
 // Prass's left the list when you set 0.5; off before the start, it says how the app's 1.5 went.
 const P2 = await get('/api/picks');
 const d10 = ((P2.record && P2.record.history && P2.record.history.days) || []).find((d) => d.date === '2026-12-10');

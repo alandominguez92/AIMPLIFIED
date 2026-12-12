@@ -10730,6 +10730,10 @@ function leagueLegInjury(l, rep) {
 // on the leg: no feed carries PrizePicks' soccer numbers.
 const SOC_PICK_MK = { shots: 'Shots', sot: 'SOT', passes: 'Passes', tackles: 'Tackles', clear: 'Clearances', fouls: 'Fouls', saves: 'Saves',
   crosses: 'Crosses', shot_ast: 'Shots Ast', conceded: 'Goals Allowed', fouls_drawn: 'Fouls Drawn', goal_ast: 'G+A' };
+// The stats the box-score summary doesn't carry (socPageRows): read from ESPN's core host until it
+// refused the Worker (about 2026-10-12), so a leg on one can only void. Off Picks, and out of the
+// kind's record, from 2026-12-12: Dec 10 and 11 each had a crosses Under listed, and both voided.
+const SOC_PICK_UNGRADED = new Set(['passes', 'tackles', 'clear', 'crosses', 'shot_ast']);
 async function socPickLegs(env, days, soon, now) {
   const db = env.DB;
   await ensureSocPropSchema(db);
@@ -10741,6 +10745,7 @@ async function socPickLegs(env, days, soon, now) {
     .map((s) => [`${s.game_id}|${s.player_id}|${s.market}`, s]));
   const legs = [];
   for (const r of rows) {
+    if (SOC_PICK_UNGRADED.has(r.market)) continue;
     const set = sets.get(`${r.game_id}|${r.player_id}|${r.market}`);
     const at = set && set.line != null && set.p_under != null ? { line: set.line, under: set.p_under, over: set.p_over, mine: true }
       : { line: r.line, under: r.p_under, over: r.p_over, mine: false };
@@ -11435,7 +11440,8 @@ async function pickKindBuild(db) {
   } catch (e) { /* no LoL tables yet */ }
   // Soccer props Unders (2026-12-10): the Soccer tab's log, each row at the line its card showed,
   // the Under where the model put it at the bar, as the list takes them (socPickLegs). A tie aside.
-  for (const r of ((await db.prepare("SELECT p_under, p_over, result FROM socprops WHERE result IN ('under','over')").all()).results || [])) {
+  for (const r of ((await db.prepare("SELECT market, p_under, p_over, result FROM socprops WHERE result IN ('under','over')").all()).results || [])) {
+    if (SOC_PICK_UNGRADED.has(r.market)) continue;      // not on the list since 2026-12-12
     if (r.p_under != null && r.p_under >= PICK_KINDS.soccer_pp.min && r.p_under >= (r.p_over || 0)) add('soccer_pp', r.result === 'under');
   }
   // The kind's record is the legs the list carries, so a blocks or steals leg,
@@ -11824,7 +11830,8 @@ function pickRuleLog() {
       ['2026-10-22', 'Europa League added'],
       [SOCCER_LEAGUES.bundesliga.from, 'Bundesliga in for the Europa League, which the books priced only a handful of games in'],
     ],
-    soccer_pp: [['2026-12-10', "On at 70%+, Unders of starters in a posted lineup, in the PrizePicks entry too (the owner's call): the Soccer tab's 70%+ Unders had landed 671 of 913 (73.5%), at the app's own line. A line you set on the card is used where there is one"]],
+    soccer_pp: [['2026-12-10', "On at 70%+, Unders of starters in a posted lineup, in the PrizePicks entry too (the owner's call): the Soccer tab's 70%+ Unders had landed 671 of 913 (73.5%), at the app's own line. A line you set on the card is used where there is one"],
+      ['2026-12-12', "Passes, tackles, clearances, crosses and shots assisted off the list and out of the record: ESPN stopped sending them in October, so they can't be graded (the crosses Unders listed Dec 10 and 11 both voided)"]],
     ufc_ml: [['2026-11-20', "On at 65%+, the other moneylines' bar"]],
     lol_ml: [['2026-11-28', 'On at 75%+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 (82%) against about 83% shown. 65-75% stays on the LoL tab']],
   };
