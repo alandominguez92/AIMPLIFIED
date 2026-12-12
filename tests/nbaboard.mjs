@@ -48,8 +48,10 @@ const nick = (n) => String(n).split(' ').pop();
 
 let F;
 try {
+  // 2026-12-12 (the NHL board): the board draws for nbSp, its sport's pieces in NB_SPORTS.
   F = new Function('state', 'nbaNick', 'teamFormClub',
-    ['ptDayOf', 'NBA_CODE_NICK', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit', 'nbCode', 'nbGames', 'nbProjOf', 'nbAtProj'].map(lift).join('\n')
+    'let nbSp = "nba"; const nhlNick = (n) => n; const NHL_CODE_NICK = {};\n'
+    + ['ptDayOf', 'NBA_CODE_NICK', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit', 'NB_SPORTS', 'nbCfg', 'nbNick', 'nbCode', 'nbGames', 'nbProjOf', 'nbAtProj'].map(lift).join('\n')
     + '\nreturn { nbGames, nbProjOf, nbAtProj };');
 } catch (e) { console.log(`  FAIL  the NBA board lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const state = { props: { nba: PROPS }, nba: BOARD };
@@ -79,7 +81,8 @@ ok(diff.every((l) => A.nbProjOf(leg(l)) === PROPS.players.find((q) => String(q.i
 const gone = { proj: 2.2, spec: { market: 'reb', playerId: '999', player: 'Nobody Here' } };
 ok(A.nbProjOf(gone) === 2.2 && A.nbAtProj(gone) === gone, 'a player the read doesn\'t carry keeps the log\'s number');
 ok(F({ props: {}, nba: BOARD }, nick, () => null).nbProjOf(leg(km)) === 5.4, 'and so does every leg before the read is in');
-ok(/const x = nbAtProj\(x0\);/.test(lift('nbCardHtml')), 'the Top legs card draws from it');
+// 2026-12-12 (the NHL board): the NBA's card only; the NHL's keeps its model's projection.
+ok(/const x = nbSp === 'nba' \? nbAtProj\(x0\) : x0;/.test(lift('nbCardHtml')), 'the Top legs card draws from it');
 
 console.log('\n-- 3. the tab --');
 const rn = lift('renderNba');
@@ -88,7 +91,8 @@ ok(/nbLegsHtml\(game, ctx\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \
   'then Top legs, Hot players, Every game\'s price, Search props, Moneylines, each given the game picked');
 ok(/const NB_JUMPS = \[\['\.nb-legs', 'Top legs', 'legs'\], \['\.nb-hot', 'Hot players', 'hot'\], \['\.nb-price', 'Prices', 'price'\], \['\.nb-search', 'Search props', 'props'\], \['\.nb-mls', 'Moneylines', 'ml'\]\];/.test(src),
   'the jump menu, a colour a section');
-ok(/case 'nba-game':/.test(src) && /state\.nbaGame/.test(lift('nbGamePicked')), 'a game picked on the strip is kept (state.nbaGame)');
+// 2026-12-12 (the NHL board): one game picked a tab, state.nbGame[sport].
+ok(/case 'nba-game':/.test(src) && /nbPer\('nbGame'\)/.test(lift('nbGamePicked')), 'a game picked on the strip is kept (state.nbGame.nba)');
 ok(/Search a player, team or stat \(points, assists, PRA…\)/.test(src) && /Every player with a line, under \$\{PROP_STRONG\}% too|Every player with a line, under 54% too/.test(src), 'search box and the every-line link in the board\'s words');
 ok(/function tabCount\(/.test(src) && /tabCount\(tab, Number\(x\.today\) \|\| 0\)/.test(lift('applyTabs')), 'the header tabs carry today\'s count');
 ok(!/1-800-GAMBLER/.test(src.slice(src.indexOf('// ---- The NBA board'), src.indexOf('  function renderNba('))), 'no second footer: the page\'s own stays');

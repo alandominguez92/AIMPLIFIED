@@ -165,8 +165,9 @@ state.props = null;
 
 console.log('\n-- 8. on the page --');
 const rn = lift('renderNhl');
-ok(/grid\.innerHTML = nhlRecordHtml\(d\.record\) \+ parts\.top \+ propsCardHtml\('nhl'\) \+ parts\.ml\(table\) \+ hotCardHtml\('nhl'\);/.test(rn),
-  'the mock\'s order: today\'s legs and the Mores, the props card and its stat buttons, the moneylines and the table, Hot players');
+// 2026-12-12 (the NHL board): the board's order (tests/nhlboard.mjs): the record, Top legs, Hot players, prices, search, moneylines.
+ok(/nhlRecordHtml\(d\.record\)/.test(rn) && /nbNhlLegsHtml\(game, ctx, legs\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \+ nbSearchHtml\(game, games\) \+ nbMlHtml\(mls, game\)/.test(rn),
+  'the board\'s order: the record, Top legs (the best leg first, then the Mores), Hot players, every game\'s price, Search props, moneylines');
 ok(/const LEG_CARD_TABS = new Set\(\['nhl', 'nba', 'nfl', 'soccer'\]\);/.test(src) && /const leg = LEG_CARD_TABS\.has\(state\.sport\) \? null : topLegFor/.test(lift('renderTopCard')), 'the old top card stays off the tab: its own best card replaces it');
 ok(/renderTopCard\(\);\n\s+\/\/ The NHL, NBA, NFL and soccer tabs' best leg, moneyline cards and goalies are Picks' \(step 7\)\.\n\s+if \(state\.sport === 'nhl'\) renderNhl\(\);/.test(src), 'Picks arriving redraws the tab: its moneylines are Picks\'');
 for (const c of ['leg-view', 'entry-size', 'leg-open']) {

@@ -1,0 +1,112 @@
+// The NHL board (2026-12-12, the owner's approved "NHL board": design/nhl-board/): the NBA board's
+// sections drawn for hockey, the NHL's own data in them.
+//   - the games strip: Saturday's nine games from the props read and the price board, one id a game
+//   - "DK says X%": DraftKings' own chance at the leg's line, its two prices de-vigged (the worker's
+//     dk_ou), left off where DraftKings has no price at that line
+//   - Hot players: the site's NHL runs, no side shown (runs aren't tested in the NHL)
+//   - the tab in the board's order, the record line kept under the title; the NBA tab unchanged
+//
+// Read on the live answers of Dec 12, 2026 at 20:40 UTC (12:40 PM PT): /api/nhl-pp, /api/nhl-board,
+// /api/hot-players?sport=nhl and /api/nhl-props (cut to the players PrizePicks has a leg for).
+//
+//   node tests/nhlboard.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
+const src = read('app.js'), css = read('style.css'), html = read('index.html');
+const PROPS = JSON.parse(read('tests/fixtures/nhlprops-20261212.json'));
+const PP = JSON.parse(read('tests/fixtures/nhlpp-20261212.json'));
+const BOARD = JSON.parse(read('tests/fixtures/nhlboard-20261212.json'));
+const HOT = JSON.parse(read('tests/fixtures/nhlhot-20261212.json'));
+let fail = 0;
+const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) fail++; };
+function closeFrom(text, at, isConst) {
+  let depth = 0, seen = false;
+  for (let i = at; i < text.length; i++) {
+    const c = text[i];
+    if (c === '{' || c === '(' || c === '[') { depth++; seen = true; }
+    else if (c === '}' || c === ')' || c === ']') depth--;
+    if (seen && depth === 0) {
+      if (!isConst && c === '}') return text.slice(at, i + 1);
+      if (isConst && (text[i + 1] === ';' || text[i + 1] === '\n')) return text.slice(at, i + 2);
+    }
+  }
+  return null;
+}
+function lift(name) {
+  let at = src.indexOf(`  function ${name}(`);
+  const isConst = at < 0;
+  if (isConst) at = src.indexOf(`  const ${name} =`);
+  if (at < 0) throw new Error(`app.js has no ${name}`);
+  return closeFrom(src, at, isConst);
+}
+const NOW = Date.parse('2026-12-12T20:40:00Z');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+let A;
+try {
+  const F = new Function('state', 'teamFormClub', 'esc', 'rfChip', 'nbTime', 'avatarHtml', 'nbaCardInjTag',
+    'let nbSp = "nhl";\n'
+    + ['ptDayOf', 'nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit',
+      'NB_SPORTS', 'nbCfg', 'nbNick', 'nbCode', 'nbGames', 'legBooksOf', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN',
+      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml'].map(lift).join('\n')
+    + '\nreturn { nbGames, legBooksOf, nbHotCardHtml, setSp: (s) => { nbSp = s; } };');
+  A = F({ props: { nhl: PROPS }, nhl: BOARD }, () => null, esc, (k, t) => `<span class="rf-chip rf-${k}">${esc(t)}</span>`,
+    () => '4:10 PM', () => '', () => '');
+} catch (e) { console.log(`  FAIL  the NHL board lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
+
+console.log('\n-- 1. the games strip --');
+const games = A.nbGames(NOW);
+console.log('        ' + games.map((g) => `${g.awayAb} @ ${g.homeAb}`).join(' · '));
+ok(games.length === 9 && BOARD.games.length === 13, 'Saturday\'s 9 games, not the 13 the price board carries into Sunday and Monday');
+ok(!games.some((g) => PROPS.underway.some((u) => u.id === g.id)), 'the four games under way at 12:40 PM are off the strip');
+ok(games.every((g) => BOARD.games.some((b) => String(b.id) === g.id)), 'one id a game: the odds feed\'s, the same on the props read and the price board');
+ok(PP.legs.filter((l) => Date.parse(l.commence) < Date.parse('2026-12-13T08:00:00Z')).every((l) => games.some((g) => g.id === l.game_id)),
+  'every PrizePicks leg of the day sits on a game of the strip');
+ok(games.every((g, i) => i === 0 || Date.parse(games[i - 1].commence) <= Date.parse(g.commence)), 'earliest first');
+ok(games.some((g) => g.awayAb === 'ANA' && g.homeAb === 'BUF') && games.some((g) => g.awayAb === 'NSH' && g.homeAb === 'SEA'), 'in the clubs\' codes: ANA @ BUF … NSH @ SEA');
+
+console.log('\n-- 2. DK says --');
+const leg = (l) => ({ kind: 'nhl_more', sport: 'nhl', dkOu: Array.isArray(l.dk_ou) ? l.dk_ou : null, spec: { side: 'Over', pp: { line: l.point } } });
+const imp = (a) => (a > 0 ? 100 / (a + 100) : -a / (-a + 100));
+const priced = PP.legs.filter((l) => Array.isArray(l.dk_ou) && l.dk_ou[0] === l.point);
+console.log(`        ${priced.length} of ${PP.legs.length} legs priced at DraftKings at PrizePicks' line`);
+ok(priced.length >= 30, 'most of the day\'s legs carry DraftKings\' two prices');
+ok(priced.every((l) => { const b = A.legBooksOf(leg(l)); return b && b.src === 'DK' && Math.abs(b.p - imp(l.dk_ou[1]) / (imp(l.dk_ou[1]) + imp(l.dk_ou[2])) * 100) < 0.06; }),
+  'each one\'s chance is the Over\'s price with the vig taken out');
+const tk = PP.legs.find((l) => l.player === 'Matthew Tkachuk' && l.market === 'ast');
+ok(tk && String(tk.dk_ou) === '0.5,-120,-115' && Math.round(A.legBooksOf(leg(tk)).p) === 51, 'Matthew Tkachuk\'s assists: DK O0.5 −120 · U0.5 −115, "DK says 51%"');
+ok(PP.legs.filter((l) => !Array.isArray(l.dk_ou)).every((l) => A.legBooksOf(leg(l)) === null), 'no DraftKings price: no chip');
+ok(A.legBooksOf(leg({ ...tk, point: 1.5 })) === null, 'DraftKings at another line than PrizePicks\': no chip');
+const chips = lift('nbCardChips');
+ok(/DK says \$\{Math\.round\(bk\.p\)\}%/.test(chips) && /bk\.src === 'DK'/.test(chips), 'the card\'s chip reads it');
+ok(/Goalies: \$\{gn\.text\}/.test(chips) && /on ice last 5/.test(chips), 'and the goalies and his time on ice beside it');
+
+console.log('\n-- 3. Hot players --');
+ok(HOT.hot && HOT.hot.ready && HOT.hot.players.length === 22, 'the day\'s 22 NHL runs');
+const p = HOT.hot.players.find((x) => x.name === 'Owen Zellweger') || HOT.hot.players[0];
+const card = A.nbHotCardHtml(p, p.markets[0], p.markets.slice(1));
+ok(/No side shown · not tested in the NHL/.test(card), 'no side: "No side shown · not tested in the NHL"');
+ok(!/Run goes on|at PP number/.test(card), 'and not the NBA\'s two numbers');
+ok(card.includes(esc(`${p.oppNick} `)) && /nb-pink/.test(card), 'the run in pink, the opponent by its own name');
+A.setSp('nba');
+ok(/Run goes on/.test(A.nbHotCardHtml({ ...p, oppName: 'Boston Celtics' }, { ...p.markets[0], market: 'reb' }, [])), 'the NBA card keeps its two numbers');
+
+console.log('\n-- 4. the tab --');
+const rn = lift('renderNhl');
+ok(/nbSp = 'nhl';/.test(rn) && /nbSp = 'nba';/.test(lift('renderNba')), 'each tab draws the board for its own sport');
+ok(/nhlRecordHtml\(d\.record\)[\s\S]*nbControlsHtml\(\)\}\$\{nbStripHtml\(games, game\)\}\$\{nbJumpHtml\(\)\}/.test(rn), 'the record line, then controls, the games strip, the jump menu');
+ok(/nbNhlLegsHtml\(game, ctx, legs\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \+ nbSearchHtml\(game, games\) \+ nbMlHtml\(mls, game\)/.test(rn),
+  'then Top legs, Hot players, Every game\'s price, Search props, Moneylines');
+ok(/best \? \[best, \.\.\.more\.filter/.test(rn), 'the best NHL leg still open leads');
+const lg = lift('nbNhlLegsHtml');
+ok(/PrizePicks: More · model chance/.test(lg) && /Unders are no longer listed/.test(lg), 'Top legs in the board\'s words');
+ok(/case 'nba-game': \{ const sp = target\.dataset\.sport/.test(src), 'a game picked on one tab\'s strip stays on that tab');
+ok(/Search a player, team or stat \(points, shots, saves…\)/.test(src) && /goals: 'G', blocks: 'BLK', hits: 'HIT', saves: 'SV'/.test(src), 'search in hockey\'s stats');
+ok(/id="nhlBoard"/.test(html) && /#nbaBoard \.sec-head h2, #nhlBoard \.sec-head h2 \{/.test(css), 'the NHL title styled as the NBA\'s');
+ok(/\.nb-noside \{/.test(css) && !/--positive|--danger|#e5484d|#30a46c/i.test(css.slice(css.indexOf('/* The NHL board (2026-12-12'))), 'the new styles: no red, no green');
+
+console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
+process.exit(fail ? 1 : 0);

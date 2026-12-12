@@ -4928,7 +4928,7 @@
         const sp = target.dataset.sport;
         state.prHow = { ...(state.prHow || {}), [sp]: !(state.prHow && state.prHow[sp]) };
         // The NBA unders card's note (2026-11-24) folds the same way, on the NBA tab.
-        if (sp === 'soccer') renderSoccer(); else propRedraw(sp.startsWith('nba-') ? 'nba' : sp);
+        if (sp === 'soccer') renderSoccer(); else propRedraw(sp.startsWith('nba-') ? 'nba' : sp.startsWith('nhl-') ? 'nhl' : sp);
         break;
       }
       case 'pr-stat': spSwitch(target.dataset.sport, () => { state.prStat = { ...(state.prStat || {}), [target.dataset.sport]: target.dataset.stat }; propRedraw(target.dataset.sport); }); break;
@@ -4990,9 +4990,10 @@
       // grid, so a soccer row opened its panel into a board nobody was looking at.
       // The NBA board (2026-12-12): a game on the strip filters every section; Search props' sort
       // buttons; every player's best line, under 54% too.
-      case 'nba-game': state.nbaGame = target.dataset.game || 'all'; renderNba(); break;
-      case 'nb-sort': state.nbSort = target.dataset.sort || 'chance'; renderNba(); break;
-      case 'nb-all-lines': state.nbAllLines = !state.nbAllLines; renderNba(); break;
+      // The NBA and NHL boards' (2026-12-12): the game picked, the search's sort and "every line", one each a tab.
+      case 'nba-game': { const sp = target.dataset.sport || 'nba'; state.nbGame = { ...(state.nbGame || {}), [sp]: target.dataset.game || 'all' }; propRedraw(sp); break; }
+      case 'nb-sort': { const sp = target.dataset.sport || 'nba'; state.nbSort = { ...(state.nbSort || {}), [sp]: target.dataset.sort || 'chance' }; propRedraw(sp); break; }
+      case 'nb-all-lines': { const sp = target.dataset.sport || 'nba'; state.nbAllLines = { ...(state.nbAllLines || {}), [sp]: !(state.nbAllLines || {})[sp] }; propRedraw(sp); break; }
       case 'nba-hot-all': {
         state.nbaHotAll = !state.nbaHotAll;
         renderNba();
@@ -9300,25 +9301,52 @@
   // price, Search props, Moneylines. Every number is the worker's; the board's are examples. Before
   // it (the page brief's step 7, 2026-11-17): Today's legs (the best leg large, the unders, the blocks
   // Mores), the props card, the moneylines over the price table, then Hot players.
+  // The NHL tab is the same board (2026-12-12, the owner's approved "NHL board": design/nhl-board/): every
+  // function below draws for nbSp, the tab being drawn, set by renderNba and renderNhl. Each sport's own
+  // pieces (the clubs' names, its price board, its legs, its runs) are NB_SPORTS'.
+  let nbSp = 'nba';
+  const NB_SPORTS = {
+    nba: { title: 'NBA', nick: (n) => nbaNick(n), codes: () => NBA_CODE_NICK, board: () => state.nba, open: 'nbaOpen', toggle: 'nba-toggle', ml: 'nba_ml',
+      stats: ['pts', 'reb', 'ast', 'pra', 'pts_reb', 'pts_ast', 'reb_ast', 'threes', 'blk', 'stl', 'blk_stl', 'tov'],
+      abbr: { pts: 'PTS', reb: 'REB', ast: 'AST', pra: 'PRA', pts_reb: 'P+R', pts_ast: 'P+A', reb_ast: 'R+A', threes: '3PM', blk: 'BLK', stl: 'STL', blk_stl: 'B+S', tov: 'TO' },
+      short: { pts: 'Pts', reb: 'Reb', ast: 'Ast', pra: 'PRA', pts_reb: 'Pts+Reb', pts_ast: 'Pts+Ast', reb_ast: 'Reb+Ast', threes: '3PM', blk: 'Blk', stl: 'Stl', blk_stl: 'Blk+Stl', tov: 'TO' },
+      words: { points: 'pts', pts: 'pts', point: 'pts', rebounds: 'reb', rebound: 'reb', reb: 'reb', boards: 'reb', assists: 'ast', assist: 'ast', ast: 'ast',
+        pra: 'pra', 'pts+reb+ast': 'pra', 'pts+reb': 'pts_reb', 'pts+ast': 'pts_ast', 'reb+ast': 'reb_ast', threes: 'threes', three: 'threes', '3pm': 'threes', '3s': 'threes',
+        blocks: 'blk', block: 'blk', blk: 'blk', steals: 'stl', steal: 'stl', stl: 'stl', 'blk+stl': 'blk_stl', 'blks+stls': 'blk_stl', turnovers: 'tov', turnover: 'tov', tov: 'tov', to: 'tov' },
+      search: 'Search a player, team or stat (points, assists, PRA…)' },
+    nhl: { title: 'NHL', nick: (n) => nhlNick(n), codes: () => NHL_CODE_NICK, board: () => state.nhl, open: 'nhlOpen', toggle: 'nhl-toggle', ml: 'nhl_ml',
+      stats: ['pts', 'ast', 'sog', 'goals', 'blocks', 'hits', 'saves'],
+      abbr: { pts: 'PTS', ast: 'AST', sog: 'SOG', goals: 'G', blocks: 'BLK', hits: 'HIT', saves: 'SV' },
+      short: { pts: 'Pts', ast: 'Ast', sog: 'SOG', goals: 'Goals', blocks: 'Blk', hits: 'Hits', saves: 'Saves' },
+      words: { points: 'pts', pts: 'pts', point: 'pts', assists: 'ast', assist: 'ast', ast: 'ast', shots: 'sog', shot: 'sog', sog: 'sog', 'shots on goal': 'sog',
+        goals: 'goals', goal: 'goals', g: 'goals', blocks: 'blocks', block: 'blocks', blk: 'blocks', 'blocked shots': 'blocks', hits: 'hits', hit: 'hits',
+        saves: 'saves', save: 'saves', sv: 'saves', 'goalie saves': 'saves' },
+      search: 'Search a player, team or stat (points, shots, saves…)' },
+  };
+  const nbCfg = () => NB_SPORTS[nbSp];
+  const nbNick = (n) => nbCfg().nick(n);
+  // The game picked on a tab's strip, its search sort and "every line": one each a sport.
+  const nbPer = (k) => (state[k] && typeof state[k] === 'object' ? state[k][nbSp] : undefined);
   const NB_JUMPS = [['.nb-legs', 'Top legs', 'legs'], ['.nb-hot', 'Hot players', 'hot'], ['.nb-price', 'Prices', 'price'], ['.nb-search', 'Search props', 'props'], ['.nb-mls', 'Moneylines', 'ml']];
   const nbJumpHtml = () => '<nav class="pk-jump nb-jump" aria-label="Jump to a section">'
     + NB_JUMPS.map(([to, l, c]) => `<button type="button" class="pk-jl" data-action="pk-jump" data-to="${to}"><i class="pk-jd jd-${c}" aria-hidden="true"></i>${l}</button>`).join('') + '</nav>';
   // A club's code from its full name ("Minnesota Timberwolves": MIN): the team-form read's, else the
   // code its nickname has.
   function nbCode(name) {
-    const c = teamFormClub('nba', name);
+    const c = teamFormClub(nbSp, name);
     if (c && c.code) return c.code;
-    const n = nbaNick(name);
-    return Object.keys(NBA_CODE_NICK).find((k) => NBA_CODE_NICK[k] === n) || n;
+    const n = nbNick(name), codes = nbCfg().codes();
+    return Object.keys(codes).find((k) => codes[k] === n) || n;
   }
-  const nbTime = (iso) => propKick(iso);
+  // A game not today carries its day (2026-12-12, the NHL board: Sunday's 10:10 AM moneyline read as today's).
+  const nbTime = (iso) => (propDayName(ptDayOf(Date.parse(iso)), Date.now()) === 'today' ? propKick(iso) : soccerKick(iso));
   // The day's games still to start: the props read's (the day propDay picks), with the price board's
   // of that day it doesn't have. One id for a game across both and the PrizePicks log: the odds
   // feed's event id.
   function nbGames(now = Date.now()) {
-    const pr = propData('nba');
-    const pd = pr ? propDay('nba', pr.games, pr.underway, now) : null;
-    const d = state.nba && Array.isArray(state.nba.games) ? state.nba : null;
+    const pr = propData(nbSp);
+    const pd = pr ? propDay(nbSp, pr.games, pr.underway, now) : null;
+    const bd = nbCfg().board(), d = bd && Array.isArray(bd.games) ? bd : null;
     const sp = d ? mlDaySplit(d.games, now) : null;
     const day = pd ? pd.day : sp && sp.day;
     const out = new Map();
@@ -9334,7 +9362,7 @@
   }
   // The game picked on the strip, or 'all' once it has started or left the list.
   function nbGamePicked(games) {
-    const g = state.nbaGame;
+    const g = nbPer('nbGame');
     return g && g !== 'all' && games.some((x) => x.id === g) ? g : 'all';
   }
   // A player's game among the day's, by his club and the start (Hot players carry no game id).
@@ -9342,13 +9370,13 @@
     && Math.abs(Date.parse(g.commence) - Date.parse(commence)) < 6 * 3600e3) || null;
   // A game's injuries from the team-form read: everyone listed out or day to day on both sides.
   function nbGameInj(g) {
-    const l = teamFormInjOf('nba', { name: g.away }, { name: g.home }, Date.parse(g.commence));
+    const l = teamFormInjOf(nbSp, { name: g.away }, { name: g.home }, Date.parse(g.commence));
     return l ? l.reduce((a, t) => a + (t.out || []).length + (t.gtd || []).length, 0) : null;
   }
   // The props read's numbers a game: players with a PrizePicks line (every player listed while there
   // are none), and players with a number at 54%+ (an out player isn't one, as on the props card).
   function nbGameProps(g) {
-    const d = propData('nba');
+    const d = propData(nbSp);
     const i = d ? (d.games || []).findIndex((x) => String(x.id) === g.id) : -1;
     if (i < 0) return { players: 0, strong: 0 };
     const ps = (d.players || []).filter((p) => p.g === i);
@@ -9356,7 +9384,7 @@
     let strong = 0;
     for (const p of ps) {
       if (injOut(p)) continue;
-      if (Object.keys(PROP_STATS.nba).some((s) => { const v = propView('nba', d, d.games[i], p, s); return v.p != null && Math.max(v.fair, 100 - v.fair) >= PROP_STRONG; })) strong++;
+      if (Object.keys(PROP_STATS[nbSp]).some((s) => { const v = propView(nbSp, d, d.games[i], p, s); return v.p != null && Math.max(v.fair, 100 - v.fair) >= PROP_STRONG; })) strong++;
     }
     return { players: lined || ps.length, strong };
   }
@@ -9371,19 +9399,19 @@
     const seg = (lbl, items) => `<div class="nb-ctl"><span class="nb-ck" id="${lbl[0]}">${lbl[1]}</span><div class="rf-seg" role="group" aria-labelledby="${lbl[0]}">${items}</div></div>`;
     const btn = (on, attrs, l) => `<button type="button" class="pk-sz${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">${l}</button>`;
     return '<div class="nb-panel">'
-      + seg(['nbViewLbl', 'View'], [['simple', 'Simple'], ['detailed', 'Detailed']].map(([v, l]) => btn(v === view, `data-action="leg-view" data-view="${v}"`, l)).join(''))
-      + seg(['nbSizeLbl', `Entry size · ${esc(name)} needs ${be[1]}%`], [2, 3, 4, 5, 6].map((n) => btn(n === size, `data-action="entry-size" data-n="${n}"`, n)).join(''))
-      + seg(['nbLookLbl', 'Last games'], [['bars', 'Bars'], ['squares', 'Squares']].map(([v, l]) => btn(v === look, `data-action="trend-look" data-look="${v}"`, l)).join(''))
+      + seg([nbSp + 'ViewLbl', 'View'], [['simple', 'Simple'], ['detailed', 'Detailed']].map(([v, l]) => btn(v === view, `data-action="leg-view" data-view="${v}"`, l)).join(''))
+      + seg([nbSp + 'SizeLbl', `Entry size · ${esc(name)} needs ${be[1]}%`], [2, 3, 4, 5, 6].map((n) => btn(n === size, `data-action="entry-size" data-n="${n}"`, n)).join(''))
+      + seg([nbSp + 'LookLbl', 'Last games'], [['bars', 'Bars'], ['squares', 'Squares']].map(([v, l]) => btn(v === look, `data-action="trend-look" data-look="${v}"`, l)).join(''))
       + '</div>';
   }
   // The games strip: All, then each game with its start, both marks and codes, its players with a
   // line, a gray injuries badge and a sky one for its numbers at 54%+. Earliest first.
   function nbStripHtml(games, game) {
-    const all = `<button type="button" class="rf-game pk-game nb-all${game === 'all' ? ' on' : ''}" data-action="nba-game" data-game="all" aria-pressed="${game === 'all'}"><b>All</b><span>${games.length} game${games.length === 1 ? '' : 's'}</span></button>`;
+    const all = `<button type="button" class="rf-game pk-game nb-all${game === 'all' ? ' on' : ''}" data-action="nba-game" data-sport="${nbSp}" data-game="all" aria-pressed="${game === 'all'}"><b>All</b><span>${games.length} game${games.length === 1 ? '' : 's'}</span></button>`;
     const one = (g) => {
       const n = nbGameProps(g), inj = nbGameInj(g);
-      const club = (c) => `<span class="nb-gc">${clubMarkHtml('nba', c, 16)}${esc(c)}</span>`;
-      return `<button type="button" class="rf-game pk-game nb-g${game === g.id ? ' on' : ''}" data-action="nba-game" data-game="${esc(g.id)}" aria-pressed="${game === g.id}" aria-label="${esc(`${g.away} at ${g.home}, ${nbTime(g.commence)}`)}">`
+      const club = (c) => `<span class="nb-gc">${clubMarkHtml(nbSp, c, 16)}${esc(c)}</span>`;
+      return `<button type="button" class="rf-game pk-game nb-g${game === g.id ? ' on' : ''}" data-action="nba-game" data-sport="${nbSp}" data-game="${esc(g.id)}" aria-pressed="${game === g.id}" aria-label="${esc(`${g.away} at ${g.home}, ${nbTime(g.commence)}`)}">`
         + `<span class="nb-gt">${esc(nbTime(g.commence))}</span><span class="nb-gm">${club(g.awayAb)}<i>@</i>${club(g.homeAb)}</span>`
         + `<span class="nb-gp">${n.players} player${n.players === 1 ? '' : 's'}</span>`
         + ((inj || n.strong) ? `<span class="nb-gb">${inj ? `<span class="nb-bi">${inj} inj</span>` : ''}${n.strong ? `<span class="nb-bs">${n.strong} at ${PROP_STRONG}%+</span>` : ''}</span>` : '')
@@ -9401,7 +9429,7 @@
   // Nov 7 replay found closer on every stat. The log's stays where the read doesn't have him.
   function nbProjOf(x) {
     const s = (x && x.spec) || {};
-    const d = propData('nba');
+    const d = propData(nbSp);
     if (!d || !s.market) return x.proj;
     const id = s.playerId != null ? String(s.playerId) : null;
     const nm = String(s.player || '').toLowerCase();
@@ -9429,7 +9457,7 @@
     const bk = legBooksOf(x);
     const tile = (k, v, n, cls, title) => `<span class="nb-tile${cls ? ` ${cls}` : ''}" role="listitem"${title ? ` title="${esc(title)}"` : ''}><span>${esc(k)}</span><b>${v}</b><span class="nb-tn">${esc(n)}</span></span>`;
     const out = ws.map((w) => tile(w.k, `${Math.round(w.rate)}%`, `${w.hit}/${w.n}`, '', w.title));
-    if (bk) out.push(tile('Books', `${Math.round(bk.p)}%`, bk.src, 'bk', bk.title));
+    if (bk) out.push(tile(bk.src === 'DK' ? 'DK' : 'Books', `${Math.round(bk.p)}%`, bk.src === 'DK' ? 'book' : bk.src, 'bk', bk.title));
     return out.length ? `<div class="nb-tiles" role="list" aria-label="How often the pick landed">${out.join('')}</div>` : '';
   }
   // His last ten as bars: the caption with his average and the line, then the chart the leg cards
@@ -9443,7 +9471,7 @@
     const avg = Math.round(gs.reduce((a, e) => a + e.v, 0) / gs.length * 10) / 10;
     return `<div class="nb-chart"><div class="nb-chh"><span>${esc(legStatWord(x) || 'Last games')}, last ${gs.length} · avg ${esc(String(avg))}</span>`
       + `<span><i aria-hidden="true"></i>${x.lineSet ? 'Your line' : 'PrizePicks'} ${esc(String(t.line))}</span></div>`
-      + trendChartHtml(t, legOppCode(x), 'nba') + '</div>';
+      + trendChartHtml(t, legOppCode(x), nbSp) + '</div>';
   }
   // A card's chips, in the board's order: injuries, the projection the wrong side of the line, no book
   // yet or model only, history, the read's age, the same game, his minutes. "Same game" is a plain
@@ -9455,7 +9483,7 @@
     if (it) for (const t of it.parts || [it.text]) out.push(rfChip(it.warn ? 'w' : 'n', t));
     const k = rfCushion(x);
     if (k && k.c < 0) out.push(rfChip('w', `Projection ${k.over ? 'under' : 'over'} the line`));
-    if (typeof x.sharp !== 'number' && !x.pIsSharp) out.push(rfChip('n', 'Model only · no sharp book'));
+    if (typeof x.sharp !== 'number' && !x.pIsSharp) { if (nbSp === 'nba') out.push(rfChip('n', 'Model only · no sharp book')); }
     else if (!(Array.isArray(x.dkOu) && typeof x.dkOu[0] === 'number') && !(s.book && s.book.line != null)) out.push(rfChip('w', 'No book yet'));
     const l = rfLastTen(x);
     if (l && l.gs.length === 10 && l.hits <= 4) out.push(rfChip('f', `History disagrees · hit ${l.hits} of 10`));
@@ -9464,15 +9492,24 @@
     if (x.lineSet) out.push(rfChip('n', 'Your line'));
     const sg = ctx && ctx.same && ctx.same.get(pickLeg(x).id);
     if (sg) out.push(rfChip('n', sg === pickShortName(x) ? 'Same player as another leg' : `Same game as ${sg}`));
-    const mins = legMinutes('nba', s.playerId);
-    if (mins) out.push(legMinutesMoved('nba', mins) ? rfChip('n', `Playing ${mins.min > mins.mw ? 'more' : 'less'}: ${mins.min} min`) : rfChip('n', `${mins.min} min last 5`));
+    // The NHL's (2026-12-12, the NHL board): DraftKings' own chance at the line beside the model's, its
+    // two prices de-vigged, while no sharp book prices points or assists; the starting goalies; his
+    // time on ice.
+    const bk = nbSp === 'nhl' ? legBooksOf(x) : null;
+    if (bk && bk.src === 'DK') out.push(rfChip('n', `DK says ${Math.round(bk.p)}%`));
+    const gn = nbSp === 'nhl' ? goalieNote(x) : null;
+    if (gn) out.push(gn.text === 'check the goalie' ? rfChip('w', 'Check the goalie') : rfChip('n', `Goalies: ${gn.text}`));
+    const mins = legMinutes(nbSp, s.playerId);
+    if (mins) out.push(nbSp === 'nhl' ? rfChip('n', `${toiText(mins.min)} on ice last 5`)
+      : legMinutesMoved(nbSp, mins) ? rfChip('n', `Playing ${mins.min > mins.mw ? 'more' : 'less'}: ${mins.min} min`) : rfChip('n', `${mins.min} min last 5`));
     return out.length ? `<div class="rf-chips">${out.join('')}</div>` : '';
   }
   // A Top legs card: the face, the name over the pick and team · game · start, the big chance and
   // whose it is; the chips; DraftKings' line and the gap to the entry size's bar; the projection
   // against the line, drawn; the six tiles; his last ten as bars; Why opens the leg's full card.
   function nbCardHtml(x0, ctx, lead) {
-    const x = nbAtProj(x0);
+    // The NHL's chance is the model's from its own projection (x.proj), so its card keeps that one.
+    const x = nbSp === 'nba' ? nbAtProj(x0) : x0;
     const lg = pickLeg(x), id = esc(lg.id);
     const on = !!state.slip[offerLeg(lg)];
     const opened = PICK_OPEN.has(lg.id);
@@ -9480,7 +9517,10 @@
     const s = x.spec || {};
     const m = rfMeasure(x);
     const k = rfCushion(x);
-    const bar = m.vd != null ? rfChip('n', `${rfNum(Math.abs(m.vd))} ${m.vd < 0 ? 'below' : 'over'} ${state.entrySize || 2}-pick bar`) : '';
+    // The gap to the entry size's bar from the big chance, the model's where no book prices it (the NHL's).
+    const be = PP_BREAK_EVEN[state.entrySize] || PP_BREAK_EVEN[2];
+    const vd = m.vd != null ? m.vd : typeof x.p === 'number' ? Math.round((x.p - be[1]) * 10) / 10 : null;
+    const bar = vd != null ? rfChip('n', `${rfNum(Math.abs(vd))} ${vd < 0 ? 'below' : 'over'} ${state.entrySize || 2}-pick bar`) : '';
     const dk = rfDkHtml(x);
     const simple = pickLegView() === 'simple';
     return `<article class="nb-card${lead ? ' lead' : ''}${on ? ' on' : ''}">`
@@ -9536,18 +9576,47 @@
     const wait = !d ? '<p class="rf-note">Loading the PrizePicks log…</p>'
       : `<p class="rf-note">${game !== 'all' ? 'No leg in this game clears the bar.' : (d.legs || []).some((x) => Date.parse(x.commence) > Date.now())
         ? 'No rotation players among the logged lines yet.' : 'PrizePicks has not posted lines for the next games yet: they are read as soon as it does.'}</p>`;
-    return `<section class="rf-sec nb-legs" aria-labelledby="nbLegsH">${rfHead('nbLegsH', 'Top legs', 'legs', help)}${howBody}${held}`
+    return `<section class="rf-sec nb-legs" aria-labelledby="${nbSp}LegsH">${rfHead(nbSp + 'LegsH', 'Top legs', 'legs', help)}${howBody}${held}`
       + (unders.length ? `<div class="nb-cards">${unders.map((x, i) => nbCardHtml(x, ctx, i === 0)).join('')}</div>` : wait)
       + nbHeldHtml(blks, ctx) + '</section>';
+  }
+
+  // The NHL's Top legs (2026-12-12, the NHL board): the PrizePicks Mores, the model's chance (no sharp
+  // book prices points or assists), the best one still open first and amber (the old tab's "Best NHL
+  // leg still open"), the Mores' record at the bar over them, the retired unders' under the note.
+  function nbNhlLegsHtml(game, ctx, more) {
+    const d = state.nhlPp;
+    const inGame = (x) => game === 'all' || String((x.spec && x.spec.gamePk) || x.game_id || '') === game;
+    const legs = more.filter(inGame);
+    const r = (d && d.record) || {};
+    const m = r.more || {};
+    const how = !!(state.prHow && state.prHow['nhl-more']), why = !!(state.prHow && state.prHow['nhl-unders']);
+    const at = m.atBar && m.atBar.n ? ` · at ${esc(String(m.bar))}%+: <b>${m.atBar.hit} of ${m.atBar.n}</b>` : '';
+    const help = `PrizePicks: More · model chance${at} · <button type="button" class="rf-link" data-action="pr-how" data-sport="nhl-more" aria-expanded="${how}">How to read this ${how ? '▾' : '▸'}</button>`;
+    const howBody = how ? `<div class="nb-how"><p>The chance the skater gets past PrizePicks' line, a point or an assist, from his scoring rate this season and last. Regulars (15+ minutes), at ${PP_MORE_MIN}%+. Read when PrizePicks posts and again before puck drop. "DK says" is DraftKings' own chance at the line, its two prices with the vig taken out.</p>${ppMoreLineHtml(m, 'More')}</div>` : '';
+    const note = `<p class="rf-note nb-hn">The model reads each skater's scoring rate this season and last.${r.graded ? ` Unders are no longer listed (${r.hit} of ${r.graded} landed).` : ''} <button type="button" class="rf-link" data-action="pr-how" data-sport="nhl-unders" aria-expanded="${why}">Why ${why ? '▾' : '▸'}</button></p>`
+      + (why ? `<p class="rf-note">Their reads were paused on Oct 25, at 39 of 84 at PrizePicks' lines; from Oct 27 the tab lists the More side, which had landed where the model leaned that way.</p>` : '');
+    const wait = !d ? '<p class="rf-note">Loading the PrizePicks log…</p>'
+      : `<p class="rf-note">${game !== 'all' ? 'No leg in this game clears the bar.' : (d.legs || []).some((x) => Date.parse(x.commence) > Date.now())
+        ? `No More at ${PP_MORE_MIN}%+ among the lines read so far.` : 'PrizePicks has not posted NHL lines for the next games yet: they are read as soon as it does, and again about 90 minutes before puck drop.'}</p>`;
+    return `<section class="rf-sec nb-legs" aria-labelledby="nhlLegsH">${rfHead('nhlLegsH', 'Top legs', 'legs', help)}${howBody}${note}`
+      + (legs.length ? `<div class="nb-cards">${legs.map((x, i) => nbCardHtml(x, ctx, i === 0)).join('')}</div>` : wait) + '</section>';
   }
 
   // ---- Hot players ----
   // A run's card: the face, the name, team · opponent · start; the run in pink and how much the
   // opponent allows; his last five against his average; his last ten; the replay's two numbers (the
   // run going on, the side at PrizePicks' number); a lead, not a pick.
+  // The NHL's (2026-12-12, the NHL board): the site's NHL runs, its words (HOT_LEAGUE.nhl); untested in
+  // the NHL, so "No side shown" where the NBA has its two numbers.
+  const nbHotMk = (k) => (nbSp === 'nhl' ? HOT_LEAGUE.nhl.mk[k] : NBA_HOT_MK[k]) || k;
   function nbHotCardHtml(p, m, rest) {
     const most = m.pos <= m.of / 2, place = most ? m.pos : m.of - m.pos + 1;
-    const allows = `${nbaNick(p.oppName)} allow the ${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'} ${NBA_HOT_ALLOW[m.market] || String(NBA_HOT_MK[m.market] || m.market).toLowerCase()}`;
+    const opp = p.oppNick || nbNick(p.oppName);
+    const w = `${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'}`;
+    const lg = nbSp === 'nhl' ? HOT_LEAGUE.nhl : null;
+    const allows = lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase()}`}`
+      : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`;
     const untested = !m.read && (m.lastSeason == null || m.tested === false);
     const thin = !m.read && !untested && NBA_HOT_EARLY_THIN.has(m.market);
     const r = untested || thin ? null : m.read || NBA_HOT_EARLY_LAND;
@@ -9556,27 +9625,30 @@
     const foot = m.line != null ? `PP ${esc(String(m.line))} · cleared it ${m.cleared} of his last ${m.seen}`
       : m.read && m.third === 'soft' ? 'PP number read about an hour before tip' : 'No PrizePicks number yet';
     return `<article class="nb-hc">`
-      + `<div class="nb-hct">${avatarHtml({ sport: 'nba', playerId: p.id, team: p.team, name: p.name, size: 40 })}<div><h3>${esc(p.name)}</h3>`
-      + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${nbaNick(p.oppName)} · ${nbTime(p.commence)}`)}${nbaCardInjTag(p)}</span></div></div>`
-      + `<div class="rf-chips"><span class="nb-pink">${esc(`${NBA_HOT_MK[m.market] || m.market} · ${m.run} in a row`)}</span>${rfChip('n', allows)}</div>`
+      + `<div class="nb-hct">${avatarHtml({ sport: nbSp, playerId: p.id, team: p.team, name: p.name, size: 40 })}<div><h3>${esc(p.name)}</h3>`
+      + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${opp} · ${nbTime(p.commence)}`)}${lg ? '' : nbaCardInjTag(p)}</span></div></div>`
+      + `<div class="rf-chips"><span class="nb-pink">${esc(`${nbHotMk(m.market)} · ${m.run} in a row`)}</span>${rfChip('n', allows)}</div>`
       + `<p class="nb-h5">${esc(String(m.last5))} last five · ${esc(hotAvg(m))} ${m.lastSeason != null ? 'last season' : 'season'}</p>`
       + (cells ? `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div><span class="nb-cap">Last ${m.last10.length}, oldest → latest</span>` : '')
-      + `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
-      + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs last season · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>'
-      + (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => NBA_HOT_MK[x.market] || x.market).join(', '))}</span>` : '')
-      + `<span class="nb-cap">A lead, not a pick · ${foot}</span></article>`;
+      + (lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
+      + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs last season · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>')
+      + (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
+      + (lg ? '' : `<span class="nb-cap">A lead, not a pick · ${foot}</span>`) + '</article>';
   }
   function nbHotHtml(game, games) {
-    const h = state.nbaPp && state.nbaPp.hot;
+    const nhl = nbSp === 'nhl';
+    const h = nhl ? state.hot && state.hot.nhl : state.nbaPp && state.nbaPp.hot;
     if (!h) return '';
     const n = (h.players || []).length;
-    const how = !!(state.prHow && state.prHow['nba-hot']);
-    const head = rfHead('nbHotH', 'Hot players', 'hot', `Five+ games in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`);
-    const note = `<p class="rf-note">Last season the number had usually caught up by now: the Under beat the Over, most of all against soft teams. <button type="button" class="rf-link" data-action="pr-how" data-sport="nba-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
+    const how = !!(state.prHow && state.prHow[nhl ? 'nhl-hot' : 'nba-hot']);
+    const head = rfHead(nbSp + 'HotH', 'Hot players', 'hot', `Five+ games in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`);
+    const note = nhl ? `<p class="rf-note">A lead, not a pick: runs like these haven't been tested in the NHL, so no side is shown. Last season they went on about 47% of the time. <button type="button" class="rf-link" data-action="pr-how" data-sport="nhl-hot" aria-expanded="${how}">More ${how ? '▾' : '▸'}</button></p>`
+      + (how ? `<div class="nb-how"><p>${esc(HOT_LEAGUE.nhl.rated)}</p></div>` : '')
+      : `<p class="rf-note">Last season the number had usually caught up by now: the Under beat the Over, most of all against soft teams. <button type="button" class="rf-link" data-action="pr-how" data-sport="nba-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
       + (how ? `<div class="nb-how"><p>Each run is against the team he plays, ranked for that stat. Last season runs like these went on about ${h.early ? "77% of the time, but the Over at PrizePicks' number landed 53%" : "64% of the time, but the Over at PrizePicks' number landed 45%"}. Under 10 games it is the last five or more above last season's average. ${NBA_HOT_EARLY_READ}</p>`
         + ((h.players || []).some((p) => p.markets.some((m) => m.tested === false)) ? `<p>${NBA_HOT_NEW_NOTE}</p>` : '') + '</div>' : '');
-    if (!h.ready) return `<section class="rf-sec nb-hot" aria-labelledby="nbHotH">${head}${note}<p class="rf-note">Not enough games yet. A player needs ${h.gamesNeeded} games, and opponents are ranked once ${h.teamsNeeded} teams have played ${h.gamesNeeded}: ${h.teamsReady} have so far.</p></section>`;
-    const all = !!state.nbaHotAll;
+    if (!h.ready) return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}<p class="rf-note">Not enough games yet. A player needs ${h.gamesNeeded} games, and opponents are ranked once ${h.teamsNeeded} teams have played ${h.gamesNeeded}: ${h.teamsReady} have so far.</p></section>`;
+    const all = nhl ? !!(state.hotAll && state.hotAll.nhl) : !!state.nbaHotAll;
     const isSoft = (m) => m.third === 'soft', replayed = (m) => m.tested !== false;
     const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
     const players = outLast(h.players || []).filter(inGame);
@@ -9590,8 +9662,8 @@
       return nbHotCardHtml(p, top, runs.filter((m) => m !== top));
     };
     const more = all || players.length > shown.length
-      ? `<button type="button" class="rf-btn nb-more" data-action="nba-hot-all" aria-expanded="${all}">${all ? 'Soft teams only ▴' : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
-    return `<section class="rf-sec nb-hot" aria-labelledby="nbHotH">${head}${note}`
+      ? `<button type="button" class="rf-btn nb-more" data-action="${nhl ? 'hot-all" data-sport="nhl' : 'nba-hot-all'}" aria-expanded="${all}">${all ? 'Soft teams only ▴' : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
+    return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}`
       + (shown.length ? `<div class="nb-hgrid">${shown.map(card).join('')}</div>` : `<p class="rf-note">No one is on a run against a soft team${game === 'all' ? ' in the next games' : ' in this game'}.</p>`)
       + more + '</section>';
   }
@@ -9602,39 +9674,39 @@
   // from; that cell opens the row's breakdown (mlTabDetail). A row with value is tinted. On a phone
   // each row is a small card.
   function nbPriceHtml(game) {
-    const d = state.nba;
+    const d = nbCfg().board();
     const sp = d && Array.isArray(d.games) ? mlDaySplit(d.games) : null;
-    const games = sp ? mlTableGames('nba', sp).filter((g) => game === 'all' || String(g.id) === game) : [];
+    const games = sp ? mlTableGames(nbSp, sp).filter((g) => game === 'all' || String(g.id) === game) : [];
     const sides = games.map((g) => (g.pickSide ? { g, side: g.pickSide, val: g.pickSide === 'home' ? g.homeValue : g.awayValue } : { g }));
     const vals = sides.filter((x) => typeof x.val === 'number' && x.val > 0);
     const srcs = new Set(games.filter((g) => g.pickSide).map((g) => g.fairSrc));
     const from = srcs.size === 1 && srcs.has('pinnacle') ? 'fair from Pinnacle' : 'fair from the sharp books';
-    const head = rfHead('nbPriceH', 'Every game’s price', 'price', `Likelier winner · ${from} · best book price`);
-    if (!d) return `<section class="rf-sec nb-price" aria-labelledby="nbPriceH">${head}<p class="rf-note">Loading…</p></section>`;
-    if (d.error) return `<section class="rf-sec nb-price" aria-labelledby="nbPriceH">${head}<p class="rf-note">Lines unavailable (${esc(d.error)}).</p></section>`;
-    const names = vals.map((x) => nbaNick(x.side === 'home' ? x.g.home : x.g.away));
+    const head = rfHead(nbSp + 'PriceH', 'Every game’s price', 'price', `Likelier winner · ${from} · best book price`);
+    if (!d) return `<section class="rf-sec nb-price" aria-labelledby="${nbSp}PriceH">${head}<p class="rf-note">Loading…</p></section>`;
+    if (d.error) return `<section class="rf-sec nb-price" aria-labelledby="${nbSp}PriceH">${head}<p class="rf-note">Lines unavailable (${esc(d.error)}).</p></section>`;
+    const names = vals.map((x) => nbNick(x.side === 'home' ? x.g.home : x.g.away));
     const legend = `<span class="nb-vl"><b>+ value</b> ${vals.length} of ${games.length} ${propDayName(sp.day || ptDayOf(Date.now()), Date.now()) === 'today' ? 'tonight' : propDayName(sp.day, Date.now())}${names.length ? ` · ${esc(names.join(', '))}` : ''}</span>`;
     const th = ['Game', 'Likelier winner', 'Fair', 'Best price', 'Value', 'Fair from'].map((h, i) => `<span role="columnheader" class="nb-pc${i}">${h}</span>`).join('');
     const row = (x) => {
-      const g = x.g, open = state.nbaOpen === g.id, side = x.side;
+      const g = x.g, open = state[nbCfg().open] === g.id, side = x.side;
       const fair = side ? (side === 'home' ? g.homeFair : g.awayFair) : null;
       const price = side ? (side === 'home' ? g.homePrice : g.awayPrice) : null;
       const book = side ? (side === 'home' ? g.homeBook : g.awayBook) : null;
-      const club = (n) => `<span class="nb-gc">${avatarHtml({ sport: 'nba', isTeam: true, team: nbaNick(n), logo: n === g.home ? g.homeLogo : g.awayLogo, name: nbCode(n), size: 18 })}${esc(nbCode(n))}</span>`;
+      const club = (n) => `<span class="nb-gc">${avatarHtml({ sport: nbSp, isTeam: true, team: nbNick(n), logo: n === g.home ? g.homeLogo : g.awayLogo, name: nbCode(n), size: 18 })}${esc(nbCode(n))}</span>`;
       const src = !side ? 'No sharp book' : g.fairSrc === 'pinnacle' ? 'Pinnacle' : `${g.sharpN} sharp books`;
       const v = x.val;
-      return `<div class="nb-pr${typeof v === 'number' && v > 0 ? ' val' : ''}${open ? ' open' : ''}" role="row" data-action="nba-toggle" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${open}" aria-label="${esc(`${g.away} at ${g.home}`)} — toggle breakdown">`
-        + `<span role="cell" class="nb-pc0"><span class="nb-gm">${club(g.away)}<i>@</i>${club(g.home)}</span><span class="nb-pt">${esc(propDayName(ptDayOf(Date.parse(g.commence)), Date.now()) === 'today' ? nbTime(g.commence) : soccerKick(g.commence))}</span></span>`
-        + `<span role="cell" class="nb-pc1">${side ? esc(nbaNick(side === 'home' ? g.home : g.away)) : '<span class="nb-dim">no sharp book yet</span>'}</span>`
+      return `<div class="nb-pr${typeof v === 'number' && v > 0 ? ' val' : ''}${open ? ' open' : ''}" role="row" data-action="${nbCfg().toggle}" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${open}" aria-label="${esc(`${g.away} at ${g.home}`)} — toggle breakdown">`
+        + `<span role="cell" class="nb-pc0"><span class="nb-gm">${club(g.away)}<i>@</i>${club(g.home)}</span><span class="nb-pt">${esc(nbTime(g.commence))}</span></span>`
+        + `<span role="cell" class="nb-pc1">${side ? esc(nbNick(side === 'home' ? g.home : g.away)) : '<span class="nb-dim">no sharp book yet</span>'}</span>`
         + `<span role="cell" class="nb-pc2">${fair != null ? `${fair}%` : '—'}</span>`
         + `<span role="cell" class="nb-pc3">${typeof price === 'number' ? priceCellHtml(price, book) : '—'}</span>`
         + `<span role="cell" class="nb-pc4"><b class="nb-v${typeof v === 'number' && v > 0 ? ' up' : ''}">${v == null ? '—' : `${v > 0 ? '+' : ''}${v}%`}</b></span>`
         + `<span role="cell" class="nb-pc5">${esc(src)} ${open ? '▴' : '▾'}</span></div>`
-        + (open ? `<div class="nb-pd">${mlTabDetail(g, 'nba')}</div>` : '');
+        + (open ? `<div class="nb-pd">${mlTabDetail(g, nbSp)}</div>` : '');
     };
-    const table = !games.length ? mlWaitHtml('nba', d)
-      : `<div class="nb-ptbl" role="table" aria-label="Every game's price"><div class="nb-pr nb-ph" role="row">${th}</div>${sides.map(row).join('')}</div>` + mlLaterHtml('nba', sp);
-    return `<section class="rf-sec nb-price" aria-labelledby="nbPriceH">${head}<div class="nb-pbar">${priceFmtHtml()}${games.length ? legend : ''}</div>${table}</section>`;
+    const table = !games.length ? mlWaitHtml(nbSp, d)
+      : `<div class="nb-ptbl" role="table" aria-label="Every game's price"><div class="nb-pr nb-ph" role="row">${th}</div>${sides.map(row).join('')}</div>` + mlLaterHtml(nbSp, sp);
+    return `<section class="rf-sec nb-price" aria-labelledby="${nbSp}PriceH">${head}<div class="nb-pbar">${priceFmtHtml()}${games.length ? legend : ''}</div>${table}</section>`;
   }
 
   // ---- Search props ----
@@ -9644,31 +9716,32 @@
   // or, until today's post, his last one, dated and below today's. A search that finds one player:
   // every stat of his, in stat order. Rows are the leg rows' markup (rf-row); ▾ opens his last ten
   // as bars, with the line setter, in place.
-  const NB_STAT_ORDER = ['pts', 'reb', 'ast', 'pra', 'pts_reb', 'pts_ast', 'reb_ast', 'threes', 'blk', 'stl', 'blk_stl', 'tov'];
-  const NB_STAT_ABBR = { pts: 'PTS', reb: 'REB', ast: 'AST', pra: 'PRA', pts_reb: 'P+R', pts_ast: 'P+A', reb_ast: 'R+A', threes: '3PM', blk: 'BLK', stl: 'STL', blk_stl: 'B+S', tov: 'TO' };
-  const NB_STAT_WORDS = { points: 'pts', pts: 'pts', point: 'pts', rebounds: 'reb', rebound: 'reb', reb: 'reb', boards: 'reb', assists: 'ast', assist: 'ast', ast: 'ast',
-    pra: 'pra', 'pts+reb+ast': 'pra', 'pts+reb': 'pts_reb', 'pts+ast': 'pts_ast', 'reb+ast': 'reb_ast', threes: 'threes', three: 'threes', '3pm': 'threes', '3s': 'threes',
-    blocks: 'blk', block: 'blk', blk: 'blk', steals: 'stl', steal: 'stl', stl: 'stl', 'blk+stl': 'blk_stl', 'blks+stls': 'blk_stl', turnovers: 'tov', turnover: 'tov', tov: 'tov', to: 'tov' };
-  const nbStatName = (s) => PROP_STATS.nba[s][0].replace(/ \+ /g, '+');
+  // Each sport's stats in order, their circles' letters, the picks' short names and the words a search knows.
+  const nbStats = () => nbCfg().stats;
+  const nbAbbr = (k) => nbCfg().abbr[k];
+  const nbWords = () => nbCfg().words;
+  const nbStatName = (s) => PROP_STATS[nbSp][s][0].replace(/ \+ /g, '+');
   // The short name a row's pick carries, as the leg cards' picks do ("U 5.5 Reb+Ast", "Under 1.5 3PM").
-  const NB_STAT_SHORT = { pts: 'Pts', reb: 'Reb', ast: 'Ast', pra: 'PRA', pts_reb: 'Pts+Reb', pts_ast: 'Pts+Ast', reb_ast: 'Reb+Ast', threes: '3PM', blk: 'Blk', stl: 'Stl', blk_stl: 'Blk+Stl', tov: 'TO' };
+  const nbShort = (k) => nbCfg().short[k];
   // The words typed, split into a stat (the last stat word) and the rest, for names and teams.
   function nbQuery() {
-    const raw = String((state.prQuery && state.prQuery.nba) || '').trim().toLowerCase().replace(/\s*\+\s*/g, '+');
+    const raw = String((state.prQuery && state.prQuery[nbSp]) || '').trim().toLowerCase().replace(/\s*\+\s*/g, '+');
     let stat = null;
-    const rest = raw.split(/\s+/).filter((w) => { if (NB_STAT_WORDS[w]) { stat = NB_STAT_WORDS[w]; return false; } return !!w; }).join(' ');
+    const rest = raw.split(/\s+/).filter((w) => { if (nbWords()[w]) { stat = nbWords()[w]; return false; } return !!w; }).join(' ');
     return { raw, stat, q: rest };
   }
   const nbMatchQ = (p, q) => !q || String(p.name).toLowerCase().includes(q) || String(p.team || '').toLowerCase() === q
-    || String(NBA_CODE_NICK[p.team] || '').toLowerCase().includes(q);
+    || String(nbCfg().codes()[p.team] || '').toLowerCase().includes(q);
   // A row's chips: history, the projection against the sharp side, the injury, minutes moving, a
   // read before a teammate was ruled out.
-  function nbPropChips(p, v, hits10, n10) {
+  function nbPropChips(p, v, hits10, n10, byStat) {
     const out = [];
     if (n10 === 10 && hits10 <= 4) out.push(rfChip('f', `History disagrees · hit ${hits10} of 10`));
-    if (propAgainstTag('nba', v)) out.push(rfChip('w', 'Projection disagrees'));
-    if (p.inj && p.inj.status) { const t = injuryTag({ ...p, sport: 'nba' }); if (t) out.push(rfChip(t.warn ? 'w' : 'n', t.text)); }
-    if (typeof p.min === 'number' && typeof p.mw === 'number' && Math.abs(p.min - p.mw) >= PROP_MIN_MOVE) out.push(`<span class="rf-chip ${p.min > p.mw ? 'nb-sky' : 'rf-n'}">Playing ${p.min > p.mw ? 'more' : 'less'}: ${esc(String(p.min))} min, usually ${esc(String(p.mw))}</span>`);
+    // The NHL board (2026-12-12) says which way: over the line on an Under, short of it on an Over.
+    if (propAgainstTag(nbSp, v)) out.push(rfChip('w', nbSp === 'nhl' ? `Projection ${v.side === 'Under' ? 'over' : 'short of'} the line` : 'Projection disagrees'));
+    if (nbSp === 'nhl' && !byStat && typeof p.min === 'number' && !(p.proj && p.proj.saves != null)) out.push(rfChip('n', `${toiText(p.min)} on ice last 5`));
+    if (p.inj && p.inj.status) { const t = injuryTag({ ...p, sport: nbSp }); if (t) out.push(rfChip(t.warn ? 'w' : 'n', t.text)); }
+    if (nbSp === 'nba' && typeof p.min === 'number' && typeof p.mw === 'number' && Math.abs(p.min - p.mw) >= PROP_MIN_MOVE) out.push(`<span class="rf-chip ${p.min > p.mw ? 'nb-sky' : 'rf-n'}">Playing ${p.min > p.mw ? 'more' : 'less'}: ${esc(String(p.min))} min, usually ${esc(String(p.mw))}</span>`);
     const late = v.p != null && v.ln && v.ln.late;
     if (late && late.length) out.push(rfChip('w', `Read before ${late.length > 2 ? `${late.slice(0, 2).join(', ')} +${late.length - 2}` : late.join(' and ')} ${late.length === 1 ? 'was' : 'were'} ruled out`));
     return out.length ? `<div class="rf-chips">${out.join('')}</div>` : '';
@@ -9676,14 +9749,14 @@
   // One row. `byStat`: the player's own list (his name is the card above it), so the row leads with
   // the stat in a circle instead of his face.
   function nbPropRowHtml(d, g, p, s, byStat) {
-    const sport = 'nba', v = propView(sport, d, g, p, s), key = v.key;
+    const sport = nbSp, v = propView(sport, d, g, p, s), key = v.key;
     const leg = propLeg(sport, g, p, s, v);
     const on = !!state.slip[offerLeg(leg)];
     const open = !!(state.prOpen && state.prOpen[key]);
-    const opp = p.team && p.team === g.homeAb ? `v ${nbaNick(g.away)}` : p.team && p.team === g.awayAb ? `@ ${nbaNick(g.home)}` : '';
+    const opp = p.team && p.team === g.homeAb ? `v ${nbNick(g.away)}` : p.team && p.team === g.awayAb ? `@ ${nbNick(g.home)}` : '';
     const out = injOut(p);
     const none = v.src === 'none';
-    const pick = none ? 'No PP line yet' : `${v.side === 'Under' ? (byStat ? 'Under' : 'U') : (byStat ? 'Over' : 'O')} ${v.line}${byStat ? '' : ` ${NB_STAT_SHORT[s]}`}`;
+    const pick = none ? 'No PP line yet' : `${v.side === 'Under' ? (byStat ? 'Under' : 'U') : (byStat ? 'Over' : 'O')} ${v.line}${byStat ? '' : ` ${nbShort(s)}`}`;
     const dated = v.src === 'last' ? `<span class="nb-dated">line from ${esc(shortDay(v.last[1]) || v.last[1])}</span>` : v.src === 'sharp' ? '<span class="nb-dated">books’ line</span>' : '';
     const pickHit = (x) => (v.side === 'Under' ? x < v.line : x > v.line);
     const last10 = !none ? v.vals.slice(-10) : [];
@@ -9693,7 +9766,7 @@
     const mBig = out || none ? '—' : v.p != null ? pct0(v.p) : edge != null ? `${edge > 0 ? '+' : ''}${edge}%` : '—';
     const mUp = !out && (v.p != null ? v.p - be > 1 : edge != null && edge > 0);
     const c = !none && typeof v.proj === 'number' ? Math.round((v.side === 'Under' ? v.line - v.proj : v.proj - v.line) * 10) / 10 : null;
-    const face = byStat ? `<span class="nb-sab" aria-hidden="true">${NB_STAT_ABBR[s]}</span>` : propFace(sport, p).replace('<span class="hs', '<span style="--hs-size:34px" class="hs');
+    const face = byStat ? `<span class="nb-sab" aria-hidden="true">${nbAbbr(s)}</span>` : propFace(sport, p).replace('<span class="hs', '<span style="--hs-size:34px" class="hs');
     const sub = byStat ? '' : [p.team, opp, nbTime(g.commence)].filter(Boolean).join(' · ');
     const star = out ? '' : v.real
       ? `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button>`
@@ -9711,26 +9784,26 @@
     const side = (x) => `<button type="button" class="sp-save pr-side${v.side === x ? ' on' : ''}" data-action="pr-side" data-key="${esc(key)}" data-side="${x}" aria-pressed="${v.side === x}">${x}</button>`;
     const setter = open ? `<div class="sp-set nb-set"><span class="sp-sh"><span class="sp-lbl">PrizePicks line</span><span class="sp-both">${both}</span></span><span class="sp-line">`
       + `<button type="button" class="sp-step" data-action="pr-line" data-key="${esc(key)}" data-d="-0.5" aria-label="Lower the line">−</button>`
-      + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(v.line))}" data-prl="${esc(key)}" aria-label="PrizePicks line for ${esc(p.name)} ${esc(PROP_STATS.nba[s][0])}">`
+      + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(v.line))}" data-prl="${esc(key)}" aria-label="PrizePicks line for ${esc(p.name)} ${esc(PROP_STATS[nbSp][s][0])}">`
       + `<button type="button" class="sp-step" data-action="pr-line" data-key="${esc(key)}" data-d="0.5" aria-label="Raise the line">+</button>`
       + `${v.ln && v.line === v.ln.l && !(state.prLines && typeof state.prLines[key] === 'number') ? `<span class="sp-lbl" data-prs="${esc(key)}">Read ${esc(soccerKick(v.ln.at))}</span>` : propSaveHtml(key, v.line)}</span>`
       + `<span class="pr-sides">${side('Under')}${side('Over')}</span></div>` : '';
     return `<li class="rf-row nb-prow${open ? ' open' : ''}${on ? ' on' : ''}${out ? ' nb-out' : ''}${none ? ' nb-none' : ''}">`
-      + `<div class="rf-r1">${face}<div class="rf-who"><b>${esc(byStat ? PROP_STATS.nba[s][0].replace(/ \+ /g, ' + ') : p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`
+      + `<div class="rf-r1">${face}<div class="rf-who"><b>${esc(byStat ? PROP_STATS[nbSp][s][0].replace(/ \+ /g, ' + ') : p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`
       + `<span class="rf-pick nb-pk"><span>${esc(pick)}</span>${dated}</span>`
       + `<span class="rf-m${mUp ? ' up' : ''}"><b>${esc(mBig)}</b><span>${v.p != null ? 'Chance' : edge != null ? 'Edge' : ''}</span></span>${chev}${star}</div>`
       + (r2 ? `<div class="rf-r2">${r2}</div>` : '')
-      + (out ? `<div class="rf-chips">${rfChip('w', injuryTag({ ...p, sport }).text)}</div>` : nbPropChips(p, v, hits, last10.length))
+      + (out ? `<div class="rf-chips">${rfChip('w', injuryTag({ ...p, sport }).text)}</div>` : nbPropChips(p, v, hits, last10.length, byStat))
       + chart + setter + '</li>';
   }
   function nbSearchHtml(game, games) {
-    const sport = 'nba', d = propData(sport);
-    const head = (help) => rfHead('nbSearchH', 'Search props', 'props', help);
-    if (!d) return `<section class="rf-sec nb-search" aria-labelledby="nbSearchH">${head('')}<p class="rf-note">Loading the props…</p></section>`;
+    const sport = nbSp, d = propData(sport);
+    const head = (help) => rfHead(nbSp + 'SearchH', 'Search props', 'props', help);
+    if (!d) return `<section class="rf-sec nb-search" aria-labelledby="${nbSp}SearchH">${head('')}<p class="rf-note">Loading the props…</p></section>`;
     const now = Date.now();
     const { raw, stat: qStat, q } = nbQuery();
-    const picked = state.prStat && state.prStat.nba;
-    const view = qStat || (NB_STAT_ORDER.includes(picked) ? picked : 'best');
+    const picked = state.prStat && state.prStat[nbSp];
+    const view = qStat || (nbStats().includes(picked) ? picked : 'best');
     const shown = games.filter((g) => game === 'all' || g.id === game);
     const gi = new Map((d.games || []).map((g, i) => [String(g.id), i]));
     const strongAt = (p, v) => !injOut(p) && v.p != null && Math.max(v.fair, 100 - v.fair) >= PROP_STRONG;
@@ -9743,7 +9816,7 @@
       for (const p of (d.players || []).filter((x) => x.g === i && nbMatchQ(x, q))) players.push({ g, p });
     }
     const sorts = game === 'all' ? [['chance', 'Chance'], ['edge', 'Edge'], ['l10', 'Hit L10'], ['time', 'Start time']] : [['chance', 'Chance'], ['edge', 'Edge'], ['l10', 'Hit L10'], ['name', 'Name']];
-    const sort = sorts.some(([k]) => k === state.nbSort) ? state.nbSort : 'chance';
+    const sort = sorts.some(([k]) => k === nbPer('nbSort')) ? nbPer('nbSort') : 'chance';
     const edgeOf = (x) => (x.v.src === 'none' || typeof x.v.proj !== 'number' || !(x.v.line > 0) ? -999 : (x.v.side === 'Under' ? x.v.line - x.v.proj : x.v.proj - x.v.line) / x.v.line);
     const l10Of = (x) => { const l = x.v.vals.slice(-10); return l.length ? l.filter((y) => (x.v.side === 'Under' ? y < x.v.line : y > x.v.line)).length / l.length : -1; };
     const stale = (x) => (x.v.src === 'last' ? 1 : x.v.src === 'none' ? 2 : 0);
@@ -9753,22 +9826,22 @@
       || dist(b) - dist(a) || edgeOf(b) - edgeOf(a);
     const one = q && !qStat && new Set(players.map((x) => x.p.k)).size === 1 ? players[0] : null;
     let rows = [], help, line, pcard = '';
-    const allLines = !!state.nbAllLines;
+    const allLines = !!nbPer('nbAllLines');
     if (one) {
       // One player found: every stat of his, in stat order.
-      rows = NB_STAT_ORDER.filter((s) => one.p.proj && one.p.proj[s] != null || (one.p.lines && one.p.lines[s]) || (one.p.last && one.p.last[s]))
+      rows = nbStats().filter((s) => one.p.proj && one.p.proj[s] != null || (one.p.lines && one.p.lines[s]) || (one.p.last && one.p.last[s]))
         .map((s) => ({ g: one.g, p: one.p, s, v: propView(sport, d, one.g, one.p, s) }));
       const st = propStartTag(sport, one.p).includes('expected starter') ? rfChip('n', 'Expected starter') : '';
-      const mv = typeof one.p.min === 'number' && typeof one.p.mw === 'number' && Math.abs(one.p.min - one.p.mw) >= PROP_MIN_MOVE
+      const mv = nbSp === 'nhl' ? (typeof one.p.min === 'number' ? rfChip('n', `${toiText(one.p.min)} on ice last 5`) : '') : typeof one.p.min === 'number' && typeof one.p.mw === 'number' && Math.abs(one.p.min - one.p.mw) >= PROP_MIN_MOVE
         ? `<span class="rf-chip ${one.p.min > one.p.mw ? 'nb-sky' : 'rf-n'}">Playing ${one.p.min > one.p.mw ? 'more' : 'less'}: ${esc(String(one.p.min))} min, usually ${esc(String(one.p.mw))}</span>` : '';
-      const opp = one.p.team === one.g.homeAb ? `v ${nbaNick(one.g.away)}` : `@ ${nbaNick(one.g.home)}`;
+      const opp = one.p.team === one.g.homeAb ? `v ${nbNick(one.g.away)}` : `@ ${nbNick(one.g.home)}`;
       pcard = `<div class="nb-found">${propFace(sport, one.p).replace('<span class="hs', '<span style="--hs-size:48px" class="hs')}<div><b>${esc(one.p.name)}</b><span>${esc([one.p.team, opp, soccerKick(one.g.commence)].join(' · '))}</span>`
         + ((st || mv) ? `<div class="rf-chips">${st}${mv}</div>` : '') + '</div></div>';
       help = 'Every stat of his at once';
       line = `<b>${rows.length} stat${rows.length === 1 ? '' : 's'} · ${rows.filter((x) => x.v.real || x.v.src === 'last').length} with a PrizePicks line</b><span class="nb-sort">In stat order</span>`;
     } else if (view === 'best') {
       for (const { g, p } of players) {
-        const vs = NB_STAT_ORDER.map((s) => ({ g, p, s, v: propView(sport, d, g, p, s) }));
+        const vs = nbStats().map((s) => ({ g, p, s, v: propView(sport, d, g, p, s) }));
         const strong = vs.filter((x) => strongAt(p, x.v)).sort((a, b) => dist(b) - dist(a));
         if (strong.length) rows.push(strong[0]);
         else if (allLines || q || game !== 'all') {
@@ -9785,14 +9858,14 @@
     const nStrong = rows.filter((x) => strongAt(x.p, x.v)).length;
     if (!one) {
       const what = view === 'best' ? 'Best, any stat' : nbStatName(view);
-      const sortBtns = sorts.map(([k, l]) => `<button type="button" class="nb-sb${k === sort ? ' on' : ''}" data-action="nb-sort" data-sort="${k}" aria-pressed="${k === sort}">${l}</button>`).join('<span aria-hidden="true"> · </span>');
+      const sortBtns = sorts.map(([k, l]) => `<button type="button" class="nb-sb${k === sort ? ' on' : ''}" data-action="nb-sort" data-sport="${nbSp}" data-sort="${k}" aria-pressed="${k === sort}">${l}</button>`).join('<span aria-hidden="true"> · </span>');
       line = `<b>${esc(what)} · ${view === 'best' && game === 'all' && !q && !allLines ? `${nStrong} at ${PROP_STRONG}%+` : `${rows.length} player${rows.length === 1 ? '' : 's'}${view !== 'best' ? ` with a${/^[AEIOU]/i.test(nbStatName(view)) ? 'n' : ''} ${esc(nbStatName(view))} line` : ''}`} · ${game === 'all' ? 'All games' : '1 game'}</b>`
         + `<span class="nb-sort">Sort: ${sortBtns}</span>`;
     }
-    const gchip = game !== 'all' ? (() => { const g = shown[0]; const inj = g ? nbGameInj(g) : null; return g ? `<div class="nb-gsel"><span class="nb-gchip">${esc(`${g.awayAb} @ ${g.homeAb} · ${nbTime(g.commence)}`)}${inj ? ` · ${inj} inj` : ''}<button type="button" class="nb-x" data-action="nba-game" data-game="all" aria-label="Show every game">×</button></span></div>` : ''; })() : '';
+    const gchip = game !== 'all' ? (() => { const g = shown[0]; const inj = g ? nbGameInj(g) : null; return g ? `<div class="nb-gsel"><span class="nb-gchip">${esc(`${g.awayAb} @ ${g.homeAb} · ${nbTime(g.commence)}`)}${inj ? ` · ${inj} inj` : ''}<button type="button" class="nb-x" data-action="nba-game" data-sport="${nbSp}" data-game="all" aria-label="Show every game">×</button></span></div>` : ''; })() : '';
     const box = `<label class="nb-sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`
-      + `<input class="nb-q" type="search" placeholder="Search a player, team or stat (points, assists, PRA…)" value="${esc((state.prQuery && state.prQuery.nba) || '')}" data-prq="nba" aria-label="Search props"></label>`;
-    const chips = `<div class="nb-stats" role="group" aria-label="Stat">${['best', ...NB_STAT_ORDER].map((s) => `<button type="button" class="nb-st${s === view ? ' on' : ''}" data-action="pr-stat" data-sport="nba" data-stat="${s}" aria-pressed="${s === view}">${esc(s === 'best' ? 'Best' : nbStatName(s))}</button>`).join('')}</div>`;
+      + `<input class="nb-q" type="search" placeholder="${esc(nbCfg().search)}" value="${esc((state.prQuery && state.prQuery[nbSp]) || '')}" data-prq="${nbSp}" aria-label="Search props"></label>`;
+    const chips = `<div class="nb-stats" role="group" aria-label="Stat">${['best', ...nbStats()].map((s) => `<button type="button" class="nb-st${s === view ? ' on' : ''}" data-action="pr-stat" data-sport="${nbSp}" data-stat="${s}" aria-pressed="${s === view}">${esc(s === 'best' ? 'Best' : nbStatName(s))}</button>`).join('')}</div>`;
     const legend = '<p class="rf-legend"><span><i class="h"></i>hit the pick</span><span><i></i>missed</span><span><b>Edge</b> = cushion as % of the line · <b>Chance</b> when a sharp book prices it</span><span>Tap ▾ for the last 10 games</span></p>';
     // Before PrizePicks posts the day's numbers, rows carry his last line, dated (rollout step 5).
     const staleN = rows.filter((x) => x.v.src === 'last').length, ppN = rows.filter((x) => x.v.src === 'pp').length;
@@ -9801,13 +9874,13 @@
     const status = staleN && !ppN ? `<div class="nb-status" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><p>Waiting for ${propDayName(ptDayOf(Date.parse((shown[0] || {}).commence || now)), now) === 'today' ? 'tonight' : 'the next games'}’s PrizePicks lines. Rows use the last posted line${mostDay ? ` (mostly ${esc(shortDay(mostDay) || mostDay)})` : ''} until then, so check the app before adding.</p></div>`
       : staleN ? `<div class="nb-status" role="status"><p>${staleN} row${staleN === 1 ? '' : 's'} still on PrizePicks’ line from an earlier day, dated, below today’s lines until PrizePicks posts theirs.</p></div>` : '';
     const capped = !one && view === 'best' && game === 'all' && !q && !allLines;
-    const topAll = !!(state.prTopAll && state.prTopAll.nba);
+    const topAll = !!(state.prTopAll && state.prTopAll[nbSp]);
     const list = capped && !topAll ? rows.slice(0, PROP_TOP_N) : rows;
     const nothing = !rows.length ? `<p class="rf-note">${q ? `No player matches “${esc(raw)}”${view !== 'best' ? ` in ${esc(nbStatName(view).toLowerCase())}` : ''}.` : view === 'best' ? `No number at ${PROP_STRONG}%+ yet: each game's sharp numbers come about four hours before it.` : `No ${esc(nbStatName(view))} lines yet.`}</p>` : '';
-    const foot = capped ? (list.length < rows.length ? `<button type="button" class="rf-btn nb-more" data-action="pr-top-all" data-sport="nba">Show all ${rows.length} ▾</button>` : '')
-      + `<button type="button" class="rf-link nb-every" data-action="nb-all-lines">Every player with a line, under ${PROP_STRONG}% too ▸</button>`
-      : view === 'best' && allLines && !q && !one ? `<button type="button" class="rf-link nb-every" data-action="nb-all-lines">Only the ${PROP_STRONG}%+ numbers ▸</button>` : '';
-    return `<section class="rf-sec nb-search" aria-labelledby="nbSearchH">${head(help)}${box}${chips}${gchip}${pcard}<div class="nb-sl">${line}</div>${status}${legend}`
+    const foot = capped ? (list.length < rows.length ? `<button type="button" class="rf-btn nb-more" data-action="pr-top-all" data-sport="${nbSp}">Show all ${rows.length} ▾</button>` : '')
+      + `<button type="button" class="rf-link nb-every" data-action="nb-all-lines" data-sport="${nbSp}">Every player with a line, under ${PROP_STRONG}% too ▸</button>`
+      : view === 'best' && allLines && !q && !one ? `<button type="button" class="rf-link nb-every" data-action="nb-all-lines" data-sport="${nbSp}">Only the ${PROP_STRONG}%+ numbers ▸</button>` : '';
+    return `<section class="rf-sec nb-search" aria-labelledby="${nbSp}SearchH">${head(help)}${box}${chips}${gchip}${pcard}<div class="nb-sl">${line}</div>${status}${legend}`
       + (list.length ? `<ol class="rf-list nb-plist">${list.map((x) => nbPropRowHtml(d, x.g, x.p, x.s, !!one)).join('')}</ol>` : nothing) + foot + '</section>';
   }
 
@@ -9816,31 +9889,33 @@
   // DraftKings, the chance against what the price needs, the gap to it, the game's injury notes.
   function nbMlHtml(mls, game) {
     const xs = mls.filter((x) => game === 'all' || String((x.spec && x.spec.gamePk) || '') === game);
-    const head = rfHead('nbMlH', 'Moneylines', 'ml', 'Short view · <button type="button" class="rf-link" data-action="set-sport" data-sport="picks">full cards on Picks →</button>');
+    const head = rfHead(nbSp + 'MlH', 'Moneylines', 'ml', 'Short view · <button type="button" class="rf-link" data-action="set-sport" data-sport="picks">full cards on Picks →</button>');
     const row = (x) => {
-      const nick = nbaNick(pickShortName(x));
+      const nick = nbNick(pickShortName(x));
       const [a, h] = pickGameLabel(x).split(' @ ').map((s) => s.trim());
-      const opp = a && h ? (nbaNick(a) === nick ? `@ ${nbaNick(h)}` : `v ${nbaNick(a)}`) : pickGameLabel(x);
+      const opp = a && h ? (nbNick(a) === nick ? `@ ${nbNick(h)}` : `v ${nbNick(a)}`) : pickGameLabel(x);
       const need = typeof x.odds === 'number' ? (x.odds < 0 ? -x.odds / (-x.odds + 100) : 100 / (x.odds + 100)) * 100 : null;
       const gap = need != null && typeof x.p === 'number' ? Math.round((x.p - need) * 10) / 10 : null;
+      const gn = nbSp === 'nhl' ? goalieNote(x) : null;
       const notes = x.inj && Array.isArray(x.inj.teams) ? x.inj.teams.reduce((n, t) => n + (t.out || []).length + (t.gtd || []).length, 0) : 0;
       return `<div class="nb-ml">`
-        + `<div class="nb-mlw">${pickFace(x, 32)}<div><b>${esc(nick)} <span>to win</span></b><span>${esc(`${opp} · ${nbTime(x.commence)}`)}</span></div></div>`
+        + `<div class="nb-mlw">${pickFace(x, 32)}<div><b>${esc(nick)} <span>to win</span></b><span>${esc([opp, nbTime(x.commence), gn ? gn.text : ''].filter(Boolean).join(' · '))}</span></div></div>`
         + (typeof x.odds === 'number' ? `<b class="nb-mlp">DK ${rfAm(x.odds)}</b>` : '<span class="nb-dim">Not offered at DraftKings</span>')
         + `<span class="nb-mlc">Chance <b>${typeof x.p === 'number' ? `${x.p.toFixed(1)}%` : '—'}</b>${need != null ? ` · needs ${need.toFixed(1)}%` : ''}</span>`
         + (gap != null ? rfChip('n', `${rfNum(Math.abs(gap))} pts ${gap < 0 ? 'below' : 'over'} bar`) : '')
         + (notes ? `<span class="nb-mli"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>${notes} injury note${notes === 1 ? '' : 's'}</span>` : '')
         + '</div>';
     };
-    return `<section class="rf-sec nb-mls" aria-labelledby="nbMlH">${head}`
+    return `<section class="rf-sec nb-mls" aria-labelledby="${nbSp}MlH">${head}`
       + (xs.length ? `<div class="nb-mll">${xs.map(row).join('')}</div>`
-        : `<p class="rf-note">${!state.picks || state.picks.error ? 'The moneylines show once Picks has loaded.' : game === 'all' ? 'No NBA favourite at 65%+ in the games to come.' : 'No favourite at 65%+ in this game.'}</p>`)
+        : `<p class="rf-note">${!state.picks || state.picks.error ? 'The moneylines show once Picks has loaded.' : game === 'all' ? `No ${nbCfg().title} favourite at 65%+ in the games to come.` : 'No favourite at 65%+ in this game.'}</p>`)
       + '</section>';
   }
 
   function renderNba() {
     const grid = document.getElementById('nbaGrid');
     if (!grid) return;
+    nbSp = 'nba';
     const d = state.nba;
     const count = document.getElementById('nbaCount');
     const note = document.getElementById('nbaNote');
@@ -10292,28 +10367,33 @@
   function renderNhl() {
     const grid = document.getElementById('nhlGrid');
     if (!grid) return;
+    nbSp = 'nhl';
     const d = state.nhl;
     const count = document.getElementById('nhlCount');
     const note = document.getElementById('nhlNote');
     if (!d) { grid.innerHTML = '<div class="nfl-empty">Loading…</div>'; return; }
-    if (d.error) { grid.innerHTML = `<div class="nfl-empty">Lines unavailable (${esc(d.error)}).</div>`; return; }
-    const sp = mlDaySplit(d.games), games = mlTableGames('nhl', sp);
-    if (count) count.textContent = mlPricedText('nhl', sp);
+    const games = nbGames();
+    const sp = Array.isArray(d.games) ? mlDaySplit(d.games) : { day: null, shown: [], later: [] };
+    const day = games.length ? ptDayOf(Date.parse(games[0].commence)) : sp.day;
+    if (count) count.textContent = games.length ? `${games.length} game${games.length === 1 ? '' : 's'} ${propDayName(day, Date.now())}` : mlPricedText('nhl', sp);
     if (note) note.textContent = 'Sharp-book fair line · best DK/FD price' + (d.asOf ? ` · prices as of ${soccerKick(d.asOf)}` : '');
-    // The page brief's step 7 (2026-11-17): today's legs as leg cards, the best one large, then the
-    // Mores; the props card with its stat buttons; the moneylines as cards with every game's prices
-    // under them; Hot players. The mock's order: the props card sat above the Mores from Nov 5.
-    const parts = nhlTodayParts();
-    const head = ['Game', 'Likelier winner', 'Best price', 'Value', 'Fair', 'Books', '']
-      .map((h) => `<span>${h}</span>`).join('');
-    const table = !games.length
-      ? mlWaitHtml('nhl', d)
-      : `<div class="board view-moneyline"><div class="board-inner">`
-        + `<div class="board-head-row">${head}</div>`
-        + `<div>${games.map((g) => mlTabRow(g, 'nhl')).join('')}</div>`
-        + `</div></div>` + mlLaterHtml('nhl', sp);
-    grid.innerHTML = nhlRecordHtml(d.record) + parts.top + propsCardHtml('nhl') + parts.ml(table) + hotCardHtml('nhl');
+    // The NHL board (2026-12-12, the owner's approved "NHL board"): the NBA board's sections with the
+    // NHL's data, the record line kept under the title. Before it (the page brief's step 7, 2026-11-17):
+    // the record, today's legs (the best NHL leg large, the Mores), the props card, the moneylines over
+    // every game's prices, Hot players.
+    const game = nbGamePicked(games);
+    const more = nhlMoreLegs();
+    // The best More still open leads, as the old tab's large card did: the best Picks lists; before
+    // Picks has loaded, the best one it doesn't hold off.
+    const best = more.find((x) => (x.onPicks === null ? !x.offPicks : x.onPicks) && !injOut(x)) || null;
+    const legs = best ? [best, ...more.filter((x) => x !== best)] : more;
+    const mls = tabMlCardLegs('nhl_ml');
+    const ctx = { sport: 'nhl', same: sameGameMap([...legs, ...mls]), topMl: null, hasBest: !!best };
+    grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : `<div class="nb-rec">${nhlRecordHtml(d.record)}</div>`}${nbControlsHtml()}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
+      + nbNhlLegsHtml(game, ctx, legs) + nbHotHtml(game, games) + nbPriceHtml(game) + nbSearchHtml(game, games) + nbMlHtml(mls, game);
+    for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !grid.querySelector(b.dataset.to);
   }
+
 
   // -------------------------------------------------------------------------
   // UFC (2026-11-19): the card, each fight's moneyline, fight time and how it ends

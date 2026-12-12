@@ -242,7 +242,8 @@ html = card();
 ok(order.length === 5 && (html.match(/Same game as/g) || []).length === 2 && html.includes(`Same game as ${order[0]}`) && html.includes(`Same game as ${order[3]}`),
   'with three games on the card, the second leg of each shared game names the first');
 // Since the page brief's step 7 (2026-11-17), in the mock's order: today's best leg and the Mores, then the props card.
-ok(/grid\.innerHTML = nhlRecordHtml\(d\.record\) \+ parts\.top \+ propsCardHtml\('nhl'\)/.test(app) && /\+ nhlPpCardHtml\(rest, ctx\)/.test(app) && /fetchJson\('\/api\/nhl-pp'\)/.test(app),
+// 2026-12-12 (the NHL board): the Mores are the board's Top legs, the best one first.
+ok(/nbNhlLegsHtml\(game, ctx, legs\)/.test(app) && /const legs = best \? \[best, \.\.\.more\.filter/.test(app) && /fetchJson\('\/api\/nhl-pp'\)/.test(app),
   'the NHL tab reads /api/nhl-pp and draws the Mores under today\'s best leg, above the props card');
 ok(/id: `\$\{sport\}pp:\$\{x\.game_id\}:\$\{x\.player\}:\$\{x\.market\}:over`/.test(app) && /market: x\.market, side: 'Over'/.test(app),
   'each leg stars into the slip as a PrizePicks Over, under its own id');

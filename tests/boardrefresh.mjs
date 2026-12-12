@@ -71,12 +71,14 @@ const drawn = { nhl: 0, soccer: 0, nfl: 0 };
 const noop = () => '';
 
 const HELPERS = ['esc', 'ctxPick', 'AM', 'BOOK_LABEL', 'bkLabel', 'priceFmt', 'priceFmtHtml', 'pricePct', 'priceText', 'priceCellHtml', 'PRICE_BOOKS', 'bookLinesHtml', 'bookPriceMap', 'signed', 'impliedPct', 'r1', 'soccerKick', 'kickWhole', 'nbaNick', 'nflNick', 'nhlNick', 'ML_TABS', 'ptDayOf', 'propDayName', 'propDayTitle', 'mlDaySplit', 'mlLaterOpen', 'mlLaterHtml', 'mlTableGames', 'mlCountText', 'propData', 'mlDayTotal', 'mlPricedText', 'mlWaitHtml',
-  'mlTabRow', 'nbPriceHtml', 'renderNba', 'nflMlBar', 'nflRow', 'soccerRow'];
+  'mlTabRow', 'NB_SPORTS', 'nbCfg', 'nbNick', 'propKick', 'nbTime', 'nbPriceHtml', 'renderNba', 'nflMlBar', 'nflRow', 'soccerRow'];
 const NB_STUBS = {
   // The NBA board (2026-12-12): the tab draws its price table in nbPriceHtml, lifted below; its other
   // sections are tests/nbaboard.mjs'. With no games on the strip the count is mlPricedText's, as before.
   nbGames: () => [], nbGamePicked: () => 'all', nbaPicksProps: () => ({}), tabMlCardLegs: () => [], sameGameMap: () => new Map(), nbaUnderLegs: () => [], nbaBlkLegs: () => [],
-  nbControlsHtml: noop, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n, nbTime: (iso) => new Date(iso).toLocaleString([], { hour: 'numeric', minute: '2-digit' }) };
+  nbControlsHtml: noop, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n,
+  // 2026-12-12 (the NHL board): the board draws for nbSp, its pieces in NB_SPORTS (lifted); the NHL tab's own sections stubbed.
+  nbSp: 'nba', nhlMoreLegs: () => [], nbNhlLegsHtml: noop, injOut: () => false };
 const ARGS = { ...NB_STUBS, state, document: doc, LIVE_MODE: true, fetchJson,
   renderNhl: () => { drawn.nhl++; }, renderSoccer: () => { drawn.soccer++; }, renderNfl: () => { drawn.nfl++; }, renderSlip: noop,
   // Team form (2026-12-05) is read beside the boards, never in their count: tests/teamform.mjs.

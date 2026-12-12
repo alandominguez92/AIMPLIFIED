@@ -96,7 +96,8 @@ ok(rp.indexOf('const kept') < rp.indexOf('if (d.error)') && (rp.match(/keepFolds
 console.log('\n-- 2. the NBA unders note --');
 const how = (/case 'pr-how': \{[\s\S]*?break;\n\s+\}/.exec(app) || [''])[0];
 // Since the NBA board (2026-12-12) every note of the tab's (nba-unders, nba-reb, nba-hot) redraws it.
-ok(/propRedraw\(sp\.startsWith\('nba-'\) \? 'nba' : sp\)/.test(how), 'its tap redraws the NBA tab');
+// 2026-12-12 (the NHL board): the NHL tab's notes (nhl-more, nhl-unders, nhl-hot) redraw it the same way.
+ok(/propRedraw\(sp\.startsWith\('nba-'\) \? 'nba' : sp\.startsWith\('nhl-'\) \? 'nhl' : sp\)/.test(how), 'its tap redraws the NBA tab');
 
 console.log('\n-- 3. Soccer, cold --');
 const calls = [];
