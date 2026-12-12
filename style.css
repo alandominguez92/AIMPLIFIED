@@ -4891,3 +4891,14 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 @media (max-width:640px) { .uf-sh h2 { font-size:24px; } .uf-card { padding:14px; } .uf-f > div span { overflow-wrap:anywhere; } }
 @media (max-width:420px) { .uf-pair { grid-template-columns:minmax(0, 1fr); gap:6px; } .uf-vs { justify-self:center; } .uf-f.r { flex-direction:row; text-align:left; } }
 .uf-el .uf-dec { box-shadow:inset 0 0 0 1px var(--text3); }
+
+/* The LoL board (2026-12-12, the owner's approved "LoL board": design/lol/): league chips, the amber
+   card between seasons, how the model did, the series and props behind a four-way switch. */
+.lo-lgs .sp-chip { cursor:default; }
+.lo-recs { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.lo-replay { border-left-color:var(--secRec); }
+.lo-replay em { color:var(--secRec); }
+.lo-mk .rf-seg { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+.lo-rec, .lo-ser { display:flex; flex-direction:column; gap:12px; }
+@media (max-width:900px) { .lo-recs { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width:640px) { .lo-recs { grid-template-columns:minmax(0, 1fr); } }

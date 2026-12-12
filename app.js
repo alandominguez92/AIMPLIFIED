@@ -11007,6 +11007,34 @@
     const next = ptDayOf(Math.min(...sp.later.map(t)));
     return { ...sp, later: sp.later.filter((m) => ptDayOf(t(m)) === next) };
   }
+  // ---- The LoL board (2026-12-12, the owner's approved "LoL board": design/lol/) ------------------------
+  // The leagues as chips, the amber card between seasons (when the next one starts, from the worker's
+  // schedule read), how the model did as three tiles and the 2026 replay, then the series and props
+  // behind the market switch: the matches in season, "nothing to show until" between seasons.
+  const loBetween = (d) => !d.error && !(d.matches || []).length;
+  function loLeagueChips(have, lg) {
+    if (have.length > 1) return `<div class="sp-chips lol-chips">${['all', ...have].map((k) => `<button type="button" class="sp-chip${k === lg ? ' on' : ''}" data-action="lol-league" data-league="${k}" aria-pressed="${k === lg}">${k === 'all' ? 'All' : esc(k)}</button>`).join('')}</div>`;
+    return `<div class="sp-chips lol-chips lo-lgs" aria-label="Leagues">${Object.keys(LOL_LEAGUE_WORDS).map((k) => `<span class="sp-chip" title="${esc(LOL_LEAGUE_WORDS[k])}">${esc(k)}</span>`).join('')}</div>`;
+  }
+  function loNextHtml(d) {
+    if (!loBetween(d)) return '';
+    const n = d.next || {}, day = shortDay(n.start), s = d.season || {};
+    const tile = (k, v) => `<div class="sc-nt"><span>${esc(k)}</span><p>${esc(v)}</p></div>`;
+    return `<div class="sc-next" role="status"><div class="sc-nx"><span class="sc-nk">No matches scheduled</span>`
+      + `<b>${esc(n.name && day ? `Next: ${n.name} · from ${day}` : 'Next: when the first match is scheduled')}</b>`
+      + '<span>LCK, LPL, LEC and LCS are all between seasons. Series chances and props come back with the first matches.</span></div>'
+      + (s.maps ? `<div class="sc-nts">${tile(`${s.year} maps read`, Number(s.maps).toLocaleString('en-US'))}${s.teams ? tile('Teams', String(s.teams)) : ''}</div>` : '') + '</div>';
+  }
+  function loRecHtml(d) {
+    const r = d.record || {}, b = r.byBand || {};
+    const lo = ['50-55', '55-65'].map((k) => b[k] || { n: 0, hit: 0 }), under = { n: lo[0].n + lo[1].n, hit: lo[0].hit + lo[1].hit };
+    if (under.n) under.stated = Math.round((lo[0].n * (lo[0].stated || 0) + lo[1].n * (lo[1].stated || 0)) / under.n * 10) / 10;
+    const tile = (k, x, why) => `<div class="uf-rt"><span>${esc(k)}</span><b>${x && x.n ? `${x.hit} of ${x.n}` : '—'}</b>`
+      + `<p>${esc([x && x.n ? `shown ${x.stated}%` : 'none graded yet', why].filter(Boolean).join(' · '))}</p></div>`;
+    return `<section class="rf-sec lo-rec" aria-labelledby="lolRecH">${rfHead('lolRecH', 'How the model did', 'ml', 'Each series’ favorite at the chance shown when it started')}`
+      + `<div class="uf-recs lo-recs">${tile('★ 75%+, both teams 8+ maps', r.picks, 'goes on Picks')}${tile('65–75%', b['65-75'], 'noisy in replay')}${tile('Under 65%', under, '')}</div>`
+      + '<div class="uf-st lo-replay"><div><b>2026 replay: ★ 75%+ favorites won 131 of 160</b><span>82% won vs about 83% shown, so the chances were close to honest. The ★ ones go on Picks and in its moneyline entry.</span></div><em>82%</em></div></section>';
+  }
   function renderLol(now = Date.now()) {
     const grid = document.getElementById('lolGrid');
     if (!grid) return;
@@ -11015,7 +11043,8 @@
     const st = d.status || {};
     if (note) {
       const err = st.error ? ` · Leaguepedia refused the last read (${st.error.what}, ${kickWhole(st.error.at)}): what was read before stands` : '';
-      note.textContent = 'LCK · LPL · LEC · LCS · each team’s chance from its map results this season · no book price in our feed'
+      // The LoL board (2026-12-12): the leagues are chips now, so the line is the rest.
+      note.textContent = 'Each team’s chance from its map results this season · no book price in our feed'
         + err + (st.filling ? ' · reading this season’s results, a few pages at a time' : '');
     }
     const all = (d.matches || []).map((m) => ({ ...m, commence: m.start }));
@@ -11025,22 +11054,28 @@
     const sp = lolDaySplit(mine, now), table = mlTableGames('lol', sp);
     const on = mine.filter((m) => m.state === 'in');
     const past = mine.filter((m) => m.state === 'post' || m.state === 'void').reverse();
-    if (count) count.textContent = mlCountText(sp, now, 'match', 'matches');
+    const between = loBetween(d);
+    if (count) count.textContent = between ? 'Off-season' : mlCountText(sp, now, 'match', 'matches');
     // The series, or one player stat at a time (2026-11-28), and the leagues.
     const view = lolView();
-    const views = `<div class="sp-chips lol-chips">${Object.entries(LOL_VIEWS).map(([k, name]) => `<button type="button" class="sp-chip${k === view ? ' on' : ''}" data-action="lol-stat" data-stat="${k}" aria-pressed="${k === view}">${esc(name)}</button>`).join('')}</div>`;
-    const chips = have.length > 1 ? `<div class="sp-chips lol-chips">${['all', ...have].map((k) => `<button type="button" class="sp-chip${k === lg ? ' on' : ''}" data-action="lol-league" data-league="${k}" aria-pressed="${k === lg}">${k === 'all' ? 'All' : esc(k)}</button>`).join('')}</div>` : '';
+    const views = `<div class="nb-ctl uf-mk lo-mk"><span class="nb-ck" id="lolMkLbl">Market</span><div class="rf-seg" role="group" aria-labelledby="lolMkLbl">${Object.entries(LOL_VIEWS).map(([k, name]) => `<button type="button" class="pk-sz${k === view ? ' on' : ''}" data-action="lol-stat" data-stat="${k}" aria-pressed="${k === view}">${esc(name)}</button>`).join('')}</div></div>`;
     const group = (title, list) => (list.length ? `<div class="lol-day"><h3 class="ufc-seg-h">${esc(title)}</h3>${list.map((m) => lolMatchHtml(m, view)).join('')}</div>` : '');
     const dayOf = (m) => ptDayOf(Date.parse(m.start));
     const days = [...new Set(table.map(dayOf))];
     const none = d.error ? `The board is unavailable (${d.error}).` : !sp.shown.length ? lolNoneText(d, lg, on.length + past.length > 0) : '';
-    grid.innerHTML = views + chips + (view === 'ml' ? lolRecordHtml(d) : lolPropsRecordHtml(d, view))
-      + group('Under way', on)
-      + days.map((dy) => group(propDayTitle(dy, now), table.filter((m) => dayOf(m) === dy))).join('')
-      + mlLaterHtml('lol', sp, now, 'match', 'starts', 'matches')
-      + (none ? `<div class="nfl-empty">${esc(none)}</div>` : '')
-      + group('Results', past)
-      + (d.season && d.season.maps ? `<p class="lol-season">${esc(String(d.season.year))} season: ${esc(Number(d.season.maps).toLocaleString())} maps read, ${esc(String(d.season.teams))} teams.</p>` : '');
+    const n = d.next || {}, nDay = shortDay(n.start);
+    const body = between
+      ? scWaitHtml(nDay ? `Nothing to show until ${nDay}` : 'Nothing to show until the first match is scheduled',
+        `When ${n.league || 'the first league'} starts, each series shows both teams’ chances, maps played, and kills, assists and deaths lines for PrizePicks.`)
+      : (view === 'ml' ? '' : lolPropsRecordHtml(d, view))
+        + group('Under way', on)
+        + days.map((dy) => group(propDayTitle(dy, now), table.filter((m) => dayOf(m) === dy))).join('')
+        + mlLaterHtml('lol', sp, now, 'match', 'starts', 'matches')
+        + (none ? `<div class="nfl-empty">${esc(none)}</div>` : '')
+        + group('Results', past)
+        + (d.season && d.season.maps ? `<p class="lol-season">${esc(String(d.season.year))} season: ${esc(Number(d.season.maps).toLocaleString())} maps read, ${esc(String(d.season.teams))} teams.</p>` : '');
+    grid.innerHTML = `<div class="rf-top nb-top">${loLeagueChips(have, lg)}${loNextHtml(d)}</div>${loRecHtml(d)}`
+      + `<section class="rf-sec lo-ser" aria-labelledby="lolSerH">${rfHead('lolSerH', 'Series and props', 'props', between ? 'Back with the first matches' : esc(count ? count.textContent : ''))}${views}${body}</section>`;
   }
   function lolNoneText(d, lg, more) {
     const where = `${more ? 'No more' : 'No'} ${lg === 'all' ? 'LCK, LPL, LEC or LCS' : lg}`, n = d.next;
