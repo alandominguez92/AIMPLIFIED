@@ -7360,6 +7360,30 @@
     const opps = oppRowHtml(l.gs.map((e) => (e.c ? { o: e.o, c: e.c } : e.o)), (x.spec && x.spec.sport) || x.sport, 'sq');
     return opps ? `<span class="rf-sqw">${rfSquares(l)}${opps}</span>` : rfSquares(l);
   }
+  // A moneyline leg's last five on its row (2026-12-12, the owner: "show the moneyline and teams played on
+  // the Picks tab too"): the picked side's W/L, oldest to latest, each over the club it played: the
+  // team-form read for the NBA, NHL, NFL and soccer (soccer's clubs by ESPN id, socClub), the fighter's
+  // last fights for UFC, the team's last series for LoL (both on the leg). The best moneyline's card
+  // already shows both clubs' last five whole (rfFormCol).
+  function rfMlFormHtml(x) {
+    const sp = (x.spec && x.spec.sport) || x.sport, t = Date.parse(x.commence || '');
+    // "L3" for a fighter with three fights in the history: the count shown is the count there.
+    const wrap = (inner, rec, n) => (inner ? `<span class="rf-l10 rf-mfs">L${n}${rec ? ` <b>${esc(rec)}</b>` : ''}${inner}</span>` : '');
+    const wl = (rs) => `${rs.filter((r) => r === 'W').length}-${rs.filter((r) => r !== 'W').length}`;
+    if (sp === 'ufc') { const fs = x.ufcLast && x.ufcLast.me && x.ufcLast.me.fights; return Array.isArray(fs) && fs.length ? wrap(ufL5Html(fs.slice(0, 5)), wl(fs.slice(0, 5).map((f) => f[3])), Math.min(5, fs.length)) : ''; }
+    if (sp === 'lol') { const ss = x.lolLast && x.lolLast.me && x.lolLast.me.series; return Array.isArray(ss) && ss.length ? wrap(lolL5Html(ss), wl(ss.slice(0, 5).map((v) => (v[2] ? 'W' : 'L'))), Math.min(5, ss.length)) : ''; }
+    if (!TEAM_FORM_SPORTS.includes(sp) || !Number.isFinite(t)) return '';
+    const club = (n) => { if (sp !== 'soccer') return teamFormClub(sp, n); const k = socClub(n); return k ? teamFormClub('soccer', String(k.id)) : null; };
+    const c = club((x.spec && x.spec.player) || '');
+    if (!c) return '';
+    const other = pickGameLabel(x).split(' @ ').map(club).find((o) => o && o.code !== c.code);
+    const f = teamFormLine(c, sp, t, other ? other.code : null);
+    if (!f.last5.length) return '';
+    const xs = f.last5.slice().reverse();
+    const col = (g) => `<i class="rf-mf" title="${esc(`${g.r} ${g.s} ${g.h ? 'v' : '@'} ${g.oc}`)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'D' || g.r === 'T' ? 't' : 'l'}">${esc(g.r)}</i>`
+      + `${clubLogoPath(sp, g.o) ? clubMarkHtml(sp, g.o, 18, g.oc) : `<i class="rf-mfo">${esc(g.oc)}</i>`}</i>`;
+    return wrap(`<i class="rf-mfw" role="img" aria-label="${esc(`Last ${xs.length}, oldest first: ${xs.map((g) => `${g.r} ${g.h ? 'v' : '@'} ${g.oc}`).join(', ')}`)}">${xs.map(col).join('')}</i>`, sp === 'soccer' ? ['W', 'D', 'L'].map((k) => xs.filter((g) => g.r === k).length).join('-') : wl(xs.map((g) => g.r)), xs.length);
+  }
   function rfRowHtml(x, ctx) {
     const lg = pickLeg(x), id = esc(lg.id), team = pickIsTeam(x);
     const opened = PICK_OPEN.has(lg.id);
@@ -7372,7 +7396,7 @@
     const m = rfMeasure(x);
     const k = team ? null : rfCushion(x);
     const l = team ? null : rfLastTen(x);
-    const line2 = team ? (rfNeeds(x) ? `<span>${esc(rfNeeds(x))}</span>` : '')
+    const line2 = team ? (rfNeeds(x) ? `<span>${esc(rfNeeds(x))}</span>` : '') + rfMlFormHtml(x)
       : (k ? `<span><b>Proj ${rfNum(k.proj)}</b> <span class="${k.c > 0 ? 'rf-on' : 'rf-off'}">${rfCushText(k)}</span></span>` : '')
         + (l ? `<span class="rf-l10">L10 <b>${l.hits}/${l.gs.length}</b>${rfL10Opps(l, x)}</span>` : '')
         + legMlHtml(x);
