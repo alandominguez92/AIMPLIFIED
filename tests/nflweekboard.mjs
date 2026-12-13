@@ -51,11 +51,12 @@ const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\
 let A;
 const state = { nfl: BOARD, props: { nfl: { ...PROPS, players: [] } }, picks: { legs: [] } };
 try {
-  const F = new Function('state', 'esc', 'rfHead', 'nbMlHtml', 'scClock', 'propView', 'injOut', 'PROP_STATS', 'PROP_STRONG',
+  // 2026-12-12: + the moneyline favorites strip (nfFavsHtml) and its bar, NF_ML_MIN.
+  const F = new Function('state', 'esc', 'rfHead', 'nbMlHtml', 'scClock', 'propView', 'injOut', 'PROP_STATS', 'PROP_STRONG', 'NF_ML_MIN',
     ['ptDayOf', 'AM', 'BOOK_LABEL', 'bkLabel', 'rfAm', 'propKick', 'soccerKick', 'SC_NUM', 'scNum', 'scPlural', 'scWaitHtml', 'scDay', 'scTitle', 'propData',
-      'nfNick', 'nfMinus', 'nfSpread', 'nflWeek', 'nfDayWord', 'nfFav', 'nfPropBest', 'nfInGames', 'nflRecordHtml', 'nfJoins', 'nflMlHtml'].map(lift).join('\n')
-    + '\nreturn { nflWeek, nfSpread, nfFav, nfInGames, nflRecordHtml, nfJoins, nflMlHtml };');
-  A = F(state, esc, (id, t, s, h) => `<h2>${t}</h2><span>${h}</span>`, (mls) => `ROWS ${mls.length}`, '<svg></svg>', () => ({}), () => false, { nfl: {} }, 54);
+      'nfNick', 'nfMinus', 'nfSpread', 'nflWeek', 'nfDayWord', 'nfFav', 'nfPropBest', 'nfInGames', 'nflRecordHtml', 'nfJoins', 'nflMlHtml', 'nfFavsHtml'].map(lift).join('\n')
+    + '\nreturn { nflWeek, nfSpread, nfFav, nfInGames, nflRecordHtml, nfJoins, nflMlHtml, nfFavsHtml };');
+  A = F(state, esc, (id, t, s, h) => `<h2>${t}</h2><span>${h}</span>`, (mls) => `ROWS ${mls.length}`, '<svg></svg>', () => ({}), () => false, { nfl: {} }, 54, Number(src.match(/const NF_ML_MIN = (\d+);/)[1]));
 } catch (e) { console.log(`  FAIL  the NFL board lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
 console.log('\n-- 1. the week on the strip --');
@@ -90,9 +91,20 @@ const mon = text(A.nflMlHtml(wk, wk.list.find((x) => x.homeAb === 'JAX').id, [],
 ok(/No favorite at 75%\+ within a day No favorite at 75%\+ in the rest of this week’s games\./.test(mon), `Monday's game, a 72% favourite: "${mon}"`);
 ok(A.nflMlHtml(wk, 'all', [lions], NOW) === 'ROWS 1', 'with Picks\' favourite: its row');
 
+console.log('\n-- 4b. the moneyline favorites (2026-12-12, the owner: "show the moneyline favorites on the NFL tab too") --');
+ok(Number(read('worker.js').match(/nfl_ml: \{ sport: 'nfl', label: 'NFL moneyline favourite', min: (\d+) \}/)[1]) === Number(src.match(/const NF_ML_MIN = (\d+);/)[1]), 'the bar is Picks\' (nfl_ml in worker.js)');
+const mlFavs = text(A.nfFavsHtml(wk, 'all', [lions], NOW));
+console.log(`        ${mlFavs}`);
+ok(mlFavs === 'Moneyline favorites · 75%+ go on Picks Bears v Dolphins · −1560 DK · Sun 10:00 AM · not on Picks yet 92.5% Lions v Titans · −530 BR · Sun 10:00 AM · on Picks 80.9% '
+  + 'Seahawks v Giants · −450 MGM · Sun 1:25 PM · joins Picks today afternoon 79.5% 11 more games have their favorite under 75%: the closest is Jaguars at 72.4% (−278 BR).',
+  'the week\'s favorites at 75%+, likeliest first: on Picks, not yet, or when they join; the rest counted, the closest named');
+const jax = text(A.nfFavsHtml(wk, wk.list.find((x) => x.homeAb === 'JAX').id, [], NOW));
+ok(jax === 'Moneyline favorites · 75%+ go on Picks No favorite at 75%+ this week: the closest is Jaguars at 72.4% (−278 BR).', `one game picked, under the bar: "${jax}"`);
+
 console.log('\n-- 5. the tab --');
 const rn = lift('renderNfl');
-ok(/nflRecordHtml\(d\.record\)\}\$\{nbControlsHtml\(\)\}\$\{quiet \? nflTonightHtml\(wk, now\) : ''\}\$\{nflStripHtml\(wk, game\)\}\$\{nbJumpHtml\(NFL_JUMPS\)\}/.test(rn),
+// 2026-12-12: the favorites strip between the amber card and the games strip (section 4b).
+ok(/nflRecordHtml\(d\.record\)\}\$\{nbControlsHtml\(\)\}\$\{quiet \? nflTonightHtml\(wk, now\) : ''\}\$\{d\.error \? '' : nfFavsHtml\(wk, game, mls, now\)\}\$\{nflStripHtml\(wk, game\)\}\$\{nbJumpHtml\(NFL_JUMPS\)\}/.test(rn),
   'the record, the controls with Last games, the amber card on a quiet day, the week\'s games, the jump menu');
 ok(/nflLegsHtml\(wk, game, legs\.concat\(mls\), ctx, now\) \+ nbSearchHtml\(game, wk\.list\) \+ nflPriceHtml\(wk, game, now\) \+ nbHotHtml\(game, wk\.list\) \+ nflMlHtml\(wk, game, mls, now\)/.test(rn),
   'Top legs (props and favourites), Search props, Prices, Hot players, Moneylines');

@@ -5905,6 +5905,26 @@
   }
   // Moneylines: Picks' favourites at 75%+ within a day; with none, the likeliest within a day and the
   // big favourites still to come, with the day they join Picks.
+  // The moneyline favorites (2026-12-12, the owner: "show the moneyline favorites on the NFL tab too",
+  // as the UFC tab's): each game's sharp-book favorite at Picks' bar (nfl_ml in worker.js, 75%+) this
+  // week, likeliest first, with its best price and kickoff, on Picks now or when it joins (a day before
+  // kickoff); the games under the bar counted below, the closest named.
+  const NF_ML_MIN = 75;
+  function nfFavsHtml(wk, game, mls, now) {
+    const all = wk.list.filter((g) => game === 'all' || g.id === game).map(nfFav).filter(Boolean);
+    if (!all.length) return '';
+    const on = all.filter((f) => f.fair >= NF_ML_MIN).sort((a, b) => b.fair - a.fair);
+    const under = all.filter((f) => f.fair < NF_ML_MIN).sort((a, b) => b.fair - a.fair);
+    const onPicks = (f) => mls.some((x) => nfInGames(x, [f.g]));
+    const opp = (f) => (f.code === (f.g.b || f.g).home ? f.g.awayNick : f.g.homeNick);
+    const tile = (f) => {
+      const t = Date.parse(f.g.commence), j = nfJoins(t, now);
+      const when = onPicks(f) ? 'on Picks' : j === 'now' ? 'not on Picks yet' : `joins Picks ${j}`;
+      return `<div class="uf-st uf-fav"><div><b>${esc(f.nick)}</b><span>${esc([`v ${opp(f)}`, f.price != null ? `${rfAm(f.price)} ${bkLabel(f.book)}` : '', soccerKick(f.g.commence), when].filter(Boolean).join(' · '))}</span></div><em>${esc(String(f.fair))}%</em></div>`;
+    };
+    const foot = under.length ? `<p class="uf-fnote">${on.length ? `${scTitle(scNum(under.length))} more ${under.length === 1 ? 'game has its' : 'games have their'} favorite under ${NF_ML_MIN}%` : `No favorite at ${NF_ML_MIN}%+ this week`}: the closest is ${under[0].nick} at ${under[0].fair}% (${rfAm(under[0].price)} ${bkLabel(under[0].book)}).</p>` : '';
+    return `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${NF_ML_MIN}%+ go on Picks</span>${on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : ''}${foot}</div>`;
+  }
   function nflMlHtml(wk, game, mls, now) {
     if (mls.length) return nbMlHtml(mls, 'all', 'Favorites at 75%+ within a day');
     const head = rfHead('nflMlH', 'Moneylines', 'ml', 'Favorites at 75%+ within a day');
@@ -5944,7 +5964,7 @@
     const g0 = wk.days[0] ? wk.list.filter((g) => ptDayOf(Date.parse(g.commence)) === wk.days[0]) : [];
     const top0 = nfPropBest(g0)[0];
     const quiet = g0.length && !d.error && !props.concat(tabMlCardLegs('nfl_ml', now)).some((x) => nfInGames(x, g0)) && !(top0 && top0.ch >= PROP_STRONG);
-    grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : nflRecordHtml(d.record)}${nbControlsHtml()}${quiet ? nflTonightHtml(wk, now) : ''}${nflStripHtml(wk, game)}${nbJumpHtml(NFL_JUMPS)}</div>`
+    grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : nflRecordHtml(d.record)}${nbControlsHtml()}${quiet ? nflTonightHtml(wk, now) : ''}${d.error ? '' : nfFavsHtml(wk, game, mls, now)}${nflStripHtml(wk, game)}${nbJumpHtml(NFL_JUMPS)}</div>`
       + nflLegsHtml(wk, game, legs.concat(mls), ctx, now) + nbSearchHtml(game, wk.list) + nflPriceHtml(wk, game, now) + nbHotHtml(game, wk.list) + nflMlHtml(wk, game, mls, now);
     for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !grid.querySelector(b.dataset.to);
   }
