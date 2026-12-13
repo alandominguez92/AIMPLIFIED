@@ -7244,8 +7244,13 @@
   // show the money line and the teams played against"): a small mark each, its code where it has none,
   // oldest first as the row is. Columns as the row's: cls picks the row's geometry (CSS .opp-row).
   function oppRowHtml(opps, sport, cls = '') {
-    if (!Array.isArray(opps) || !opps.some(Boolean)) return '';
-    const cell = (o) => `<span class="opp-c">${o && sport && clubLogoPath(sport, o) ? clubMarkHtml(sport, o, 16) : esc(String(o || '').slice(0, 3))}</span>`;
+    if (!Array.isArray(opps) || !opps.some((x) => x && (typeof x !== 'object' || x.o || x.c))) return '';
+    // A soccer club comes as { o, c }: its code the word, its ESPN id the crest (2026-12-12, the soccer tab).
+    const cell = (x) => {
+      const o = x && typeof x === 'object' ? x.o : x, c = x && typeof x === 'object' ? x.c : null;
+      return `<span class="opp-c">${c && sport && clubLogoPath(sport, c) ? clubMarkHtml(sport, c, 16, o || undefined)
+        : o && sport && clubLogoPath(sport, o) ? clubMarkHtml(sport, o, 16) : esc(String(o || '').slice(0, 3))}</span>`;
+    };
     return `<span class="opp-row${cls ? ` ${cls}` : ''}" style="--opp-n:${opps.length}" aria-hidden="true">${opps.map(cell).join('')}</span>`;
   }
   // A player leg's game moneyline (the same day): the side the sharp books favour, its price and its
@@ -7264,6 +7269,16 @@
       const h = g.pickSide === 'home', p = h ? g.homeFair : g.awayFair;
       return typeof p === 'number' ? { sp, team: h ? g.home : g.away, p, odds: (h ? g.homePrice : g.awayPrice) ?? null } : null;
     }
+    if (sp === 'soccer') {
+      // The board keys a fixture by the odds feed's id, a props leg by ESPN's match (socMatchOf joins them).
+      const all = b.games.concat(Array.isArray(b.later) ? b.later : []);   // tomorrow's fixtures are in later, as socFixtures reads them
+      const g = all.find((y) => String(y.id) === String(s.gamePk)) || all.find((y) => { const m = socMatchOf(y); return m && String(m.id) === String(s.gamePk); });
+      const fav = g && Array.isArray(g.oneXtwo) ? g.oneXtwo.filter((o) => o.selection !== 'Draw' && typeof o.fair === 'number').sort((a, c) => c.fair - a.fair)[0] : null;
+      // Named by the club code the row's own line uses (RSO, ATM), where the props read has the fixture.
+      const m = fav ? socMatchOf(g) : null;
+      const code = m ? (fav.selection === g.home ? m.home : fav.selection === g.away ? m.away : null) : null;
+      return fav ? { sp, team: fav.selection, code: code || null, p: fav.fair, odds: typeof fav.price === 'number' ? fav.price : null } : null;
+    }
     if (sp === 'nfl') {
       const g = b.games.find((y) => `${y.away} @ ${y.home}` === String(s.gamePk || '').split('|')[0]);
       if (!g || typeof g.home_fair !== 'number' || typeof g.away_fair !== 'number') return null;
@@ -7276,7 +7291,7 @@
   function legMlHtml(x) {
     const m = legGameMl(x);
     if (!m) return '';
-    const nick = m.sp === 'nhl' ? nhlNick(m.team) : m.sp === 'nba' ? nbaNick(m.team) : String(m.team);
+    const nick = m.sp === 'nhl' ? nhlNick(m.team) : m.sp === 'nba' ? nbaNick(m.team) : m.sp === 'soccer' ? m.code || shortClub(m.team) : String(m.team);
     const price = typeof m.odds === 'number' ? ` ${rfAm(m.odds)}` : '';
     return `<span class="rf-px rf-gml" title="${esc(`The game's moneyline: ${nick} favored by the sharp books, ${r1(m.p)}% to win${price ? ` at${price}` : ''}`)}">ML ${esc(nick)}${price} · ${Math.round(m.p)}%</span>`;
   }
@@ -7339,7 +7354,7 @@
   // Under: the projection and its cushion, his last ten as squares over the clubs he played, the
   // game's moneyline; then the chips.
   function rfL10Opps(l, x) {
-    const opps = oppRowHtml(l.gs.map((e) => e.o), (x.spec && x.spec.sport) || x.sport, 'sq');
+    const opps = oppRowHtml(l.gs.map((e) => (e.c ? { o: e.o, c: e.c } : e.o)), (x.spec && x.spec.sport) || x.sport, 'sq');
     return opps ? `<span class="rf-sqw">${rfSquares(l)}${opps}</span>` : rfSquares(l);
   }
   function rfRowHtml(x, ctx) {
@@ -8585,7 +8600,7 @@
   function trendOppsOf(t) {
     const gs = trendGamesOf(t);
     const n = Array.isArray(t.vals) ? t.vals.length : 0;
-    return n && gs.length >= n ? gs.slice(-n).map((e) => e.o) : null;
+    return n && gs.length >= n ? gs.slice(-n).map((e) => (e.c ? { o: e.o, c: e.c } : e.o)) : null;
   }
   // A leg's last games drawn as bars, with a row of hit rates over them (2026-11-30, the design
   // review's step 3): the last 5, 10 and 20, the season and tonight's opponent, each against the
@@ -10134,9 +10149,11 @@
       ? `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button>`
       : `<button type="button" class="rf-ib rf-star" data-action="pr-row" data-key="${esc(key)}" aria-label="Set PrizePicks' line for ${esc(p.name)} first">${rfStarSvg}</button>`;
     const chev = out ? '' : `<button type="button" class="rf-ib rf-chev lc-nb" data-action="pr-row" data-key="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} ${esc(p.name)}'s last 10 games">${open ? '▴' : '▾'}</button>`;
-    const sq = last10.length ? `<span class="rf-l10">L10 <b>${hits}/${last10.length}</b><span class="rf-sq" role="img" aria-label="${esc(`${v.side} ${v.line} in ${hits} of his last ${last10.length}, oldest first: ${last10.join(', ')}`)}">${last10.map((x) => `<i class="${pickHit(x) ? 'h' : 'm'}"></i>`).join('')}</span></span>`
+    // The clubs he played under the squares, and the game's moneyline (2026-12-12): as Picks' rows.
+    const rowOpps = last10.length && Array.isArray(v.games) && v.games.length >= last10.length ? oppRowHtml(v.games.slice(-last10.length).map((e) => e.o), sport, 'sq') : '';
+    const sq = last10.length ? `<span class="rf-l10">L10 <b>${hits}/${last10.length}</b>${rowOpps ? '<span class="rf-sqw">' : ''}<span class="rf-sq" role="img" aria-label="${esc(`${v.side} ${v.line} in ${hits} of his last ${last10.length}, oldest first: ${last10.join(', ')}`)}">${last10.map((x) => `<i class="${pickHit(x) ? 'h' : 'm'}"></i>`).join('')}</span>${rowOpps ? `${rowOpps}</span>` : ''}</span>`
       : none ? `<span class="rf-l10">L10 <b>—</b><span class="rf-sq nb-sq0" aria-hidden="true">${'<i></i>'.repeat(10)}</span></span>` : '';
-    const r2 = out ? '' : (c != null ? `<span><b>Proj ${rfNum(v.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${v.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span>` : v.proj != null ? `<span><b>Proj ${rfNum(v.proj)}</b></span>` : '') + sq;
+    const r2 = out ? '' : (c != null ? `<span><b>Proj ${rfNum(v.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${v.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span>` : v.proj != null ? `<span><b>Proj ${rfNum(v.proj)}</b></span>` : '') + sq + legMlHtml({ spec: { sport, gamePk: g.id } });
     const gs = v.games.slice(-10);
     const tonight = p.team && p.team === g.homeAb ? g.awayAb : p.team && p.team === g.awayAb ? g.homeAb : null;
     const chart = open && gs.length && !none ? `<div class="nb-pchart"><div class="nb-chh"><span>Last ${gs.length}, oldest → latest</span><span>Line ${esc(String(v.line))}</span></div>`
@@ -12628,6 +12645,12 @@
     const step = r.stat === 'passes' ? 1 : 0.5;
     // The player's last starts at the line (main's eb79c0d, Dec 10), shown with the setter when the row is opened.
     const st = open ? socTrendOf(m, String(r.id), r.stat, l.line, l.side, r.opp) : null;
+    // Closed too (2026-12-12, the owner: "show the moneyline and teams played on the soccer tab too"):
+    // his last ten as squares over the clubs he played, then the fixture's moneyline, as the other tabs' rows.
+    const t10 = socTrendOf(m, String(r.id), r.stat, l.line, l.side, r.opp);
+    const l10 = t10 ? rfLastTen({ trend: t10 }) : null;
+    const sq = l10 ? `<span class="rf-l10">L10 <b>${l10.hits}/${l10.gs.length}</b>${rfL10Opps(l10, { sport: 'soccer' })}</span>` : '';
+    const ml = legMlHtml({ spec: { sport: 'soccer', gamePk: m.id } });
     const trend = st ? `<div class="nb-pchart">${trendHtml(st, { stat: SOC_STAT[r.stat] || r.stat, opp: r.opp || null, sport: 'soccer',
       lineWord: state.socSaved && state.socSaved[key] === l.line ? 'Your line' : 'Line' })}</div>` : '';
     const setter = open ? `<div class="sp-set nb-set"><span class="sp-sh"><span class="sp-lbl">PrizePicks line</span><span class="sp-both">Under ${pct0(l.ch.under)} · Over ${pct0(l.ch.over)}</span></span><span class="sp-line">`
@@ -12641,7 +12664,7 @@
       + `<span class="rf-m${l.p - be > 1 ? ' up' : ''}"><b>${pct0(l.p)}</b><span>Chance</span></span>`
       + `<button type="button" class="rf-ib rf-chev" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Set'} PrizePicks' line for ${esc(r.player)}">${open ? '▴' : '▾'}</button>`
       + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button></div>`
-      + (c != null ? `<div class="rf-r2"><span><b>Proj ${rfNum(r.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${l.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span></div>` : '')
+      + (c != null || sq || ml ? `<div class="rf-r2">${c != null ? `<span><b>Proj ${rfNum(r.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${l.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span>` : ''}${sq}${ml}</div>` : '')
       + (chips.length ? `<div class="rf-chips">${chips.join('')}</div>` : '') + trend + setter + '</li>';
   }
   function socSearchHtml(fx, game, now) {

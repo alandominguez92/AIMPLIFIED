@@ -92,5 +92,32 @@ ok(/oppRowHtml\(r\.opps, 'nba'\)/.test(liftFrom(src, 'rfHotHtml', '  ')) && /opp
 ok(/oppRowHtml\(m\.o10, nbSp\)/.test(liftFrom(src, 'nbHotCardHtml', '  ')) && /oppRowHtml\(m\.o10, sport, 'tb'\)/.test(liftFrom(src, 'hotBoxesHtml', '  ')), 'the tabs\' Hot cards');
 ok(/\.opp-row \{ --opp-n:10; display:grid; grid-template-columns:repeat\(var\(--opp-n\)/.test(css), 'a column a game, as the row above it');
 
+// The soccer tab (2026-12-12, later: "show the moneyline and teams played on the soccer tab too"), on the
+// live /api/soccer-board (19:35 UTC) and /api/soccer-props (21:11 UTC) of the same day: Andrés García
+// (GET @ RSO, Sunday) has the fixture's moneyline from the board's later list, named by the row's code.
+console.log('\n-- 5. the soccer tab --');
+const SB = JSON.parse(read('tests/fixtures/soccerboard-20261212.json')), SPR = JSON.parse(read('tests/fixtures/soccerprops-20261212.json'));
+let S;
+try {
+  S = new Function('state', 'esc', 'rfAm', 'nhlNick', 'nbaNick', 'r1', 'pickIsTeam', 'clubLogoPath', 'clubMarkHtml',
+    ['socNorm', 'socMatchOf', 'CLUB_DROP', 'shortClub', 'oppRowHtml', 'legGameMl', 'legMlHtml'].map((n) => liftFrom(src, n, '  ')).join('\n') + '\nreturn { legGameMl, legMlHtml, oppRowHtml };')(
+    { soccer: SB, socProps: SPR }, esc, rfAm, nhlNick, nhlNick, (v) => Math.round(v * 10) / 10, (x) => (x.spec || {}).market === 'ml',
+    (sp, c) => (/^\d+$/.test(String(c)) ? `soccer/500/${c}.png` : null), (sp, c, size, label) => `<img data-c="${c}" data-l="${label}">`);
+} catch (e) { ok(false, `the soccer helpers lift out of app.js (${e.message})`); }
+if (S) {
+  const rso = SPR.matches.find((m) => m.home === 'RSO' && m.away === 'GET');
+  const chip = text(S.legMlHtml({ spec: { sport: 'soccer', gamePk: rso.id } }));
+  ok(/^ML (RSO|GET) [−+]\d+ · \d+%$/.test(chip), `a props fixture (ESPN's id) finds its board fixture in later: "${chip}"`);
+  const fav = S.legGameMl({ spec: { sport: 'soccer', gamePk: rso.id } });
+  const g = SB.later.find((y) => y.home === 'Real Sociedad' && /Getafe/.test(y.away));
+  const best = g.oneXtwo.filter((o) => o.selection !== 'Draw').sort((a, b) => b.fair - a.fair)[0];
+  ok(fav && fav.p === best.fair && fav.odds === best.price && fav.code === (best.selection === g.home ? 'RSO' : 'GET'), 'the likelier winner of the two, its fair and price; the draw is never named');
+  const row = S.oppRowHtml([{ o: 'MIL', c: '103' }, 'INT', null], 'soccer', 'sq');
+  ok(/data-c="103" data-l="MIL"/.test(row) && /<span class="opp-c">INT<\/span>/.test(row), "a soccer club's crest by its ESPN id, its code where it has none");
+}
+ok(/const sq = l10 \? `<span class="rf-l10">L10[^]*rfL10Opps\(l10, \{ sport: 'soccer' \}\)/.test(liftFrom(src, 'socSearchRowHtml', '  '))
+  && /\$\{sq\}\$\{ml\}<\/div>/.test(liftFrom(src, 'socSearchRowHtml', '  ')), 'soccer search rows: his last ten over the clubs, then the moneyline, closed or open');
+ok(/rowOpps \? '<span class="rf-sqw">' : ''/.test(src) && /\+ sq \+ legMlHtml\(\{ spec: \{ sport, gamePk: g\.id \} \}\);/.test(src), 'the NBA, NHL and NFL search rows the same, the clubs under the squares (not beside them)');
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
