@@ -11054,6 +11054,21 @@ async function picksCandidates(env, now) {
     return !(i && i.out);
   });
   await nhlLegGoalies(db, kept).catch(() => null);
+  // Each player leg's game moneyline (2026-12-12, the owner: "i want every pick to show the money
+  // line"): the side the sharp books favour, its chance and price, from the game-line log read above
+  // (gm), so no read of its own. The NFL's rows key a game by matchup and day, as its legs do.
+  const gmOf = new Map();
+  for (const r of gm) {
+    if (r.market !== 'h2h' || r.win_prob == null || !r.pick || !['nba', 'nhl', 'nfl', 'soccer'].includes(r.sport)) continue;
+    gmOf.set(r.sport === 'nfl' ? `nfl:${NFL_ABBR[r.away] || r.away} @ ${NFL_ABBR[r.home] || r.home}|${ptDateOf(Date.parse(r.commence))}` : `${r.sport}:${r.game_id}`, r);
+  }
+  for (const l of kept) {
+    const s = l.spec || {};
+    if (!s.sport || s.market === 'ml') continue;
+    const r = gmOf.get(`${s.sport}:${s.gamePk}`);
+    const price = r ? (r.close_price != null ? r.close_price : r.entry_price) : null;
+    if (r) l.gameMl = { pick: r.pick, p: round1(r.win_prob), odds: price == null ? null : price };
+  }
   return { legs: kept, unavailable };
 }
 
@@ -12014,6 +12029,8 @@ async function picksBoard(env) {
       ...(l.goalies ? { goalies: l.goalies } : {}),
       ...(hists.has(l.legId) ? { hist: hists.get(l.legId) } : {}),
       ...(trends.has(l.legId) ? { trend: trends.get(l.legId) } : {}),
+      // Its game's moneyline favourite (2026-12-12): shown on every player leg.
+      ...(l.gameMl ? { gameMl: l.gameMl } : {}),
     }; };
     out.legs = list.map(shown);
     out.ppPool = pool.map(shown);
@@ -16912,7 +16929,7 @@ function nbaHotEarlyRuns(st, priors, rankOf, team, opp) {
       let run = 0;
       for (let j = p.games.length - 1; j >= 0 && nbaStat(p.games[j], market) > lastSeason; j--) run++;
       if (run >= NBA_HOT_RUN) markets.push({ market, run, rank: Math.round(rank * 1000) / 1000, of: rankOf(market, false).size, lastSeason,
-        last5: round1(avg(p.games.slice(-5).map((b) => nbaStat(b, market)))), ...hotBoxes(p.games.map((b) => nbaStat(b, market)), lastSeason) });
+        last5: round1(avg(p.games.slice(-5).map((b) => nbaStat(b, market)))), ...hotBoxes(p.games.map((b) => nbaStat(b, market)), lastSeason, p.games.map((b) => b.opp)) });
     }
     if (markets.length) out.push({ id: p.id, name: p.name, markets, role: pr.min != null && min5 - pr.min >= NBA_HOTLIST_ROLE_MIN ? { min: round1(min5), before: pr.min } : null });
   }
@@ -16933,7 +16950,7 @@ function nbaHotList(box, allowed, games, now, priors) {
     for (const [team, opp, oppName, isHome] of [[g.homeAb, g.awayAb, g.away, true], [g.awayAb, g.homeAb, g.home, false]]) {
       for (const c of nbaHotCandidates(box, rankOf, team, opp, null, NBA_HOTLIST_MARKETS)) {
         const markets = Object.entries(c.markets).filter(([, m]) => m.run >= NBA_HOT_RUN).map(([market, m]) => ({ market, run: m.run, rank: m.rank, of: rankOf(market, false).size,
-          seasonAvg: m.seasonAvg, last5: m.last5, gp: box.players.get(c.id).games.length, ...hotBoxes(box.players.get(c.id).games.map((b) => nbaStat(b, market))) }));
+          seasonAvg: m.seasonAvg, last5: m.last5, gp: box.players.get(c.id).games.length, ...hotBoxes(box.players.get(c.id).games.map((b) => nbaStat(b, market)), null, box.players.get(c.id).games.map((b) => b.opp)) }));
         if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: cause.get(c.id) || null, role: null, markets });
       }
       for (const c of nbaHotEarlyRuns(box, priors, rankOf, team, opp)) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: null, role: c.role, markets: c.markets });
@@ -16981,7 +16998,7 @@ async function nbaHotBoard(db, legs, injDays, now) {
       // A stat the replays never ran (NBA_HOTLIST_MARKETS past the log's seven) says neither.
       const tested = NBA_HOT_TESTED.includes(m.market);
       return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, lastSeason: m.lastSeason, last5: m.last5,
-        line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, tested,
+        line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), tested,
         goesOn: tested ? nbaHotGoesOn(m) : null, read: !tested || early || m.lastSeason != null ? null : nbaHotRead(m.rank, cleared, !!p.outs) };
     }).sort((a, b) => soft(b) - soft(a) || b.run - a.run);
     base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs: p.outs, role: p.role, inj: inj && inj.status ? inj : undefined, markets });
@@ -17028,12 +17045,15 @@ function hotRunAbove(vals, avg) {
 // A run's last ten games against what it is measured by (2026-11-03, the owner's call): `up` 1 or
 // 0 for each, null for a game too early to count. `prior` last season's average; without one, his
 // own going into the game, from the game hotRunOwn starts counting.
-function hotBoxes(vals, prior) {
+// opps (2026-12-12, the owner: "for hot players let's add teams played against too"): the club each
+// game was against, game for game beside vals; o10 the last ten's, under the boxes on the page.
+function hotBoxes(vals, prior, opps) {
   const sums = [0];
   vals.forEach((v, i) => sums.push(sums[i] + v));
   const from = Math.max(0, vals.length - 10), last10 = vals.slice(from);
   const beat = (v, j) => (prior != null ? (v > prior ? 1 : 0) : j >= NBA_HOT_AVG_FROM ? (v > sums[j] / j ? 1 : 0) : null);
-  return { last10, up: last10.map((v, i) => beat(v, from + i)) };
+  const o10 = Array.isArray(opps) && opps.length === vals.length ? opps.slice(from).map((o) => o || null) : null;
+  return { last10, up: last10.map((v, i) => beat(v, from + i)), ...(o10 && o10.some(Boolean) ? { o10 } : {}) };
 }
 const hotSoft = (p) => p.markets[0].third === 'soft', hotBest = (p) => Math.max(...p.markets.map((m) => m.run));
 const hotSort = (list) => list.sort((a, b) => hotSoft(b) - hotSoft(a) || !!a.role - !!b.role || hotBest(b) - hotBest(a) || Date.parse(a.commence) - Date.parse(b.commence));
@@ -17090,7 +17110,7 @@ function hotListBuild({ rows, allowedRows = rows, stat, markets, slate, now, pri
         if ([...played.get(team)].filter((d) => d > last).length > missedMax) continue;
         const out = [];
         for (const market of markets) {
-          const vals = p.games.map((x) => stat(x, market)).filter((v) => v != null);
+          const counted = p.games.filter((x) => stat(x, market) != null), vals = counted.map((x) => stat(x, market));
           if (vals.length < NBA_HOTLIST_EARLY || !regular(p.games, market)) continue;
           const rank = ranks(market, day).get(opp);
           if (rank == null) continue;
@@ -17100,7 +17120,7 @@ function hotListBuild({ rows, allowedRows = rows, stat, markets, slate, now, pri
           if (run < NBA_HOT_RUN) continue;
           const of = ranks(market, day).size;
           out.push({ market, run, pos: Math.round((1 - rank) * (of - 1)) + 1, of, third: nbaHotThird(rank), last5: round2(mean(vals.slice(-5))),
-            seen: vals.length, ...hotBoxes(vals, prior), ...(prior == null ? { seasonAvg: round2(mean(vals)) } : { lastSeason: round2(prior) }),
+            seen: vals.length, ...hotBoxes(vals, prior, counted.map((x) => x.opp)), ...(prior == null ? { seasonAvg: round2(mean(vals)) } : { lastSeason: round2(prior) }),
             ...(ranksFrom < NBA_HOTLIST_EARLY ? { ranksOn: ranksFrom } : {}) });
         }
         if (!out.length) continue;

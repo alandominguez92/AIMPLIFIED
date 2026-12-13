@@ -50,7 +50,7 @@ const clockAt = (iso) => { const t = Date.parse(iso), D = Date; return class ext
 let F;
 try {
   F = new Function('state', 'esc', 'Date', 'nbaNick', 'avatarHtml',
-    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotList', 'rfHotHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
+    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotList', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
       'rfAm', 'rfUnits', 'AM', 'rfLastNightHtml', 'rfCushion', 'PP_BREAK_EVEN', 'pct0', 'pickIsTeam', 'rfMeasure'].map(lift).join('\n')
     + '\nreturn { rfHotList, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
 } catch (e) { console.log(`  FAIL  the refresh lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }

@@ -192,7 +192,7 @@ function lift(name) {
 }
 const names = ['TEAM_COLORS', 'MLB_TEAM_ID', 'NHL_PHOTO_SEASON', 'headshotUrl', 'teamMarkUrl', 'initialsOf', 'avatarHtml', 'LEG_OFFERS', 'offerLeg',
   'PICK_BOARD', 'PICK_SPORT', 'pickLeg', 'pct0', 'AM', 'soccerKick', 'pickIsTeam', 'pickTeamCode', 'pickTeamTag', 'miniBar', 'projLineHtml', 'mlChanceLineHtml', 'mlStakeTitle', 'pickBarHtml', 'RING_C', 'chanceRingSvg', 'pickFace', 'ptDayOf', 'pickMoved',
-  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml',
+  'trendTag', 'readAgeTag', 'INJ_ROLE_WORD', 'injRoleText', 'injuryTag', 'goalieNote', 'PROP_MIN_MOVE', 'legMinutes', 'toiText', 'minutesTagHtml', 'trendBarsHtml', 'trendOppsOf', 'oppRowHtml',
   'PROP_STATS', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'NFL_CODE_NICK', 'trendGamesOf', 'trendFromGames', 'trendAtLeg', 'trendWindows', 'trendRateCls', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'trendChartHtml', 'trendHtml',
   'legOppCode', 'legStatWord', 'TEAM_FORM_SPORTS', 'tfKey', 'teamFormClub', 'teamFormLine', 'teamRestText', 'teamFormMeets', 'teamFormHtml', 'teamFormInjOf', 'mlGameInj', 'legVenue', 'legTrendHtml', 'trendLookHtml', 'propData', 'propGames', 'propVals', 'propTrend',
   'impPct', 'priceSparkHtml', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'stakeTxt', 'moneyTxt', 'pickEdgeHtml',
@@ -287,7 +287,8 @@ ok(!/class="lgm"/.test(tkSimple) && /over in 8 of last 10/.test(text(tkSimple)),
 state.trendLook = 'squares';
 const tkSq = card(tkX, false);
 delete state.trendLook;
-ok(tkSq.includes(F.trendBarsHtml(tkThen)) && !/class="lgm"/.test(tkSq), 'set to Squares: the boxes exactly as before, and no bars');
+// 2026-12-12: the boxes carry the clubs he played under them (tests/legmlopps.mjs), each as its mark.
+ok(tkSq.includes(F.trendBarsHtml(tkThen, 'nhl')) && /class="opp-row tb"/.test(tkSq) && !/class="lgm"/.test(tkSq), 'set to Squares: the boxes, the clubs he played under them, and no bars');
 const djCard = card(djX, false);
 const djVs = djRows.filter((b) => b.opp === 'CHA');
 ok(tnMark('CHA', 'nba/500/cha.png').test(djCard) && (djVs.length ? new RegExp(`<span class="lgm-wk">v CHA<\\/span><b class="lgm-wr">\\d+%<\\/b><span class="lgm-wn">${djVs.filter((b) => b.blk > 0.5).length}/${djVs.length}<`).test(djCard) : !/<span class="lgm-wk">v CHA</.test(djCard)),

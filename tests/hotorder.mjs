@@ -28,8 +28,8 @@ const sharpTag = (p) => (typeof p === 'number' ? `<span class="tc-sharp">sharp $
 const miniBar = new Function(`${app.match(/  function miniBar\(fill, tick, axisPct\) \{[\s\S]*?\n  \}\n/)[0]} return miniBar;`)();
 const OUT_FNS = new Function(app.match(/const injOut = .*\n/)[0] + app.match(/const outLast = .*\n/)[0] + 'return [injOut, outLast];')();
 const [injOut] = OUT_FNS;
-const [nbaCard, card] = new Function('state', 'esc', 'nbaNick', 'sharpTag', 'miniBar', 'avatarHtml', 'soccerKick', 'nbaCardInjTag', 'injOut', 'outLast', `${sect}\nreturn [nbaHotCardHtml, hotCardHtml];`)(
-  state, esc, nbaNick, sharpTag, miniBar, (o) => `<span class="hs" data-id="${o.playerId}"></span>`, () => '5:10 PM', () => '', ...OUT_FNS);
+const [nbaCard, card] = new Function('state', 'oppRowHtml', 'esc', 'nbaNick', 'sharpTag', 'miniBar', 'avatarHtml', 'soccerKick', 'nbaCardInjTag', 'injOut', 'outLast', `${sect}\nreturn [nbaHotCardHtml, hotCardHtml];`)(
+  state, () => '' /* 2026-12-12: the clubs under the boxes, tests/legmlopps.mjs */, esc, nbaNick, sharpTag, miniBar, (o) => `<span class="hs" data-id="${o.playerId}"></span>`, () => '5:10 PM', () => '', ...OUT_FNS);
 // Each listed player and the stat of the first run under him, in page order.
 const shown = (h) => h.split('<li>').slice(1).map((li) => ({ name: (/<span class="tc-l1"><b>([^<]+)<\/b>/.exec(li) || [])[1], first: (/<span class="hot-line"><b>([^<]+)<\/b>/.exec(li) || [])[1], li }));
 const soft = (m) => m.third === 'soft';

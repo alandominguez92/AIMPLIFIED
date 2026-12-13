@@ -45,7 +45,7 @@ function lift(name) {
 const state = { entrySize: 2 };
 let P;
 try {
-  P = new Function('state', ['esc', 'PP_BREAK_EVEN', 'trendBarsHtml', 'trendGamesOf', 'trendFromGames', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legPickHtml']
+  P = new Function('state', ['esc', 'PP_BREAK_EVEN', 'trendBarsHtml', 'trendOppsOf', 'oppRowHtml', 'trendGamesOf', 'trendFromGames', 'trendWindows', 'trendRateCls', 'trendChartHtml', 'trendHtml', 'legPickHtml']
     .map(lift).join('\n') + '\nreturn { trendFromGames, trendHtml, legPickHtml };')(state);
 } catch (e) { console.log(`  FAIL  the block lifts out of app.js (${e.message})`); process.exit(1); }
 const text = (h) => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();

@@ -220,7 +220,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const state = { bank: { amount: null, cap: 5 } };
 let P;
 try {
-  P = new Function('esc', 'state', 'soccerKick', ['AM', 'BOOK_LABEL', 'bkLabel', 'moneyTxt', 'stakeTxt', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'booksHtml', 'priceCheckText', 'impPct', 'priceSparkHtml', 'trendBarsHtml'].map(alift).join('\n')
+  P = new Function('esc', 'state', 'soccerKick', ['AM', 'BOOK_LABEL', 'bkLabel', 'moneyTxt', 'stakeTxt', 'LINK_BOOK', 'STATE_SLOT', 'betLinkHtml', 'legLink', 'booksHtml', 'priceCheckText', 'impPct', 'priceSparkHtml', 'trendBarsHtml', 'trendOppsOf', 'oppRowHtml', 'trendGamesOf'].map(alift).join('\n')
     + '\nreturn { betLinkHtml, legLink, booksHtml, priceCheckText, priceSparkHtml, trendBarsHtml };')(esc, state, (iso) => iso);
 } catch (e) { console.log(`  FAIL  the page's pieces lift out of app.js (${e.message})`); process.exit(1); }
 const href = (h) => ((h.match(/href="([^"]*)"/) || [])[1] || '').replace(/&amp;/g, '&');
@@ -254,7 +254,8 @@ console.log(`  ${text(h)}`);
 // A box a game since the evening of 2026-10-29: the owner's pick of three.
 ok((h.match(/<i class="h">/g) || []).length === t.hit && (h.match(/<i class="[hm]">/g) || []).length === 5 && /class="tb-boxes"/.test(h)
   && (h.match(/<i class="[hm]">(\d+)<\/i>/g) || []).map((x) => x.replace(/<[^>]+>/g, '')).join(',') === jj.join(','), 'a box a game, oldest first, his number in each, the unders filled');
-ok(text(h) === `under 38.5 in ${t.hit} of last 5 · avg ${Math.round(jj.reduce((s, v) => s + v, 0) / 5 * 10) / 10} ${jj.join(' ')} oldest → latest`, 'and named: the line, how many went under, his average');
+// 2026-12-12: the clubs he played sit under the boxes (tests/legmlopps.mjs); the words are read without them.
+ok(text(h.replace(/<span class="opp-row[^]*?<\/span><\/span>(?=<span class="tb-cap">)/, '')) === `under 38.5 in ${t.hit} of last 5 · avg ${Math.round(jj.reduce((s, v) => s + v, 0) / 5 * 10) / 10} ${jj.join(' ')} oldest → latest`, 'and named: the line, how many went under, his average');
 // The bars' own line was .tr-line from the morning of 2026-10-29 until that
 // evening: the track record's class for a pick's line, which it pushed out of
 // place there. One rule of that name, and it is the track record's.

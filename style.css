@@ -4939,3 +4939,20 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-mbw b { color:var(--text); font-weight:700; }
 @media (max-width:640px) { .nb-pr .nb-pc2 { display:none; } .nb-pr { grid-template-areas:"g g v" "w w p"; } }
 
+/* The clubs he played under a row of his last games (2026-12-12): small marks, columns as the row's. */
+.opp-row { --opp-n:10; display:grid; grid-template-columns:repeat(var(--opp-n), minmax(0, 1fr)); gap:3px; margin-top:4px; }
+.opp-c { display:flex; justify-content:center; align-items:center; min-width:0; min-height:18px; font-family:var(--mono); font-size:var(--fsXs); letter-spacing:-.06em; line-height:1; color:var(--textFaint); overflow:hidden; }
+.opp-c .hs { --hs-size:16px; }
+.opp-c .hs.hs-none { width:auto; height:auto; border-radius:0; overflow:visible; background:none; color:inherit; }
+.opp-c .hs.hs-none .hs-mono { font:inherit; }
+.opp-row.tb { display:flex; gap:4px; max-width:340px; margin-top:3px; }
+.opp-row.tb .opp-c { flex:1 1 0; max-width:34px; }
+.rf-sqw { display:inline-flex; flex-direction:column; }
+.rf-sqw .rf-sq { gap:2px; }
+.rf-sqw .rf-sq i { width:16px; }
+.opp-row.sq { display:flex; gap:2px; margin-top:2px; }
+.opp-row.sq .opp-c { flex:0 0 16px; width:16px; min-height:16px; }
+.opp-row.sq .opp-c .hs { --hs-size:14px; }
+.rf-gml { white-space:nowrap; }
+.rf-r2 .rf-gml { font-size:12px; padding:3px 8px; border-radius:6px; }
+.opp-row.tb .opp-c .hs { --hs-size:20px; }
