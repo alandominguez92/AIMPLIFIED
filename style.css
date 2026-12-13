@@ -4963,3 +4963,9 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .uf-l5c .tf-r { font-size:var(--fsXs); line-height:1; min-width:0; }
 .uf-l5c .hs { --hs-size:20px; }
 @media (max-width:420px) { .uf-f.r .uf-l5 { justify-content:flex-start; } }
+/* A team's last five series over the teams it played (2026-12-12): small, oldest to latest. */
+.lol-l5 { display:flex; gap:4px; flex-basis:100%; margin-top:4px; font-style:normal; }
+.lol-l5c { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:30px; font-style:normal; }
+.lol-l5c .tf-r { font-size:var(--fsXs); line-height:1; min-width:0; }
+.lol-l5o { font-style:normal; font-family:var(--mono); font-size:var(--fsXs); line-height:1; color:var(--textFaint); }
+.lol-pl-ml { text-transform:none; letter-spacing:0; font-weight:500; color:var(--text3); }

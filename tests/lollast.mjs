@@ -184,5 +184,22 @@ ok(/const formBlock = ul \? ufcLastHtml\(ul\.me, ul\.opp, ul\.met, fold\)\n\s+: 
 ok(/<details class="ufl-fold"><summary>Last series/.test(app), 'the LoL tab folds it under each series to come');
 ok(P.lolLastHtml({ name: 'A', series: [] }, { name: 'B', series: [] }, [], false) === '' && /lastIn \? `<details class="ufl-fold"><summary>Last series/.test(app), 'neither with a series and no meeting: no block, no fold');
 
+// 2026-12-12, the owner: "show the moneyline and teams played on the LoL tab too": each team's last five
+// series under its name on the tab, oldest to latest, each over the team it played (its broadcast code).
+let Q;
+try { Q = new Function(lolNameSrc + '\n' + ['esc', 'ufcDay', 'LOL_CODES', 'lolShort', 'lolL5Html'].map(lift).join('\n') + '\nreturn { lolShort, lolL5Html };')(); }
+catch (e) { ok(false, `the row lifts out of app.js (${e.message})`); }
+if (Q) {
+  const ss = L0.me.series, row = Q.lolL5Html(ss), marks = row.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  console.log(`  ${L0.me.name}: ${marks}`);
+  const want = ss.slice(0, 5).reverse().map((x) => `${x[2] ? 'W' : 'L'} ${Q.lolShort(x[1])}`).join(' ');
+  ok(marks === want && row.includes(`title="${ss[0][2] ? 'W' : 'L'} ${ss[0][3]}-${ss[0][4]} v ${short(ss[0][1])}`), `oldest to latest, each over the team it played, the full name and score on hover ("${want}")`);
+  ok(Q.lolShort('Bilibili Gaming') === 'BLG' && Q.lolShort('G2 Esports') === 'G2' && Q.lolShort('Hanwha Life Esports') === 'HLE'
+    && Q.lolShort('LYON (2024 American Team)') === 'LYON' && Q.lolShort('Shifters') === 'SHI' && Q.lolShort('DN SOOPers') === 'DS', 'broadcast codes, initials for a team without one');
+  ok(Q.lolL5Html([]) === '' && Q.lolL5Html(undefined) === '', 'no series in the log: no row');
+}
+ok(/\$\{m\.state === 'pre' && m\.last && x\.name \? lolL5Html\(m\.last\[x\.name\]\) : ''\}<\/span>/.test(lift('lolMatchHtml')), 'each series to come draws it under both names');
+ok(/% to win the series<\/span>/.test(lift('lolPropsHtml')), "the kills/assists/deaths views name each team's series chance");
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

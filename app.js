@@ -11365,6 +11365,30 @@
     const metLine = said.length && !short ? `<div class="ufl-met">Last ${said.length === 1 ? 'meeting' : `${said.length} meetings`}: ${said.join('; ')}.</div>` : '';
     return `<div class="ufl${short ? ' short' : ''}"><div class="ufl-t">Last series</div>${one(a)}${one(b)}${metLine}</div>`;
   }
+  // A team's last five series under its name (2026-12-12, the owner: "show the moneyline and teams played
+  // on the LoL tab too"): W or L a series, oldest to latest as the other tabs' rows, each over the team it
+  // played, short (the log has no logos), the full name on hover. The full list stays in the fold.
+  // The codes the teams go by on broadcasts, for the 2026 log's teams; any other falls back to its
+  // initials (a one-word name to its first three letters), the full name on hover.
+  const LOL_CODES = { "Anyone's Legend": 'AL', 'BNK FEARX': 'BFX', 'Bilibili Gaming': 'BLG', Cloud9: 'C9', Dignitas: 'DIG',
+    Disguised: 'DSG', 'Dplus Kia': 'DK', 'EDward Gaming': 'EDG', FlyQuest: 'FLY', Fnatic: 'FNC', 'G2 Esports': 'G2', GIANTX: 'GX',
+    'Gen.G': 'GEN', 'HANJIN BRION': 'BRO', 'Hanwha Life Esports': 'HLE', 'Invictus Gaming': 'IG', 'JD Gaming': 'JDG', 'KT Rolster': 'KT',
+    'Karmine Corp': 'KC', 'Kiwoom DRX': 'DRX', 'LGD Gaming': 'LGD', 'LNG Esports': 'LNG', LYON: 'LYON', 'Movistar KOI': 'MKOI',
+    'Natus Vincere': 'NAVI', 'Ninjas in Pyjamas.CN': 'NIP', 'Nongshim RedForce': 'NS', 'SK Gaming': 'SK', Sentinels: 'SEN',
+    'Shopify Rebellion': 'SR', T1: 'T1', 'Team Heretics': 'TH', 'Team Liquid': 'TL', 'Team Vitality': 'VIT', 'Team WE': 'WE',
+    'ThunderTalk Gaming': 'TT', 'Top Esports': 'TES', 'Weibo Gaming': 'WBG' };
+  function lolShort(n) {
+    const s = lolName(n).trim(), words = s.split(/\s+/);
+    if (LOL_CODES[s]) return LOL_CODES[s];
+    if (words.length === 1) return s.length <= 5 ? s : s.slice(0, 3).toUpperCase();
+    return words.map((w) => (/^[A-Z0-9]/.test(w) ? w.replace(/[^A-Za-z0-9]/g, '')[0] || '' : '')).join('').toUpperCase().slice(0, 4) || s.slice(0, 3).toUpperCase();
+  }
+  function lolL5Html(ss) {
+    if (!Array.isArray(ss) || !ss.length) return '';
+    const xs = ss.slice(0, 5).reverse();
+    const col = (x) => `<i class="lol-l5c" title="${esc(`${x[2] ? 'W' : 'L'}${x[3] != null && x[4] != null ? ` ${x[3]}-${x[4]}` : ''} v ${lolName(x[1])} · ${ufcDay(x[0])}`)}"><i class="tf-r tf-${x[2] ? 'w' : 'l'}">${x[2] ? 'W' : 'L'}</i><i class="lol-l5o">${esc(lolShort(x[1]))}</i></i>`;
+    return `<i class="lol-l5" role="img" aria-label="${esc(`Last ${xs.length} series, oldest first: ${xs.map((x) => `${x[2] ? 'W' : 'L'} v ${lolName(x[1])}`).join(', ')}`)}">${xs.map(col).join('')}</i>`;
+  }
   function lolMatchHtml(m, view = 'ml') {
     const t = m.teams || [], warmAt = (state.lol && state.lol.warmMaps) || 8;
     const when = m.state === 'post' ? 'Final' : m.state === 'void' ? 'Forfeit · not graded' : m.state === 'in' ? 'Under way' : kickWhole(m.start);
@@ -11375,7 +11399,8 @@
     const row = (x, i) => {
       const fav = m.fav === i + 1;
       return `<div class="lol-t${fav ? ' is-fav' : ''}${x.won ? ' is-won' : ''}">`
-        + `<span class="lol-tn"><b>${esc(lolName(x.name))}${x.won ? ' <span class="ufc-w">W</span>' : ''}</b>${known ? `<span class="lol-tm">${esc(String(x.maps))} map${x.maps === 1 ? '' : 's'}</span>` : ''}</span>`
+        + `<span class="lol-tn"><b>${esc(lolName(x.name))}${x.won ? ' <span class="ufc-w">W</span>' : ''}</b>${known ? `<span class="lol-tm">${esc(String(x.maps))} map${x.maps === 1 ? '' : 's'}</span>` : ''}`
+        + `${m.state === 'pre' && m.last && x.name ? lolL5Html(m.last[x.name]) : ''}</span>`
         + (m.score ? `<span class="lol-sc">${esc(String(m.score[i]))}</span>` : '')
         + `<span class="lol-p">${x.p != null ? `${fav && m.bar ? '<span class="ufc-star" title="On Picks: 75%+ with both teams eight maps in">★</span> ' : ''}${esc(String(x.p))}%` : '—'}</span>`
         + '</div>';
@@ -11441,7 +11466,9 @@
     }
     const team = (i) => {
       const ps = pr.players.filter((p) => p.team === i + 1 && p[stat]);
-      return ps.length ? `<div class="lol-pl"><h4 class="lol-pl-h">${esc(lolName((t[i] || {}).name))}</h4>${ps.map((p) => lolPlayerHtml(m, p, stat)).join('')}</div>` : '';
+      // Its series chance beside the name (2026-12-12): the moneyline the LoL board has (an Elo chance, no book).
+      const p = (t[i] || {}).p;
+      return ps.length ? `<div class="lol-pl"><h4 class="lol-pl-h">${esc(lolName((t[i] || {}).name))}${typeof p === 'number' && m.state === 'pre' ? ` <span class="lol-pl-ml">· ${esc(String(p))}% to win the series</span>` : ''}</h4>${ps.map((p) => lolPlayerHtml(m, p, stat)).join('')}</div>` : '';
     };
     const notes = [`${LOL_STAT_WORDS[stat][0].toUpperCase()}${LOL_STAT_WORDS[stat].slice(1)} over maps 1–${pr.maps}.`];
     if (m.league === 'LPL') notes.push('No side in the LPL: the rule didn’t hold there in the replay.');
