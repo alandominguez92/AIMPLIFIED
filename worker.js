@@ -9915,7 +9915,7 @@ function soccerLogoDay(slug, ymd) {
   const k = `${slug}|${ymd}`;
   const hit = socLogoDays.get(k);
   if (hit && Date.now() - hit.at < SOC_LOGO_TTL_MS) return hit.games;
-  const side = (c) => ({ name: (c.team && (c.team.displayName || c.team.name)) || '', logo: (c.team && c.team.logo) || '' });
+  const side = (c) => ({ name: (c.team && (c.team.displayName || c.team.name)) || '', logo: (c.team && c.team.logo) || '', id: c.team && c.team.id != null ? String(c.team.id) : null });
   const games = espnScoreboard(`soccer/scoreboard?xhr=1&league=${slug}&date=${ymd}`).then((evs) => evs.map((ev) => {
     const cs = ((ev.competitions || [])[0] || {}).competitors || [];
     const h = cs.find((c) => c.homeAway === 'home'), a = cs.find((c) => c.homeAway === 'away');
@@ -9936,6 +9936,11 @@ async function soccerPickLogos(legs) {
     const mine = g && [g.home, g.away].find((x) => clubMatch(x.name, l.spec.team));
     const m = mine && SOC_LOGO_PATH.exec(mine.logo);
     if (m) l.spec.logo = m[1].toLowerCase();
+    // Each club's ESPN id, as the leg names its sides, for its team form (2026-12-10).
+    if (g && g.home.id && g.away.id) {
+      const straight = clubMatch(g.home.name, home) && clubMatch(g.away.name, away);
+      l.spec.clubIds = { home: straight ? g.home.id : g.away.id, away: straight ? g.away.id : g.home.id };
+    }
   }));
 }
 // The regulars missing from each side's posted eleven, on a soccer favourite (2026-11-29, the owner's
@@ -10444,12 +10449,138 @@ function teamFormPrevFor(prev, teams, now = Date.now()) {
   }
   return { season: prev.season, games: prev.games.filter((g) => want.has(pair(g[1], g[2]))) };
 }
+// ---- Soccer team form (2026-12-10, the owner: "add the other sports the previous teams they've
+// played against and with the results ... like we've done for NBA, NFL, NHL"; their pick "Soccer
+// clubs") ---------------------------------------------------------------------------------------
+// The same block the other moneylines have, for the clubs playing in the next two days. A league has
+// some twenty clubs and the European cups thirty-six, so not every club of every league: each club
+// in the fixtures (socUpcoming), from ESPN's all-competitions schedule (league, cups and Europe in one
+// read; friendlies left out), kept an hour a club; last season's the same way, kept a week, for the
+// meetings. Clubs by ESPN's id: codes repeat across leagues, and the crests are filed by it.
+const SOC_FORM_EVERY_MS = 60 * 60e3;
+const SOC_FORM_PREV_EVERY_MS = 7 * 86400e3;
+const SOC_FORM_LANES = 6;
+const SOC_FORM_MAX_READS = 60;           // schedules a request reads at most; the rest wait their turn
+// A club's season (pure) from ESPN's schedule: [start, the other club's id, 1 at home, its goals,
+// theirs, 1 settled on penalties], oldest first; a game to come only within TEAM_FORM_AHEAD_MS.
+// abs: each other club's code, for the page's words.
+function socFormOf(feed, now = Date.now()) {
+  const me = feed && feed.team && feed.team.id != null ? String(feed.team.id) : null;
+  if (!me) return null;
+  const games = [], abs = {};
+  const goals = (x) => { const s = x && x.score; const v = s && typeof s === 'object' ? (typeof s.value === 'number' ? s.value : parseFloat(s.displayValue)) : parseFloat(s); return Number.isFinite(v) ? v : null; };
+  for (const e of feed.events || []) {
+    if (/friendly/i.test(String((e.league && e.league.slug) || ''))) continue;
+    const c = (e.competitions || [])[0];
+    const us = c && (c.competitors || []).find((x) => x && x.team && String(x.team.id) === me);
+    const them = c && (c.competitors || []).find((x) => x && x !== us && x.team);
+    const t = Date.parse(e.date || (c && c.date));
+    if (!us || !them || !Number.isFinite(t)) continue;
+    const s = (c.status && c.status.type) || {}, id = String(them.team.id), home = us.homeAway === 'home' ? 1 : 0;
+    abs[id] = them.team.abbreviation || them.team.shortDisplayName || id;
+    if (s.completed) {
+      if (goals(us) == null || goals(them) == null) continue;
+      games.push([new Date(t).toISOString(), id, home, goals(us), goals(them), /pen/i.test(String(s.shortDetail || s.detail || '')) ? 1 : 0]);
+    } else if (t < now + TEAM_FORM_AHEAD_MS && t > now - 86400e3 && !/postpon|cancel|suspend/i.test(`${s.name || ''} ${s.description || ''}`)) {
+      games.push([new Date(t).toISOString(), id, home, null, null, 0]);
+    }
+  }
+  games.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { id: me, ab: feed.team.abbreviation || null, name: feed.team.displayName || null, short: feed.team.shortDisplayName || null,
+    season: feed.season && feed.season.year != null ? Number(feed.season.year) : null, games, abs };
+}
+// GET /api/team-form?sport=soccer: the clubs in the next two days' fixtures, by ESPN id, and last
+// season's meetings of each fixture's two (prev, as the other sports' route sends them).
+async function socFormRoute(env, now = Date.now()) {
+  const out = { sport: 'soccer', at: null, teams: {}, inj: null, prev: null };
+  if (!env || !env.DB) return out;
+  const db = env.DB;
+  const fx = await socUpcoming(env, now).catch(() => []);
+  const pairs = fx.filter((f) => f.homeId && f.awayId);
+  const ids = [...new Set(pairs.flatMap((f) => [String(f.homeId), String(f.awayId)]))];
+  if (!ids.length) return out;
+  const get = async (u) => { try { const r = await fetch(u, { headers: { accept: 'application/json' } }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  // Each club's two rows with their ages (loadFeedCaches gives the data alone).
+  const kept = new Map();
+  try {
+    await ensureFeedCacheSchema(db);
+    const keys = ids.flatMap((id) => [`soc_form:${id}`, `soc_form_prev:${id}`]);
+    for (let i = 0; i < keys.length; i += 90) {
+      const chunk = keys.slice(i, i + 90);
+      for (const r of ((await db.prepare(`SELECT key, data, updated_at FROM feed_cache WHERE key IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all()).results || [])) {
+        if (r.data) kept.set(r.key, { present: true, ageMs: now - (r.updated_at || 0), data: JSON.parse(r.data) });
+      }
+    }
+  } catch (e) { /* read them all again */ }
+  const todo = [];
+  for (const id of ids) {
+    const c = kept.get(`soc_form:${id}`), p = kept.get(`soc_form_prev:${id}`);
+    if (!(c && c.present && c.ageMs < SOC_FORM_EVERY_MS)) todo.push({ id, prev: false });
+    if (!(p && p.present && p.ageMs < SOC_FORM_PREV_EVERY_MS)) todo.push({ id, prev: true });
+  }
+  const club = new Map(ids.map((id) => { const c = kept.get(`soc_form:${id}`); return [id, c && c.present ? c.data : null]; }));
+  const last = new Map(ids.map((id) => { const p = kept.get(`soc_form_prev:${id}`); return [id, p && p.present ? p.data : null]; }));
+  // This season's first: last season's needs its year.
+  const queue = todo.sort((a, b) => Number(a.prev) - Number(b.prev)).slice(0, SOC_FORM_MAX_READS), saves = [];
+  const runLane = async (prev) => {
+    for (let q = queue.find((x) => x.prev === prev && !x.taken); q; q = queue.find((x) => x.prev === prev && !x.taken)) {
+      q.taken = true;
+      const cur = club.get(q.id);
+      if (prev && !(cur && cur.season)) continue;
+      const f = socFormOf(await get(`${ESPN_SITE_V2}/soccer/all/teams/${q.id}/schedule${prev ? `?season=${cur.season - 1}` : ''}`), now);
+      if (!f) continue;
+      (prev ? last : club).set(q.id, f);
+      saves.push([`${prev ? 'soc_form_prev' : 'soc_form'}:${q.id}`, f]);
+    }
+  };
+  await Promise.all(Array.from({ length: SOC_FORM_LANES }, () => runLane(false)));
+  await Promise.all(Array.from({ length: SOC_FORM_LANES }, () => runLane(true)));
+  for (const [k, v] of saves) await saveFeedCache(db, k, v).catch(() => null);
+  let newest = 0;
+  for (const id of ids) {
+    const c = club.get(id);
+    if (!c) continue;
+    // The fixture itself as the game to come: ESPN's schedule lists results only, and the block
+    // reads home or away and the rest before it from this game.
+    const games = c.games.slice(), abs = { ...c.abs };
+    for (const f of pairs) {
+      const home = String(f.homeId) === id ? 1 : String(f.awayId) === id ? 0 : null;
+      if (home == null) continue;
+      const other = String(home ? f.awayId : f.homeId), at = new Date(Date.parse(f.commence)).toISOString();
+      if (!abs[other]) abs[other] = (home ? f.away : f.home) || other;
+      if (!games.some((g) => g[1] === other && Math.abs(Date.parse(g[0]) - Date.parse(at)) < 12 * 3600e3)) games.push([at, other, home, null, null, 0]);
+    }
+    games.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    out.teams[id] = { ab: c.ab, name: c.name, short: c.short, rec: null, games, abs };
+    const k = kept.get(`soc_form:${id}`);
+    newest = Math.max(newest, saves.some((s) => s[0] === `soc_form:${id}`) ? now : (k && k.present ? now - k.ageMs : 0));
+  }
+  out.at = newest ? new Date(newest).toISOString() : null;
+  // Last season's meetings of each fixture's two clubs, as [start, away, home, away's goals, home's,
+  // on penalties, 0], from either club's read.
+  const seen = new Map();
+  for (const f of pairs) {
+    const h = String(f.homeId), a = String(f.awayId);
+    for (const [me, other] of [[h, a], [a, h]]) {
+      const r = last.get(me);
+      for (const g of (r && r.games) || []) {
+        if (g[1] !== other || typeof g[3] !== 'number') continue;
+        const away = g[2] ? other : me, home = g[2] ? me : other, k = `${g[0]}|${away}|${home}`;
+        if (!seen.has(k)) seen.set(k, [g[0], away, home, g[2] ? g[4] : g[3], g[2] ? g[3] : g[4], g[5] ? 1 : 0, 0]);
+      }
+    }
+  }
+  if (seen.size || [...last.values()].some(Boolean)) out.prev = { games: [...seen.values()].sort((x, y) => (x[0] < y[0] ? -1 : 1)) };
+  return out;
+}
+
 // GET /api/team-form?sport=nba|nhl|nfl: every club's games this season, keyed by ESPN's code, each
 // club's injuries (teamFormInj) and last season's meetings of the clubs playing soon
 // (teamFormPrevFor). Free. Its query is in KEYED_BY_QUERY.
 async function teamFormRoute(env, url) {
   const sport = String(url.searchParams.get('sport') || '').toLowerCase();
-  if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl or nfl' };
+  if (sport === 'soccer') return socFormRoute(env);
+  if (!TEAM_FORM[sport]) return { error: 'sport is nba, nhl, nfl or soccer' };
   const d = await teamFormLoad(env, sport);
   const inj = env && env.DB ? await teamFormInj(env.DB, sport).catch(() => null) : null;
   const now = Date.now();
@@ -10599,6 +10730,10 @@ function leagueLegInjury(l, rep) {
 // on the leg: no feed carries PrizePicks' soccer numbers.
 const SOC_PICK_MK = { shots: 'Shots', sot: 'SOT', passes: 'Passes', tackles: 'Tackles', clear: 'Clearances', fouls: 'Fouls', saves: 'Saves',
   crosses: 'Crosses', shot_ast: 'Shots Ast', conceded: 'Goals Allowed', fouls_drawn: 'Fouls Drawn', goal_ast: 'G+A' };
+// The stats the box-score summary doesn't carry (socPageRows): read from ESPN's core host until it
+// refused the Worker (about 2026-10-12), so a leg on one can only void. Off Picks, and out of the
+// kind's record, from 2026-12-12: Dec 10 and 11 each had a crosses Under listed, and both voided.
+const SOC_PICK_UNGRADED = new Set(['passes', 'tackles', 'clear', 'crosses', 'shot_ast']);
 async function socPickLegs(env, days, soon, now) {
   const db = env.DB;
   await ensureSocPropSchema(db);
@@ -10610,6 +10745,7 @@ async function socPickLegs(env, days, soon, now) {
     .map((s) => [`${s.game_id}|${s.player_id}|${s.market}`, s]));
   const legs = [];
   for (const r of rows) {
+    if (SOC_PICK_UNGRADED.has(r.market)) continue;
     const set = sets.get(`${r.game_id}|${r.player_id}|${r.market}`);
     const at = set && set.line != null && set.p_under != null ? { line: set.line, under: set.p_under, over: set.p_over, mine: true }
       : { line: r.line, under: r.p_under, over: r.p_over, mine: false };
@@ -10758,7 +10894,12 @@ async function picksCandidates(env, now) {
       const bout = ufcBoutOf(ufcNow, r.home, r.away);
       const f = bout && bout.fighters.find((x) => ufcSameFighter(x.name, r.pick));
       const opp = r.pick === r.home ? r.away : r.home;
+      // Both fighters' last fights and their meetings (2026-12-10), the picked one first.
+      const o = bout && bout.fighters.find((x) => x !== f);
+      const hist = f && o ? await ufcLastFights(db, [f.id, o.id], r.commence || new Date().toISOString()).catch(() => null) : null;
       legs.push({ ...base, gameKey: 'ufc:' + r.game_id, legId: `ufc:ml:${r.game_id}:${r.side}`,
+        ufcLast: hist ? { me: { id: f.id, name: f.name, record: f.record || null, fights: hist.last[f.id] || [] },
+          opp: { id: o.id, name: o.name, record: o.record || null, fights: hist.last[o.id] || [] }, met: hist.meet(f.id, o.id) } : null,
         title: `${r.pick} ML`, sub: `v ${opp}${bout && bout.weight ? ` · ${bout.weight}` : ''}`,
         spec: { sport: 'ufc', date: day, gamePk: r.game_id, player: r.pick, playerId: f ? f.id : null, team: null, market: 'ml', side: r.side,
           logo: null, book, pp: null } });
@@ -10779,7 +10920,16 @@ async function picksCandidates(env, now) {
     const lol = (await db.prepare(`SELECT match_id, league, date, start, bo, team1, team2, p1, maps1, maps2 FROM lolseries
         WHERE start > ? AND start <= ? AND graded_at IS NULL AND ff IS NULL AND p1 IS NOT NULL`)
       .bind(new Date(now).toISOString(), new Date(until).toISOString()).all()).results || [];
-    for (const s of lol) { const l = lolPickLeg(s); if (l) legs.push(l); }
+    let L;
+    for (const s of lol) {
+      const l = lolPickLeg(s);
+      if (!l) continue;
+      // Both teams' last series and their meetings (2026-12-10), the picked one first.
+      if (L === undefined) L = await lolLastLoad(db, now).catch(() => null);
+      const f = lolLastFor(L, s.team1, s.team2), me = l.src.team, opp = me === s.team1 ? s.team2 : s.team1;
+      if (f) l.lolLast = { me: { name: me, series: f[me] }, opp: { name: opp, series: f[opp] }, met: f.met };
+      legs.push(l);
+    }
   } catch (e) {
     // A refused read leaves the list's LoL rows as they were; no table yet has none to leave.
     if (!/no such table/i.test(String((e && e.message) || e))) unavailable.add('lol_ml');
@@ -11290,7 +11440,8 @@ async function pickKindBuild(db) {
   } catch (e) { /* no LoL tables yet */ }
   // Soccer props Unders (2026-12-10): the Soccer tab's log, each row at the line its card showed,
   // the Under where the model put it at the bar, as the list takes them (socPickLegs). A tie aside.
-  for (const r of ((await db.prepare("SELECT p_under, p_over, result FROM socprops WHERE result IN ('under','over')").all()).results || [])) {
+  for (const r of ((await db.prepare("SELECT market, p_under, p_over, result FROM socprops WHERE result IN ('under','over')").all()).results || [])) {
+    if (SOC_PICK_UNGRADED.has(r.market)) continue;      // not on the list since 2026-12-12
     if (r.p_under != null && r.p_under >= PICK_KINDS.soccer_pp.min && r.p_under >= (r.p_over || 0)) add('soccer_pp', r.result === 'under');
   }
   // The kind's record is the legs the list carries, so a blocks or steals leg,
@@ -11679,7 +11830,8 @@ function pickRuleLog() {
       ['2026-10-22', 'Europa League added'],
       [SOCCER_LEAGUES.bundesliga.from, 'Bundesliga in for the Europa League, which the books priced only a handful of games in'],
     ],
-    soccer_pp: [['2026-12-10', "On at 70%+, Unders of starters in a posted lineup, in the PrizePicks entry too (the owner's call): the Soccer tab's 70%+ Unders had landed 671 of 913 (73.5%), at the app's own line. A line you set on the card is used where there is one"]],
+    soccer_pp: [['2026-12-10', "On at 70%+, Unders of starters in a posted lineup, in the PrizePicks entry too (the owner's call): the Soccer tab's 70%+ Unders had landed 671 of 913 (73.5%), at the app's own line. A line you set on the card is used where there is one"],
+      ['2026-12-12', "Passes, tackles, clearances, crosses and shots assisted off the list and out of the record: ESPN stopped sending them in October, so they can't be graded (the crosses Unders listed Dec 10 and 11 both voided)"]],
     ufc_ml: [['2026-11-20', "On at 65%+, the other moneylines' bar"]],
     lol_ml: [['2026-11-28', 'On at 75%+ with both teams eight maps into the season, in the moneyline entry too: in the replay of 2026 those favourites won 131 of 160 (82%) against about 83% shown. 65-75% stays on the LoL tab']],
   };
@@ -11841,6 +11993,10 @@ async function picksBoard(env) {
       ...(l.modelP != null ? { modelP: l.modelP } : {}),
       // A soccer prop at a line you set on the card (2026-12-10), not the app's own.
       ...(l.lineMine != null ? { lineMine: l.lineMine } : {}),
+      // A UFC leg's two fighters' last fights and their meetings (2026-12-10, ufcLastFights).
+      ...(l.ufcLast ? { ufcLast: l.ufcLast } : {}),
+      // A LoL leg's two teams' last series and their meetings (2026-12-10, lolLastLoad).
+      ...(l.lolLast ? { lolLast: l.lolLast } : {}),
       // His projection, for the bar under a player leg (2026-10-28).
       ...(l.proj != null ? { proj: l.proj } : {}),
       // And its spread, for a line set on the page (2026-11-01).
@@ -13859,6 +14015,40 @@ async function ensureUfcHistSchema(db) {
     PRIMARY KEY (bout_id, fighter_id))`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS ufcfights_fighter ON ufcfights (fighter_id)').run();
 }
+// Each fighter's last fights (2026-12-10, the owner: "add the other sports the previous teams they've
+// played against and with the results of those stats"; their pick "UFC fighters"), from the history
+// above, free: newest first, UFC_LAST_N a fighter, each [day (Pacific), the other fighter's name, his ESPN id,
+// 'W', 'L' or 'D', how it ended ('ko', 'sub', 'dec', 'draw'), minutes fought, the fight's rounds,
+// significant strikes landed, takedowns]. A no contest or disqualification isn't in the history, so
+// isn't here. meet(a, b): every fight between the two in it, newest first, as [day, the winner's
+// id or null, how, minutes, rounds]. Only fights before `before`.
+const UFC_LAST_N = 5;
+const ufcPtDay = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? ptDateOf(t) : ''; };   // the card's day in California
+async function ufcLastFights(db, ids, before) {
+  const last = {}, meets = new Map();
+  const want = [...new Set((ids || []).filter((x) => x != null && x !== '').map(String))];
+  const meet = (a, b) => meets.get([String(a), String(b)].sort().join('|')) || [];
+  if (!want.length || !db) return { last, meet };
+  await ensureUfcHistSchema(db);
+  const rs = (await db.prepare(`SELECT a.bout_id, a.fighter_id, a.commence, a.method, a.minutes, a.rounds, a.won, a.sig, a.td, a.opp_id, b.name AS opp
+    FROM ufcfights a LEFT JOIN ufcfights b ON b.bout_id = a.bout_id AND b.fighter_id = a.opp_id
+    WHERE a.fighter_id IN (${want.map(() => '?').join(',')}) AND a.commence < ? ORDER BY a.commence DESC`).bind(...want, before).all()).results || [];
+  const seen = new Set();
+  for (const r of rs) {
+    const l = last[r.fighter_id] || (last[r.fighter_id] = []);
+    if (l.length < UFC_LAST_N) {
+      l.push([ufcPtDay(r.commence), r.opp || null, r.opp_id != null ? String(r.opp_id) : null, r.method === 'draw' ? 'D' : r.won ? 'W' : 'L',
+        r.method, r.minutes, r.rounds, r.sig, r.td]);
+    }
+    if (r.opp_id != null && !seen.has(r.bout_id)) {
+      seen.add(r.bout_id);
+      const k = [String(r.fighter_id), String(r.opp_id)].sort().join('|');
+      if (!meets.has(k)) meets.set(k, []);
+      meets.get(k).push([ufcPtDay(r.commence), r.method === 'draw' ? null : String(r.won ? r.fighter_id : r.opp_id), r.method, r.minutes, r.rounds]);
+    }
+  }
+  return { last, meet };
+}
 // A division as the history keys it; a catchweight bout counts toward the whole UFC's only.
 const ufcDivKey = (w) => { const k = String(w || '').trim().toLowerCase(); return !k || /catch/.test(k) ? null : k; };
 // A card's finished fights as history rows, as the replay took them: a knockout, submission,
@@ -14184,6 +14374,9 @@ async function ufcBoardData(env) {
   // bout's curve, the chance of an over at each half minute.
   await ensureGamePickSchema(env.DB);
   const logged = ((await env.DB.prepare("SELECT game_id, pick, win_prob FROM gmpicks WHERE sport = 'ufc' AND market = 'h2h' AND result IS NULL").all()).results) || [];
+  // Each fighter's last fights before the card (ufcLastFights), one read for the card.
+  const firstAt = card.bouts.map((b) => b.commence).filter(Boolean).sort()[0] || new Date().toISOString();
+  const hist = await ufcLastFights(env.DB, card.bouts.flatMap((b) => (b.fighters || []).map((f) => f.id)), firstAt).catch(() => null);
   out.bouts = card.bouts.map((b) => {
     const g = (ml.games || []).find((x) => ufcBoutOf({ bouts: [b] }, x.home, x.away));
     const side = (f) => {
@@ -14205,7 +14398,9 @@ async function ufcBoardData(env) {
       curve: b.state === 'pre' && ufcDkPriced(b) ? Array.from({ length: 2 * full - 1 }, (_, i) => round1(ufcTimeOver(b, (i + 1) / 2) * 100)) : null,
       // Each fighter's strikes and takedowns: the projection, and curve[i], the chance of more than
       // i + 0.5. A typed line is the key's, as fight time's is (/api/ufc-lines).
-      props: (model && model.bouts[b.id]) || null, projected: proj.get(b.id) || null };
+      props: (model && model.bouts[b.id]) || null, projected: proj.get(b.id) || null,
+      last: hist && (b.fighters || []).length === 2 ? { [b.fighters[0].id]: hist.last[b.fighters[0].id] || [], [b.fighters[1].id]: hist.last[b.fighters[1].id] || [],
+        met: hist.meet(b.fighters[0].id, b.fighters[1].id) } : null };
   });
   try {
     out.propsRecord = ufcPropsRecordOf((await env.DB.prepare('SELECT * FROM ufcprops WHERE graded_at IS NOT NULL').all()).results || []);
@@ -14551,6 +14746,49 @@ function lolRecordOf(rows) {
     byLeague: Object.fromEntries(LOL_LEAGUES.map((L) => [L, tally(g.filter((x) => x.league === L && x.p >= 65))])) };
 }
 
+// ---- Each team's last series (2026-12-10, the owner: "add the other sports the previous teams
+// they've played against and with the results of those stats like we've done for NBA, NFL, NHL";
+// their pick "LoL teams") ---------------------------------------------------------------------------
+// From the series log, free: for every team with a series from a day back to eight days on, its last
+// LOL_LAST_N finished series, newest first, each [day (Pacific), the other team, 1 won or 0, its maps,
+// theirs, best of, league]; and every series of each pair to play in the last two years, as [day,
+// team1, team2, maps1, maps2, best of, league]. A forfeit is left out. One feed_cache row, read again
+// every half hour: Picks reads it on every load, the tab with its board.
+const LOL_LAST_KEY = 'lol_last', LOL_LAST_MS = 30 * 60e3, LOL_LAST_N = 5, LOL_MEET_DAYS = 730;
+const lolPair = (a, b) => [String(a), String(b)].sort().join('|');
+// The lists (pure): up, the series to come [{ team1, team2 }]; done, finished ones newest first.
+function lolLastOf(up, done) {
+  const want = new Set(up.flatMap((x) => [x.team1, x.team2]).filter(Boolean)), pairs = new Set(up.map((x) => lolPair(x.team1, x.team2)));
+  const last = {}, met = {};
+  for (const s of done) {
+    if (s.winner !== 1 && s.winner !== 2) continue;
+    const day = ptDateOf(Date.parse(s.start));
+    for (const [me, opp, us, them, won] of [[s.team1, s.team2, s.score1, s.score2, s.winner === 1], [s.team2, s.team1, s.score2, s.score1, s.winner === 2]]) {
+      if (!want.has(me)) continue;
+      const l = last[me] || (last[me] = []);
+      if (l.length < LOL_LAST_N) l.push([day, opp, won ? 1 : 0, us == null ? null : us, them == null ? null : them, s.bo, s.league]);
+    }
+    const k = lolPair(s.team1, s.team2);
+    if (pairs.has(k)) (met[k] || (met[k] = [])).push([day, s.team1, s.team2, s.score1 == null ? null : s.score1, s.score2 == null ? null : s.score2, s.bo, s.league]);
+  }
+  return { last, met };
+}
+async function lolLastLoad(db, now = Date.now()) {
+  const hit = await loadFeedCache(db, LOL_LAST_KEY).catch(() => null);
+  if (hit && hit.present && hit.data && hit.ageMs < LOL_LAST_MS) return hit.data;
+  await ensureLolSchema(db);
+  const up = (await db.prepare('SELECT team1, team2 FROM lolseries WHERE start >= ? AND start <= ?')
+    .bind(new Date(now - 864e5).toISOString(), new Date(now + 8 * 864e5).toISOString()).all()).results || [];
+  const done = up.length ? (await db.prepare(`SELECT start, league, bo, team1, team2, winner, score1, score2 FROM lolseries
+      WHERE start >= ? AND start < ? AND winner IS NOT NULL AND ff IS NULL ORDER BY start DESC`)
+    .bind(new Date(now - LOL_MEET_DAYS * 864e5).toISOString(), new Date(now).toISOString()).all()).results || [] : [];
+  const out = { at: new Date(now).toISOString(), ...lolLastOf(up, done) };
+  await saveFeedCache(db, LOL_LAST_KEY, out).catch(() => null);
+  return out;
+}
+// One series' two teams as the board and a Picks leg carry them, team1 first; null without the lists.
+const lolLastFor = (L, a, b) => (L ? { [a]: (L.last && L.last[a]) || [], [b]: (L.last && L.last[b]) || [], met: (L.met && L.met[lolPair(a, b)]) || [] } : null);
+
 // ---- On Picks (2026-11-28, step two: "PrizePicks has LoL team picks") ----------------------------
 // Both teams eight maps into the season, and the favourite's chance, from a lolseries row.
 const lolWarm = (s) => (s.maps1 || 0) >= LOL_WARM_MAPS && (s.maps2 || 0) >= LOL_WARM_MAPS;
@@ -14847,6 +15085,7 @@ async function lolTick(env, now = Date.now()) {
     out.props = await lolLogProps(db, now).catch((e) => ({ error: String(e && e.message || e).slice(0, 120) }));
     await saveFeedCache(db, LOL_STATE_KEY, st);
     await saveFeedCache(db, LOL_BOARD_KEY, null);
+    await saveFeedCache(db, LOL_LAST_KEY, null);    // a result in: the last series again on the next read
   }
   return out;
 }
@@ -14873,6 +15112,8 @@ async function lolBoardData(env, now = Date.now()) {
   if (!byYear.has(year)) byYear.set(year, await lolRatings(db, year, now));
   const season = byYear.get(year);
   out.season = { year, maps: season.games, teams: Object.keys(season.teams).length };
+  // Each team's last series and the pair's meetings (lolLastLoad).
+  const L = rows.length ? await lolLastLoad(db, now).catch(() => null) : null;
   out.matches = rows.map((s) => {
     // A result counts from the start only (a replay's schedule carries the results to come).
     const started = Date.parse(s.start) <= now, done = started && (s.winner != null || !!s.ff);
@@ -14886,7 +15127,8 @@ async function lolBoardData(env, now = Date.now()) {
       teams: [{ name: s.team1, p: p1, maps: c.maps1 || 0, won: done && s.winner === 1 }, { name: s.team2, p: p1 == null ? null : round1(100 - p1), maps: c.maps2 || 0, won: done && s.winner === 2 }],
       fav, pFav: pf, warm, score: done && s.score1 != null ? [s.score1, s.score2] : null, result: s.result || null,
       // The Picks bar (step two): 75%+ with both teams eight maps in.
-      bar: pf != null && pf >= 75 && warm, props: null };
+      bar: pf != null && pf >= 75 && warm, props: null,
+      last: !started ? lolLastFor(L, s.team1, s.team2) : null };
   });
   // Each player's lines (2026-11-28): the stand-in line and the rule's side, and once graded what he
   // did. PrizePicks' typed lines are the entries key's (/api/lol-lines), not shown here.
@@ -18303,11 +18545,27 @@ async function socRecentStarts(db, ids, from) {
   const recent = new Map();
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
-    const rs = (await db.prepare(`SELECT * FROM soc_box WHERE player_id IN (${chunk.map(() => '?').join(',')}) AND starter = 1 AND date >= ? ORDER BY date DESC`)
+    // The other club's ESPN id beside each start (2026-12-10), for its crest under the props card's bars.
+    const rs = (await db.prepare(`SELECT b.*, CASE WHEN g.home = b.team THEN g.away_cid WHEN g.away = b.team THEN g.home_cid END AS opp_cid FROM soc_box b
+      LEFT JOIN soc_box_games g ON g.game_id = b.game_id WHERE b.player_id IN (${chunk.map(() => '?').join(',')}) AND b.starter = 1 AND b.date >= ? ORDER BY b.date DESC`)
       .bind(...chunk, from).all()).results || [];
     for (const r of rs) { if (!recent.has(r.player_id)) recent.set(r.player_id, []); recent.get(r.player_id).push(r); }
   }
   return recent;
+}
+// Each player's last ten starts for the props card's bars (2026-12-10, the owner: "the previous
+// teams they've played against and with the results of those stats", their pick "Soccer players"),
+// oldest first: ['MM-DD', the other club's code, its ESPN id, then a number for each of
+// SOC_PROP_STATS in that order, null where the start was read before the stat's column]. One list a
+// player, beside the match's rows: a row a stat would send the same games eight times over.
+const SOC_LOG_N = 10;
+function socLogsOf(recent, ids) {
+  const out = {};
+  for (const id of ids) {
+    const rs = (recent.get(id) || []).slice(0, SOC_LOG_N).reverse();
+    if (rs.length) out[id] = rs.map((r) => [String(r.date || '').slice(5), r.opp || null, r.opp_cid != null ? String(r.opp_cid) : null, ...SOC_PROP_STATS.map((k) => (r[k] == null ? null : r[k]))]);
+  }
+  return out;
 }
 // What a fixture's opponents allow: its league's, or for a cup each club's own league's.
 async function socMatchCtx(db, f, ctxAll, pri) {
@@ -18387,7 +18645,10 @@ async function socExpectedRows(env, f, pri, ctxAll, now) {
   if (!list.length) return [];
   const recent = await socRecentStarts(db, list.map((s) => s.id), SOC_SEASON_FROM[f.lg]);
   const started = new Map(list.map((s) => [s.id, s.started]));
-  return socProjectRows(f.lg, list, recent, await socMatchCtx(db, f, ctxAll, pri), pri).map((r) => ({ ...r, expected: started.get(r.id) }));
+  const rows = socProjectRows(f.lg, list, recent, await socMatchCtx(db, f, ctxAll, pri), pri).map((r) => ({ ...r, expected: started.get(r.id) }));
+  // Their starts, for the bars (socLogsOf): kept beside the rows, never on the array the callers read.
+  Object.defineProperty(rows, 'logs', { value: socLogsOf(recent, [...new Set(rows.map((r) => r.id))]), enumerable: false });
+  return rows;
 }
 // Works out the expected rows of the next two days' matches, a few a tick, and keeps
 // them: the page reads them and never makes them. D1 and ESPN's fixtures, no credits.
@@ -18406,7 +18667,10 @@ async function socExpectedTick(env, now = Date.now()) {
   if (due.length) {
     const pri = await socPriors(env);
     const ctxAll = await socContext(env, pri);
-    for (const f of due) await saveFeedCache(db, `soc_exp:${f.id}`, { league: f.lg, commence: f.commence, rows: await socExpectedRows(env, f, pri, ctxAll, now) });
+    for (const f of due) {
+      const rows = await socExpectedRows(env, f, pri, ctxAll, now);
+      await saveFeedCache(db, `soc_exp:${f.id}`, { league: f.lg, commence: f.commence, rows, logs: rows.logs || {} });
+    }
   }
   // A match that's been played has no more use for its rows, or for who was missing from it (socMissing).
   await db.prepare("DELETE FROM feed_cache WHERE key >= 'soc_exp:' AND key < 'soc_exp;' AND updated_at < ?").bind(now - 3 * 86400e3).run();
@@ -18450,6 +18714,7 @@ async function socPropsBoard(env, url) {
     note: 'LOGGED, not posted. Each starter\'s projection: last season per start blended with this season, moved half the way by what the opponent allows. '
       + 'No feed carries PrizePicks\' soccer lines: set the line to the app\'s and the chance follows. A line you set is saved and graded at that number (ppRecord).',
     asOf: new Date().toISOString(), leagues: SOC_PROP_LABEL, matches: [], underway: [], record: null,
+    logCols: SOC_PROP_STATS,                   // each match's logs: a number a start in this order (socLogsOf)
   };
   if (!env || !env.DB) { out.error = 'no DB binding'; return out; }
   try {
@@ -18467,12 +18732,12 @@ async function socPropsBoard(env, url) {
     const logs = [];
     for (const f of up) {
       const m = { id: f.id, league: f.lg, label: SOC_PROP_LABEL[f.lg], commence: f.commence, home: f.home, away: f.away,
-        homeName: f.homeName, awayName: f.awayName, lineup: 'waiting', rows: [] };
+        homeName: f.homeName, awayName: f.awayName, homeId: f.homeId || null, awayId: f.awayId || null, lineup: 'waiting', rows: [] };
       out.matches.push(m);
       const starters = Date.parse(f.commence) - now > SOC_LINEUP_LEAD_MS ? null : await socLineup(env, f);
       if (!starters) {
         const e = expected.get(`soc_exp:${f.id}`);
-        if (e && (e.rows || []).length) { m.lineup = 'expected'; m.rows = e.rows; }
+        if (e && (e.rows || []).length) { m.lineup = 'expected'; m.rows = e.rows; if (e.logs) m.logs = e.logs; }
         continue;
       }
       m.lineup = 'posted';
@@ -18482,6 +18747,7 @@ async function socPropsBoard(env, url) {
       try { m.missing = await socMissing(env, f, now, starters); } catch (e) { /* the match stands without it */ }
       const recent = await socRecentStarts(db, ids, SOC_SEASON_FROM[f.lg]);
       m.rows = socProjectRows(f.lg, starters, recent, await socMatchCtx(db, f, ctxAll, pri), pri);
+      m.logs = socLogsOf(recent, [...new Set(m.rows.map((r) => r.id))]);
       const day = ptDateOf(Date.parse(f.commence));
       for (const r of m.rows) logs.push(db.prepare(
         `INSERT OR IGNORE INTO socprops (date, game_id, player_id, market, player, team, opp, league, commence, proj, line, p_under, p_over, n_recent, logged_at)

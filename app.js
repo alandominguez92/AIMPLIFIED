@@ -2081,13 +2081,16 @@
     nfl: { WAS: 'wsh', LA: 'lar' },
   };
   function clubLogoPath(sport, code) {
+    // A soccer club's crest by ESPN's id (team form, 2026-12-10), filed as its scoreboards file it.
+    if (sport === 'soccer' && /^\d+$/.test(String(code || '').trim())) return `soccer/500/${String(code).trim()}.png`;
     const files = CLUB_FILES[sport], c = String(code || '').trim().toUpperCase();
     if (!files || !c) return null;
     const f = (CLUB_FILE_ALIAS[sport] || {})[c] || c.toLowerCase();
     return files.split(' ').includes(f) ? `${sport}/500/${f}.png` : null;
   }
   // A club's small mark by its code, over the code itself, which shows with no mark or a failed one.
-  const clubMarkHtml = (sport, code, size) => avatarHtml({ sport, isTeam: true, team: code, logo: clubLogoPath(sport, code), name: code, size });
+  // label: the words under a mark keyed by an id (a soccer club's code, 2026-12-10).
+  const clubMarkHtml = (sport, code, size, label) => avatarHtml({ sport, isTeam: true, team: label || code, logo: clubLogoPath(sport, code), name: label || code, size });
   // A face the worker sent with a row ({ sport, pid, team, logo }: history's legs, the edge bets):
   // the player's photo by pid, else the club's mark; name gives the initials under it.
   function faceHtml(f, name, size) {
@@ -6298,7 +6301,7 @@
     // Team form for the moneylines and the players' home or away games (2026-12-05), read apart so
     // the list never waits on it; each league's redraws Picks, and its own tab where that's open.
     for (const s of TEAM_FORM_SPORTS) {
-      teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl })[s](); });
+      teamFormFetch(s).then((n) => { if (!n) return; renderPicks(); if (state.sport === s && state[s]) ({ nba: renderNba, nhl: renderNhl, nfl: renderNfl, soccer: renderSoccer })[s](); });
     }
     const np = nbaProps && await nbaProps;
     if (np && Array.isArray(np.players)) {
@@ -6964,9 +6967,17 @@
       : bc ? legDkChipHtml(x, [bc.line, null, bc.price], ppLine != null && ppLine !== bc.line ? ppLine : null, bc.src)
       : team ? mlBookChipHtml(x) : '';
     // A moneyline's two clubs, their form side by side (2026-12-05). Its injuries are the tags above.
-    const [tfAway, tfHome] = team && !compact ? String(x.sub || '').split(' @ ') : [];
+    // A soccer favourite's by ESPN's ids (spec.clubIds, 2026-12-10): its feed's names aren't ESPN's.
+    const ids = x.spec && x.spec.clubIds;
+    const [tfAway, tfHome] = team && !compact ? (ids ? [ids.away, ids.home] : String(x.sub || '').split(' @ ')) : [];
     // Folded, the wide screen's block has it cut to Record and Last 5 (the owner, 2026-12-08).
-    const formBlock = tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
+    // A UFC leg's two fighters' last fights in its place (2026-12-10), the picked one first.
+    const ul = !compact && x.ufcLast && x.ufcLast.me && x.ufcLast.opp ? x.ufcLast : null;
+    // A LoL leg's two teams' last series the same way (2026-12-10).
+    const ll = !compact && x.lolLast && x.lolLast.me && x.lolLast.opp ? x.lolLast : null;
+    const formBlock = ul ? ufcLastHtml(ul.me, ul.opp, ul.met, fold)
+      : ll ? lolLastHtml(ll.me, ll.opp, ll.met, fold)
+      : tfAway && tfHome ? teamFormHtml((x.spec && x.spec.sport) || x.sport, tfAway, tfHome, Date.parse(x.commence || ''), null, fold) : '';
     const whyBtn = (open) => `<button type="button" class="lc-why" data-action="leg-open" data-leg="${esc(lg.id)}" aria-expanded="${open}">${open ? 'Less ▴'
       : `Why: for and against, ${team ? 'team form, injuries' : 'his games'}, every book ▾`}</button>`;
     // Folded, a wide screen shows his games all the same (2026-12-08, the owner: "show more of the
@@ -8511,8 +8522,9 @@
   function trendGamesOf(t) {
     if (!t) return [];
     if (Array.isArray(t.g) && t.g.length) return t.g.filter((e) => Array.isArray(e) && typeof e[0] === 'number').map((e) => ({ v: e[0], o: e[1] || null, d: e[2] || null }));
-    const vo = Array.isArray(t.vo) ? t.vo : [], vd = Array.isArray(t.vd) ? t.vd : [];
-    return Array.isArray(t.vals) ? t.vals.map((v, i) => ({ v, o: vo[i] || null, d: vd[i] || null })).filter((e) => typeof e.v === 'number') : [];
+    // vc (soccer, 2026-12-10): each club's ESPN id, which its crest is filed by; its code stays the word.
+    const vo = Array.isArray(t.vo) ? t.vo : [], vd = Array.isArray(t.vd) ? t.vd : [], vc = Array.isArray(t.vc) ? t.vc : [];
+    return Array.isArray(t.vals) ? t.vals.map((v, i) => ({ v, o: vo[i] || null, d: vd[i] || null, c: vc[i] || null })).filter((e) => typeof e.v === 'number') : [];
   }
   // The season's games as a trend at a line (the tab feeds' x.g): its last ten and their hits, as
   // the worker's trendOf makes it.
@@ -8525,7 +8537,7 @@
   // A leg's trend at the line and side it shows: a line set on it moves the hits with it, so the
   // chart and the rates read against the number the card says.
   function trendAtLeg(x) {
-    const t = x && x.trend;
+    const t = x && (x.trend || (x.kind === 'soccer_pp' ? socLegTrend(x) : null));
     if (!t || !Array.isArray(t.vals) || typeof t.line !== 'number') return t || null;
     const pp = x.spec && x.spec.pp;
     const line = pp && typeof pp.line === 'number' ? pp.line : t.line;
@@ -8592,8 +8604,10 @@
       return `<span class="lgm-c"${tip ? ` title="${esc(`${tip}: ${e.v}`)}"` : ''}><span class="lgm-bar ${won[i] ? 'h' : 'm'}" style="height:${Math.round(e.v / top * 1000) / 10}%"></span></span>`;
     }).join('') + (next ? `<span class="lgm-c lgm-next" title="${esc(`Tonight v ${opp}`)}"><span class="lgm-slot"></span></span>` : '');
     const vals = gs.map((e, i) => `<span class="lgm-c ${won[i] ? 'h' : 'm'}">${esc(String(e.v))}</span>`).join('') + (next ? '<span class="lgm-c"></span>' : '');
-    const mark = (code) => (sport && code && clubLogoPath(sport, code) ? clubMarkHtml(sport, code) : esc(String(code || '').slice(0, 3)));
-    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${mark(e.o)}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${mark(opp)}</span>` : '');
+    // A soccer club by its ESPN id where the trend has one (e.c, tonight's t.ocid), its code the word.
+    const mark = (code, cid) => (sport && cid && clubLogoPath(sport, cid) ? clubMarkHtml(sport, cid, undefined, code || undefined)
+      : sport && code && clubLogoPath(sport, code) ? clubMarkHtml(sport, code) : esc(String(code || '').slice(0, 3)));
+    const opps = !anyOpp ? '' : gs.map((e) => `<span class="lgm-c">${mark(e.o, e.c)}</span>`).join('') + (next ? `<span class="lgm-c lgm-tn">${mark(opp, t.ocid)}</span>` : '');
     const said = gs.map((e) => `${e.v}${e.o ? ` v ${e.o}` : ''}`).join(', ');
     return `<span class="lgm-bars" role="img" style="--lgm-n:${gs.length + (next ? 1 : 0)}" aria-label="${esc(`Last ${gs.length} games, oldest first: ${said}; line ${t.line}${next ? `; tonight v ${opp}` : ''}`)}">`
       + `<span class="lgm-plot" style="--lgm-line:${linePct}%">${plot}</span><span class="lgm-vals" aria-hidden="true">${vals}</span>`
@@ -8635,6 +8649,7 @@
     const sport = s.sport || (x && x.sport);
     const team = s.team || (x && x.team);
     if (!team) return null;
+    if (sport === 'soccer') return s.opp || null;     // a soccer prop's leg names its opponent (2026-12-10)
     if (sport === 'nfl') {
       const m = /^([A-Z]{2,4}) @ ([A-Z]{2,4})\|/.exec(String(s.gamePk || ''));
       return m ? (m[1] === team ? m[2] : m[2] === team ? m[1] : null) : null;
@@ -8675,7 +8690,9 @@
   // every club, read with its tab or Picks. Context, not in the chance: the Nov 8 replay found team
   // scoring and defence added nothing to the books'. Counted from the games before the one shown,
   // so a card says the same before the game as after it.
-  const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl'];
+  // Soccer from 2026-12-10 (the owner's "Soccer clubs"): the clubs playing in the next two days, by
+  // ESPN's id, from each one's all-competitions schedule (socFormRoute).
+  const TEAM_FORM_SPORTS = ['nba', 'nhl', 'nfl', 'soccer'];
   const TEAM_FORM_TTL = 15 * 60e3;
   // A league's clubs, read at most every quarter hour (the route's own cache is as long: its injuries
   // move faster than its records). True when
@@ -8700,6 +8717,7 @@
     const d = state.teamForm && state.teamForm[sport];
     if (!d || !d.teams || !name) return null;
     if (d.teams[name]) return { code: name, ...d.teams[name] };
+    if (sport === 'soccer') return null;          // by ESPN's id alone: names repeat across leagues
     const nick = (sport === 'nhl' ? NHL_CODE_NICK : sport === 'nba' ? NBA_CODE_NICK : NFL_CODE_NICK)[name] || name;
     const code = Object.keys(d.teams).find((k) => tfKey(d.teams[k].name) === tfKey(nick));
     return code ? { code, ...d.teams[code] } : null;
@@ -8712,8 +8730,10 @@
   function teamFormLine(club, sport, t, opp) {
     const before = (club.games || []).filter((g) => Date.parse(g[0]) < t - 3600e3);
     const played = before.filter((g) => typeof g[3] === 'number' && typeof g[4] === 'number');
-    const res = (g) => (g[3] > g[4] ? 'W' : g[3] === g[4] ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L');
-    const rec = (gs) => { const n = { W: 0, L: 0, OT: 0, T: 0 }; for (const g of gs) n[res(g)]++; return sport === 'nhl' ? `${n.W}-${n.L}-${n.OT}` : `${n.W}-${n.L}${n.T ? `-${n.T}` : ''}`; };
+    // Soccer's draw is a D and its record W-D-L, as the tables print it (2026-12-10).
+    const res = (g) => (g[3] > g[4] ? 'W' : g[3] === g[4] ? (sport === 'soccer' ? 'D' : 'T') : sport === 'nhl' && g[5] ? 'OT' : 'L');
+    const rec = (gs) => { const n = { W: 0, L: 0, OT: 0, T: 0, D: 0 }; for (const g of gs) n[res(g)]++;
+      return sport === 'soccer' ? `${n.W}-${n.D}-${n.L}` : sport === 'nhl' ? `${n.W}-${n.L}-${n.OT}` : `${n.W}-${n.L}${n.T ? `-${n.T}` : ''}`; };
     const way = (g) => (res(g) === 'OT' ? 'L' : res(g));
     let run = '';
     if (played.length) {
@@ -8726,7 +8746,8 @@
     const home = game ? game[2] === 1 : null;
     const prev = before.length ? before[before.length - 1] : null;
     const days = prev ? Math.round((Date.parse(ptDayOf(t)) - Date.parse(ptDayOf(Date.parse(prev[0])))) / 86400e3) : null;
-    const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
+    // oc: the other club's code for the words (a soccer club is keyed by its id).
+    const show = (g) => ({ r: res(g), s: `${g[3]}-${g[4]}`, o: g[1], oc: (club.abs && club.abs[g[1]]) || g[1], h: g[2] === 1, d: g[0], ot: g[5] === 1 });
     // Points (the NHL's goals) for and against a game, the season's and the last five's
     // (2026-12-06, the owner's "yes, add both after the NFL build").
     const avg = (gs, i) => (gs.length ? gs.reduce((s, g) => s + g[i], 0) / gs.length : null), l5 = played.slice(-5);
@@ -8744,7 +8765,7 @@
     if (!p || !Array.isArray(p.games)) return null;
     const old = p.games.filter((g) => (g[1] === A.code && g[2] === H.code) || (g[1] === H.code && g[2] === A.code)).map((g) => {
       const h = g[2] === A.code, us = h ? g[4] : g[3], them = h ? g[3] : g[4];
-      return { r: us > them ? 'W' : us === them ? 'T' : sport === 'nhl' && g[5] ? 'OT' : 'L', s: `${us}-${them}`, o: H.code, h, d: g[0], ot: g[5] === 1, po: g[6] === 1, last: true };
+      return { r: us > them ? 'W' : us === them ? (sport === 'soccer' ? 'D' : 'T') : sport === 'nhl' && g[5] ? 'OT' : 'L', s: `${us}-${them}`, o: H.code, h, d: g[0], ot: g[5] === 1, po: g[6] === 1, last: true };
     });
     return [...(h2h || []), ...old].sort((x, y) => Date.parse(y.d) - Date.parse(x.d)).slice(0, 6);
   }
@@ -8768,29 +8789,31 @@
     // A price row's injuries: Picks' moneyline leg's where it has one, else each club's from the read.
     // An open moneyline card passes none: its tags above already say them.
     const inj = typeof injOf === 'function' ? (injOf() || teamFormInjOf(sport, A, H, t)) : null;
-    const nm = (c) => (sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
+    const nm = (c) => (sport === 'soccer' ? c.short || c.name : sport === 'nhl' ? nhlNick(c.name) : nbaNick(c.name)) || c.code;
     const day = (iso) => { const d = new Date(Date.parse(iso)); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }); };
     // Each club's mark (2026-12-06, the owner's "show team logos and pictures on all stats"): over
     // its column, and in place of each Last 5 opponent's code. On a phone a column is ~130px: the mark
     // and the code side by side ran into the next column, so the code (tf-oc) stays for screen
     // readers and the hover title, and shows only where there is no mark or it fails.
-    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))} ${g.h ? 'v' : '@'} ${esc(g.o)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o) : ''}<span class="tf-oc">${esc(g.o)}</span></span></span>`).join('') : '—');
+    const games = (f) => (f.last5.length ? f.last5.map((g) => `<span class="tf-g" title="${esc(day(g.d))} ${g.h ? 'v' : '@'} ${esc(g.oc || g.o)}"><i class="tf-r tf-${g.r === 'W' ? 'w' : g.r === 'T' || g.r === 'D' ? 't' : 'l'}">${g.r}</i> ${esc(g.s)} <span class="tf-o">${g.h ? 'v' : '@'}${clubLogoPath(sport, g.o) ? clubMarkHtml(sport, g.o, undefined, g.oc) : ''}<span class="tf-oc">${esc(g.oc || g.o)}</span></span></span>`).join('') : '—');
     const rest = (f) => { const r = teamRestText(sport, f.days); return r ? `<span class="${r === 'Back-to-back' || /^Short/.test(r) ? 'tf-b2b' : ''}">${esc(r)}</span>` : '—'; };
     const row = (k, fa, fh, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${k}</th><td>${fa}</td><td>${fh}</td></tr>`;
-    const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : 'l'}">${esc(f.run)}</span>` : ''}`;
+    const rec = (f) => `${esc(f.rec)}${f.run ? ` <span class="tf-run tf-${f.run[0] === 'W' ? 'w' : f.run[0] === 'D' ? 't' : 'l'}">${esc(f.run)}</span>` : ''}`;
     const at = (f) => (f.at == null ? '—' : `${f.home ? 'Home' : 'Road'} ${esc(f.at)}`);
     // Each side's outs and doubtfuls as its leg's injury read has them.
     const sideInj = (c) => (Array.isArray(inj) ? inj.find((x) => tfKey(x.team) === tfKey(c.name)) : null);
     const injCell = (c) => { const x = sideInj(c); if (!x) return '—'; const l = [...(x.out || []).map((p) => p.n), ...(x.gtd || []).map((p) => `${p.n} (?)`)]; return l.length ? esc(l.slice(0, 4).join(', ') + (l.length > 4 ? ` +${l.length - 4}` : '')) : 'None listed'; };
     // Each meeting as who won and where ("Pistons won 121-113 at home"), not "at Pistons", which
     // read oddly when the home side won. The score is the winner's first; a tie says so.
-    const lead = (gs) => { const w = gs.filter((g) => g.r === 'W').length, tie = gs.filter((g) => g.r === 'T').length, l = gs.length - w - tie;
+    const lead = (gs) => { const w = gs.filter((g) => g.r === 'W').length, tie = gs.filter((g) => g.r === 'T' || g.r === 'D').length, l = gs.length - w - tie;
       return (w === l ? `Even ${w}-${l}` : w > l ? `${nm(A)} ${w}-${l}` : `${nm(H)} ${l}-${w}`) + (tie ? `-${tie}` : ''); };
     // A score never breaks at its hyphen ("121-" / "113").
     const sc = (s) => `<span class="tf-s">${esc(s)}</span>`;
     // Last season's with its year ("Apr 25, 2026") and a playoff game marked.
     const when = (g) => esc(g.last ? new Date(Date.parse(g.d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }) : day(g.d)) + (g.po ? ' (playoffs)' : '');
+    // A soccer draw "drew", one settled on penalties said so (2026-12-10).
     const what = (g) => { if (g.r === 'T') return `tied ${sc(g.s)}`;
+      if (g.r === 'D') return `drew ${sc(g.s)}${g.ot ? ', penalties after' : ''}`;
       const aWon = g.r === 'W', winHome = aWon ? g.h : !g.h;
       return `${esc(aWon ? nm(A) : nm(H))} won ${sc(aWon ? g.s : g.s.split('-').reverse().join('-'))} ${winHome ? 'at home' : 'on the road'}${g.ot ? ' in OT' : ''}`; };
     const one = (g) => `${when(g)}: ${what(g)}`;
@@ -8808,10 +8831,10 @@
     const dp = sport === 'nhl' ? 2 : 1;
     const per = (v, v5) => (v == null ? '—' : `${v.toFixed(dp)}${v5 != null ? ` <span class="tf-l5v">· L5 ${v5.toFixed(dp)}</span>` : ''}`);
     if (short) return `<div class="tf-wrap tf-short"><table class="tf"><caption>Team form</caption>`
-      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code, undefined, c.ab) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h)) + row('Last 5', games(a), games(h), 'tf-l5') + '</tbody></table></div>';
     return `<div class="tf-wrap"><table class="tf"><caption>Team form</caption>`
-      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
+      + `<thead><tr><td></td>${[A, H].map((c) => `<th scope="col">${clubLogoPath(sport, c.code) ? clubMarkHtml(sport, c.code, undefined, c.ab) : ''}<span class="tf-nm">${esc(nm(c))}</span></th>`).join('')}</tr></thead><tbody>`
       + row('Record', rec(a), rec(h))
       + row('Venue', at(a), at(h))
       + row('Rest', rest(a), rest(h))
@@ -10726,7 +10749,11 @@
       body = ufTimeHtml(b) + ufEndsHtml(b) + `<div class="uf-pp">${ufcPpHtml(b)}</div>`
         + (r && r.clears ? `<p class="uf-clr">${r.more ? 'More' : 'Less'} ${esc(String(r.ch))}% · clears the 2-pick bar (fight time is off Picks)</p>` : '');
     }
-    return `<article class="uf-card">${head}${pair}${body}</article>`;
+    // Each fighter's last five and any meeting (main's 9d80fa3, Dec 10), folded under the card as on the old one.
+    const L = b.last, f0 = b.fighters[0], f1 = b.fighters[1];
+    const lastIn = L && !b.result ? ufcLastHtml({ ...f0, fights: L[f0.id] || [] }, { ...f1, fights: L[f1.id] || [] }, L.met) : '';
+    const lastFold = lastIn ? `<details class="ufl-fold"><summary>Last fights${(L.met || []).length ? ' · they met before' : ''}</summary>${lastIn}</details>` : '';
+    return `<article class="uf-card">${head}${pair}${body}${lastFold}</article>`;
   }
   function ufTimeHtml(b) {
     const t = b.time;
@@ -10803,6 +10830,44 @@
       + '<span class="ufc-rec-note">Favourites at 65%+ go on Picks. Fight time stays off Picks until its record clears the bar; how it ends is information only. Both count only the fights DraftKings prices.</span>'
       + '</div>';
   }
+  // ---- UFC fighters' last fights (2026-12-10, the owner's "previous teams they've played against
+  // and with the results of those stats", their pick "UFC fighters") ----------------------------------
+  // Each fighter's last five in the UFC since January 2024 (ufcLastFights in worker.js): the result,
+  // how and when it ended, who against, and his significant strikes and takedowns there; and any
+  // fight the two have had. f: { id, name, record, fights: [[day, opp, oppId, 'W'|'L'|'D', how,
+  // minutes, rounds, sig, td]] }. short: the folded card's line a fighter, the results alone.
+  const UFC_HOW_SHORT = { ko: 'KO/TKO', sub: 'Sub', dec: 'Dec', draw: 'Draw' };
+  function ufcWhen(how, minutes, rounds) {
+    if (how === 'dec' || how === 'draw' || !(minutes > 0)) return `${rounds || 3} rds`;
+    const r = Math.min(rounds || 5, Math.floor((minutes - 1e-6) / 5) + 1), t = Math.round((minutes - (r - 1) * 5) * 60);
+    return `R${r} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  function ufcDay(d) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || '');
+    return m ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : '';
+  }
+  function ufcLastHtml(a, b, met, short) {
+    // Nothing to say for either and no meeting: no block (and no fold for it).
+    if (!((a && a.fights) || []).length && !((b && b.fights) || []).length && !(met || []).length) return '';
+    const one = (f) => {
+      const fs = (f && f.fights) || [];
+      const n = { W: 0, L: 0, D: 0 };
+      for (const x of fs) n[x[3]] = (n[x[3]] || 0) + 1;
+      const rec = fs.length ? `${n.W}-${n.L}${n.D ? `-${n.D}` : ''} in his last ${fs.length}` : 'no UFC fight since January 2024';
+      const head = `<div class="ufl-h">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 28 })}<b>${esc(f.name)}</b>`
+        + `<span class="ufl-rec">${esc(rec)}${f.record ? ` · ${esc(f.record)} overall` : ''}</span></div>`;
+      if (short) return `<div class="ufl-f">${head}<span class="ufl-rs" aria-hidden="true">${fs.map((x) => `<i class="tf-r tf-${x[3] === 'W' ? 'w' : x[3] === 'D' ? 't' : 'l'}">${x[3]}</i>`).join('')}</span></div>`;
+      const rows = fs.map((x) => `<li><i class="tf-r tf-${x[3] === 'W' ? 'w' : x[3] === 'D' ? 't' : 'l'}">${x[3]}</i>`
+        + `<span class="ufl-how">${esc(UFC_HOW_SHORT[x[4]] || x[4] || '')} ${esc(ufcWhen(x[4], x[5], x[6]))}</span>`
+        + `<span class="ufl-v">v ${esc(x[1] || 'unknown')}</span>`
+        + `<span class="ufl-st">${typeof x[7] === 'number' ? `${x[7]} sig` : ''}${typeof x[8] === 'number' ? ` · ${x[8]} TD` : ''} · ${esc(ufcDay(x[0]))}</span></li>`).join('');
+      return `<div class="ufl-f">${head}${rows ? `<ol class="ufl-list">${rows}</ol>` : ''}</div>`;
+    };
+    const ids = { [a.id]: a.name, [b.id]: b.name };
+    const meets = (met || []).map((m) => `${ufcDay(m[0])}: ${m[1] ? `${esc(ids[m[1]] || 'the other')} won by ${esc(UFC_HOW[m[2]] || m[2])}, ${esc(ufcWhen(m[2], m[3], m[4]))}` : 'a draw'}`);
+    const metLine = meets.length && !short ? `<div class="ufl-met">They met before: ${meets.join('; ')}.</div>` : '';
+    return `<div class="ufl${short ? ' short' : ''}"><div class="ufl-t">Last fights</div>${one(a)}${one(b)}${metLine}</div>`;
+  }
   function ufcBoutHtml(b, view = 'time') {
     const ml = b.ml || {};
     const won = (f) => !!(b.result && b.result.winner === f.id);
@@ -10821,8 +10886,12 @@
     const body = b.result ? ufcResultHtml(b)
       : view === 'sig' || view === 'td' ? ufcTimeHtml(b) + (b.state === 'in' ? now : ufcPropsHtml(b, view))
         : ufcTimeHtml(b) + ufcEndsHtml(b) + (b.state === 'in' ? now : ufcPpHtml(b));
+    // Their last fights (2026-12-10), folded: a card has a dozen bouts.
+    const L = b.last, f0 = b.fighters[0], f1 = b.fighters[1];
+    const lastIn = L && !b.result ? ufcLastHtml({ ...f0, fights: L[f0.id] || [] }, { ...f1, fights: L[f1.id] || [] }, L.met) : '';
+    const lastFold = lastIn ? `<details class="ufl-fold"><summary>Last fights${(L.met || []).length ? ' · they met before' : ''}</summary>${lastIn}</details>` : '';
     return `<article class="ufc-bout"><div class="ufc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>`
-      + `<div class="ufc-pair">${fighter(b.fighters[0])}<span class="ufc-vs">v</span>${fighter(b.fighters[1])}</div>${body}</article>`;
+      + `<div class="ufc-pair">${fighter(b.fighters[0])}<span class="ufc-vs">v</span>${fighter(b.fighters[1])}</div>${body}${lastFold}</article>`;
   }
   // The PrizePicks payouts doc's fixes (2026-11-27): no number where DraftKings has none. Machado Garry
   // v Amosov, three rounds, carried DraftKings' 4.5 and read "Over 0%"; with no goes-the-distance
@@ -11093,6 +11162,33 @@
       + '<span class="ufc-rec-note">Each series’ favourite, at the chance on show when it started. In the replay of the 2026 season, 75%+ with both teams eight maps in won 131 of 160 (82%, about 83% shown); 65–75% was noisy. The ★ ones go on Picks and in its moneyline entry.</span>'
       + '</div>';
   }
+  // Each team's last series (2026-12-10, the owner's "previous teams they've played against and with
+  // the results", their pick "LoL teams"): from the series log (lolLastLoad in worker.js), newest
+  // first, [day, the other team, 1 won, its maps, theirs, best of, league]; met: the two teams'
+  // series in the last two years, [day, team1, team2, maps1, maps2, best of, league]. a, b:
+  // { name, series }. short: the folded card's line a team, the results alone.
+  function lolLastHtml(a, b, met, short) {
+    if (!((a && a.series) || []).length && !((b && b.series) || []).length && !(met || []).length) return '';   // as ufcLastHtml
+    const one = (t) => {
+      const ss = (t && t.series) || [];
+      const w = ss.filter((x) => x[2] === 1).length;
+      const rec = ss.length ? `${w}-${ss.length - w} in its last ${ss.length} series` : 'no finished series in the log';
+      const head = `<div class="ufl-h"><b>${esc(lolName(t.name))}</b><span class="ufl-rec">${esc(rec)}</span></div>`;
+      if (short) return `<div class="ufl-f">${head}<span class="ufl-rs" aria-hidden="true">${ss.map((x) => `<i class="tf-r tf-${x[2] ? 'w' : 'l'}">${x[2] ? 'W' : 'L'}</i>`).join('')}</span></div>`;
+      const rows = ss.map((x) => `<li><i class="tf-r tf-${x[2] ? 'w' : 'l'}">${x[2] ? 'W' : 'L'}</i>`
+        + `<span class="ufl-how">${x[3] != null && x[4] != null ? esc(`${x[3]}-${x[4]}`) : ''}</span>`
+        + `<span class="ufl-v">v ${esc(lolName(x[1]))}</span>`
+        + `<span class="ufl-st">${esc([x[5] > 1 ? `Best of ${x[5]}` : 'One map', x[6], ufcDay(x[0])].filter(Boolean).join(' · '))}</span></li>`).join('');
+      return `<div class="ufl-f">${head}${rows ? `<ol class="ufl-list">${rows}</ol>` : ''}</div>`;
+    };
+    const said = (met || []).slice(0, 6).map((x) => {
+      const w = x[3] != null && x[4] != null ? (x[3] > x[4] ? 1 : 2) : null;
+      const sc = w ? `${Math.max(x[3], x[4])}-${Math.min(x[3], x[4])}` : '';
+      return `${ufcDay(x[0])}: ${w ? `${esc(lolName(w === 1 ? x[1] : x[2]))} won${sc ? ` ${esc(sc)}` : ''}` : 'played'}`;
+    });
+    const metLine = said.length && !short ? `<div class="ufl-met">Last ${said.length === 1 ? 'meeting' : `${said.length} meetings`}: ${said.join('; ')}.</div>` : '';
+    return `<div class="ufl${short ? ' short' : ''}"><div class="ufl-t">Last series</div>${one(a)}${one(b)}${metLine}</div>`;
+  }
   function lolMatchHtml(m, view = 'ml') {
     const t = m.teams || [], warmAt = (state.lol && state.lol.warmMaps) || 8;
     const when = m.state === 'post' ? 'Final' : m.state === 'void' ? 'Forfeit · not graded' : m.state === 'in' ? 'Under way' : kickWhole(m.start);
@@ -11114,8 +11210,12 @@
       : m.state === 'pre' && cold.length ? `${cold.map((x) => lolName(x.name)).join(' and ')} ${cold.length === 1 ? 'has' : 'have'} played fewer than ${warmAt} maps this season: an early number.`
         : '';
     const body = view !== 'ml' ? lolPropsHtml(m, view) : `${split}${foot ? `<p class="lol-foot">${esc(foot)}</p>` : ''}`;
+    // Their last series (2026-12-10), folded, before the start, on the series view.
+    const L = m.last, n0 = t[0] && t[0].name, n1 = t[1] && t[1].name;
+    const lastIn = L && view === 'ml' && m.state === 'pre' && n0 && n1 ? lolLastHtml({ name: n0, series: L[n0] || [] }, { name: n1, series: L[n1] || [] }, L.met) : '';
+    const lastFold = lastIn ? `<details class="ufl-fold"><summary>Last series${(L.met || []).length ? ' · they met before' : ''}</summary>${lastIn}</details>` : '';
     return `<article class="ufc-bout lol-m"><div class="ufc-tags">${tags.map((x) => `<span>${esc(x)}</span>`).join('')}</div>`
-      + `<div class="lol-pair">${row(t[0] || {}, 0)}${row(t[1] || {}, 1)}</div>${body}</article>`;
+      + `<div class="lol-pair">${row(t[0] || {}, 0)}${row(t[1] || {}, 1)}</div>${body}${lastFold}</article>`;
   }
 
   // Each player's kills, assists and deaths (2026-11-28, the rest of step one), one stat at a time as
@@ -11242,7 +11342,7 @@
   function socKeepExpected(next, prev) {
     const had = new Map(((prev && prev.matches) || []).filter((m) => m.lineup === 'expected').map((m) => [m.id, m]));
     if (!had.size) return next;
-    return { ...next, matches: next.matches.map((m) => (m.lineup === 'waiting' && had.has(m.id) ? { ...m, lineup: 'expected', rows: had.get(m.id).rows } : m)) };
+    return { ...next, matches: next.matches.map((m) => (m.lineup === 'waiting' && had.has(m.id) ? { ...m, lineup: 'expected', rows: had.get(m.id).rows, logs: had.get(m.id).logs } : m)) };
   }
   // Back on the tab after two minutes, the props alone: this is where a lineup that
   // has posted replaces the expected rows on a page left open.
@@ -11396,9 +11496,32 @@
   // teal at 60% or more. A tap opens the line setter, where the line is set to
   // PrizePicks' number and the chance follows; the star takes the side the
   // chance favours at the line shown.
+  // A soccer player's last starts in one stat as the props cards' bars take them (2026-12-10, the
+  // owner's "Soccer players"): from the match's logs (socLogsOf in worker.js), oldest first, each
+  // with the other club's code and ESPN id, and tonight's club at the end. Null without a log.
+  function socTrendOf(m, id, stat, line, side, opp) {
+    const d = state.socProps, cols = (d && d.logCols) || [];
+    const at = cols.indexOf(stat), log = m && m.logs && m.logs[id];
+    if (at < 0 || !Array.isArray(log) || typeof line !== 'number') return null;
+    const gs = log.filter((e) => Array.isArray(e) && typeof e[3 + at] === 'number');
+    if (!gs.length) return null;
+    const vals = gs.map((e) => e[3 + at]), under = String(side || '').toLowerCase() !== 'over';
+    const ocid = opp && opp === m.home ? m.homeId : opp && opp === m.away ? m.awayId : null;
+    return { vals, vo: gs.map((e) => e[1]), vd: gs.map((e) => e[0]), vc: gs.map((e) => e[2]), ocid: ocid ? String(ocid) : null,
+      line, side: under ? 'under' : 'over', hit: vals.filter((v) => (under ? v < line : v > line)).length };
+  }
+  // A soccer prop on Picks: its match's logs, at the leg's line.
+  function socLegTrend(x) {
+    if (!x || x.kind !== 'soccer_pp' || !x.spec || !state.socProps) return null;
+    const s = x.spec, m = (state.socProps.matches || []).find((y) => String(y.id) === String(s.gamePk));
+    return m ? socTrendOf(m, String(s.playerId), s.market, s.pp && s.pp.line, s.side, s.opp) : null;
+  }
   function socPropRow(m, r) {
     const key = socKey(m, r);
     const l = socLean(r, socLineOf(m, r));
+    const st = socTrendOf(m, String(r.id), r.stat, l.line, l.side, r.opp);
+    const trend = st ? trendHtml(st, { stat: SOC_STAT[r.stat] || r.stat, opp: r.opp || null, sport: 'soccer',
+      lineWord: state.socSaved && state.socSaved[key] === l.line ? 'Your line' : 'Line' }) : '';
     const leg = socpLeg(m, r, l.line, l.side, l.ch.under);
     const on = !!state.slip[offerLeg(leg)];
     const open = !!(state.socOpen && state.socOpen[key]);
@@ -11418,6 +11541,9 @@
       // His projection against the line, as the MLB board draws it (2026-10-28).
       + `${projLineHtml(r.proj, l.line, l.side)}</span>`
       + `</button>`
+      // His last starts, as the other sports' props rows show them: under a closed row on a wide
+      // screen, in the open row on any.
+      + (!open && trend ? `<div class="sp-trend-d">${trend}</div>` : '')
       // Both sides at the line (a whole-number line also pushes), then the
       // stepper on a row of its own: with its label it ran 17px past a 375px
       // phone's row.
@@ -11426,7 +11552,7 @@
         + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${-step}" aria-label="Lower the line">−</button>`
         + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(l.line))}" data-socp="${esc(key)}" aria-label="PrizePicks line for ${esc(r.player)} ${esc(SOC_STAT[r.stat] || r.stat)}">`
         + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${step}" aria-label="Raise the line">+</button>`
-        + `${socSaveHtml(key, l.line)}</span></div>` : '')
+        + `${socSaveHtml(key, l.line)}</span>${trend}</div>` : '')
       + `</div></li>`;
   }
   // ---- The props cards (2026-11-05) -----------------------------------------
@@ -12357,6 +12483,10 @@
     if (r.early != null && r.early >= 25) chips.push(rfChip('w', `Off before 70' in ${r.early}% of starts`));
     if (c != null && c < 0) chips.push(rfChip('w', `Projection ${l.side === 'Under' ? 'over' : 'short of'} the line`));
     const step = r.stat === 'passes' ? 1 : 0.5;
+    // The player's last starts at the line (main's eb79c0d, Dec 10), shown with the setter when the row is opened.
+    const st = open ? socTrendOf(m, String(r.id), r.stat, l.line, l.side, r.opp) : null;
+    const trend = st ? `<div class="nb-pchart">${trendHtml(st, { stat: SOC_STAT[r.stat] || r.stat, opp: r.opp || null, sport: 'soccer',
+      lineWord: state.socSaved && state.socSaved[key] === l.line ? 'Your line' : 'Line' })}</div>` : '';
     const setter = open ? `<div class="sp-set nb-set"><span class="sp-sh"><span class="sp-lbl">PrizePicks line</span><span class="sp-both">Under ${pct0(l.ch.under)} · Over ${pct0(l.ch.over)}</span></span><span class="sp-line">`
       + `<button type="button" class="sp-step" data-action="socp-line" data-key="${esc(key)}" data-d="${-step}" aria-label="Lower the line">−</button>`
       + `<input class="sp-in" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(String(l.line))}" data-socp="${esc(key)}" aria-label="PrizePicks line for ${esc(r.player)} ${esc(SOC_STAT[r.stat] || r.stat)}">`
@@ -12369,7 +12499,7 @@
       + `<button type="button" class="rf-ib rf-chev" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Set'} PrizePicks' line for ${esc(r.player)}">${open ? '▴' : '▾'}</button>`
       + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button></div>`
       + (c != null ? `<div class="rf-r2"><span><b>Proj ${rfNum(r.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${l.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span></div>` : '')
-      + (chips.length ? `<div class="rf-chips">${chips.join('')}</div>` : '') + setter + '</li>';
+      + (chips.length ? `<div class="rf-chips">${chips.join('')}</div>` : '') + trend + setter + '</li>';
   }
   function socSearchHtml(fx, game, now) {
     const d = state.socProps;
