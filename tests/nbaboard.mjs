@@ -86,7 +86,8 @@ ok(/const x = nbSp === 'nba' \? nbAtProj\(x0\) : x0;/.test(lift('nbCardHtml')), 
 
 console.log('\n-- 3. the tab --');
 const rn = lift('renderNba');
-ok(/nbControlsHtml\(\)\}\$\{nbStripHtml\(games, game\)\}\$\{nbJumpHtml\(\)\}/.test(rn), 'controls, the games strip, the jump menu');
+// 2026-12-12: the moneyline favorites strip between the controls and the games strip (tests/nbmlfavs.mjs).
+ok(/nbControlsHtml\(\)\}\$\{nbFavsHtml\(game, mls\)\}\$\{nbStripHtml\(games, game\)\}\$\{nbJumpHtml\(\)\}/.test(rn), 'controls, the moneyline favorites, the games strip, the jump menu');
 ok(/nbLegsHtml\(game, ctx\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \+ nbSearchHtml\(game, games\) \+ nbMlHtml\(mls, game\)/.test(rn),
   'then Top legs, Hot players, Every game\'s price, Search props, Moneylines, each given the game picked');
 ok(/const NB_JUMPS = \[\['\.nb-legs', 'Top legs', 'legs'\], \['\.nb-hot', 'Hot players', 'hot'\], \['\.nb-price', 'Prices', 'price'\], \['\.nb-search', 'Search props', 'props'\], \['\.nb-mls', 'Moneylines', 'ml'\]\];/.test(src),

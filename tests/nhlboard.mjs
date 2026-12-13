@@ -97,7 +97,8 @@ ok(/Run goes on/.test(A.nbHotCardHtml({ ...p, oppName: 'Boston Celtics' }, { ...
 console.log('\n-- 4. the tab --');
 const rn = lift('renderNhl');
 ok(/nbSp = 'nhl';/.test(rn) && /nbSp = 'nba';/.test(lift('renderNba')), 'each tab draws the board for its own sport');
-ok(/nhlRecordHtml\(d\.record\)[\s\S]*nbControlsHtml\(\)\}\$\{nbStripHtml\(games, game\)\}\$\{nbJumpHtml\(\)\}/.test(rn), 'the record line, then controls, the games strip, the jump menu');
+// 2026-12-12: the moneyline favorites strip between the controls and the games strip (tests/nbmlfavs.mjs).
+ok(/nhlRecordHtml\(d\.record\)[\s\S]*nbControlsHtml\(\)\}\$\{nbFavsHtml\(game, mls\)\}\$\{nbStripHtml\(games, game\)\}\$\{nbJumpHtml\(\)\}/.test(rn), 'the record line, then controls, the moneyline favorites, the games strip, the jump menu');
 ok(/nbNhlLegsHtml\(game, ctx, legs\) \+ nbHotHtml\(game, games\) \+ nbPriceHtml\(game\) \+ nbSearchHtml\(game, games\) \+ nbMlHtml\(mls, game\)/.test(rn),
   'then Top legs, Hot players, Every game\'s price, Search props, Moneylines');
 ok(/best \? \[best, \.\.\.more\.filter/.test(rn), 'the best NHL leg still open leads');

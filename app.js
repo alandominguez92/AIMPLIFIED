@@ -6318,6 +6318,7 @@
     if (state.sport === 'nba') renderNba();
     if (state.sport === 'nfl') renderNfl();
     if (state.sport === 'soccer') renderSoccer();
+    if (state.sport === 'ufc') renderUfc();   // its favorites say which Picks has (2026-12-12)
     // Team form for the moneylines and the players' home or away games (2026-12-05), read apart so
     // the list never waits on it; each league's redraws Picks, and its own tab where that's open.
     for (const s of TEAM_FORM_SPORTS) {
@@ -9934,11 +9935,50 @@
       + more + '</section>';
   }
 
+  // ---- The moneyline favorites (2026-12-12, the owner: "show the moneyline favorites on the NBA and NHL
+  // tabs too", the UFC and NFL tabs' strip) ----
+  // Each game on the slate whose sharp-book favorite is at Picks' bar (nba_ml / nhl_ml in worker.js,
+  // both 65%+), likeliest first, with its best price, start and whether Picks has it; the rest counted
+  // below, the closest named. The games are the price table's (the odds board's slate).
+  const NB_ML_MIN = { nba: 65, nhl: 65 };
+  function nbFavOf(g) {
+    const side = g.pickSide;
+    if (!side) return null;
+    const fair = side === 'home' ? g.homeFair : g.awayFair;
+    if (typeof fair !== 'number') return null;
+    return { g, side, fair, nick: nbNick(side === 'home' ? g.home : g.away), opp: nbNick(side === 'home' ? g.away : g.home),
+      price: side === 'home' ? g.homePrice : g.awayPrice, book: side === 'home' ? g.homeBook : g.awayBook };
+  }
+  function nbFavsHtml(game, mls, now = Date.now()) {
+    const d = nbCfg().board(), bar = NB_ML_MIN[nbSp];
+    if (!d || d.error || !Array.isArray(d.games) || bar == null) return '';
+    const all = mlTableGames(nbSp, mlDaySplit(d.games)).filter((g) => (game === 'all' || String(g.id) === game) && Date.parse(g.commence) > now).map(nbFavOf).filter(Boolean);
+    if (!all.length) return '';
+    const on = all.filter((f) => f.fair >= bar).sort((a, b) => b.fair - a.fair), under = all.filter((f) => f.fair < bar).sort((a, b) => b.fair - a.fair);
+    const onPicks = (f) => mls.some((x) => String((x.spec && x.spec.gamePk) || '') === String(f.g.id));
+    const pr = (f) => (typeof f.price === 'number' ? `${rfAm(f.price)} ${bkLabel(f.book)}` : '');
+    const tile = (f) => `<div class="uf-st uf-fav"><div><b>${esc(f.nick)}</b><span>${esc([`v ${f.opp}`, pr(f), nbTime(f.g.commence), onPicks(f) ? 'on Picks' : 'not on Picks yet'].filter(Boolean).join(' · '))}</span></div><em>${esc(String(f.fair))}%</em></div>`;
+    const foot = under.length ? `<p class="uf-fnote">${on.length ? `${scTitle(scNum(under.length))} more ${under.length === 1 ? 'game has its' : 'games have their'} favorite under ${bar}%` : `No favorite at ${bar}%+ ${game === 'all' ? 'on this slate' : 'in this game'}`}: the closest is ${under[0].nick} at ${under[0].fair}%${pr(under[0]) ? ` (${pr(under[0])})` : ''}.</p>` : '';
+    return `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${bar}%+ go on Picks</span>${on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : ''}${foot}</div>`;
+  }
+
   // ---- Every game's price ----
   // The table as the board has it: the game (marks, codes, start), the likelier winner, the fair
   // chance, the best price and its book, the value (sky when the price beats fair), where fair comes
   // from; that cell opens the row's breakdown (mlTabDetail). A row with value is tinted. On a phone
   // each row is a small card.
+  // The likelier winner as the old moneyline table drew it (2026-12-12, the owner: "next to each pick, as
+  // it did before"): a star that adds its moneyline to the slip (until the start), the name, and a bar
+  // with its fair chance against the chance the price needs (the tick).
+  function nbWinnerHtml(g, side, fair, price) {
+    const name = nbNick(side === 'home' ? g.home : g.away);
+    const leg = Date.parse(g.commence) > Date.now() && typeof price === 'number' ? ML_TABS[nbSp].leg(g, side) : null;
+    const on = !!(leg && state.slip[offerLeg(leg)]);
+    const star = leg ? `<button type="button" class="rf-ib rf-star nb-mstar${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(name)} ML ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button>` : '';
+    const need = impliedPct(price);
+    const bar = fair != null ? `${miniBar(fair, need, (v) => v)}<span class="nb-mbw">fair <b>${fair}%</b>${need != null ? ` · price needs <b>${r1(need)}%</b>` : ''}</span>` : '';
+    return `<span class="nb-mw">${star}<span class="nb-mn">${esc(name)}</span></span>${bar}`;
+  }
   function nbPriceHtml(game) {
     const d = nbCfg().board();
     const sp = d && Array.isArray(d.games) ? mlDaySplit(d.games) : null;
@@ -9963,7 +10003,7 @@
       const v = x.val;
       return `<div class="nb-pr${typeof v === 'number' && v > 0 ? ' val' : ''}${open ? ' open' : ''}" role="row" data-action="${nbCfg().toggle}" data-id="${esc(g.id)}" tabindex="0" aria-expanded="${open}" aria-label="${esc(`${g.away} at ${g.home}`)} — toggle breakdown">`
         + `<span role="cell" class="nb-pc0"><span class="nb-gm">${club(g.away)}<i>@</i>${club(g.home)}</span><span class="nb-pt">${esc(nbTime(g.commence))}</span></span>`
-        + `<span role="cell" class="nb-pc1">${side ? esc(nbNick(side === 'home' ? g.home : g.away)) : '<span class="nb-dim">no sharp book yet</span>'}</span>`
+        + `<span role="cell" class="nb-pc1">${side ? nbWinnerHtml(g, side, fair, price) : '<span class="nb-dim">no sharp book yet</span>'}</span>`
         + `<span role="cell" class="nb-pc2">${fair != null ? `${fair}%` : '—'}</span>`
         + `<span role="cell" class="nb-pc3">${typeof price === 'number' ? priceCellHtml(price, book) : '—'}</span>`
         + `<span role="cell" class="nb-pc4"><b class="nb-v${typeof v === 'number' && v > 0 ? ' up' : ''}">${v == null ? '—' : `${v > 0 ? '+' : ''}${v}%`}</b></span>`
@@ -10203,7 +10243,7 @@
     const picks = nbaPicksProps();
     const mls = tabMlCardLegs('nba_ml');
     const ctx = { sport: 'nba', same: sameGameMap([...nbaUnderLegs(picks), ...nbaBlkLegs(picks), ...mls]), topMl: null, hasBest: false };
-    grid.innerHTML = `<div class="rf-top nb-top">${nbControlsHtml()}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
+    grid.innerHTML = `<div class="rf-top nb-top">${nbControlsHtml()}${nbFavsHtml(game, mls)}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
       + nbLegsHtml(game, ctx) + nbHotHtml(game, games) + nbPriceHtml(game) + nbSearchHtml(game, games) + nbMlHtml(mls, game);
     for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !grid.querySelector(b.dataset.to);
   }
@@ -10656,7 +10696,7 @@
     const legs = best ? [best, ...more.filter((x) => x !== best)] : more;
     const mls = tabMlCardLegs('nhl_ml');
     const ctx = { sport: 'nhl', same: sameGameMap([...legs, ...mls]), topMl: null, hasBest: !!best };
-    grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : `<div class="nb-rec">${nhlRecordHtml(d.record)}</div>`}${nbControlsHtml()}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
+    grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : `<div class="nb-rec">${nhlRecordHtml(d.record)}</div>`}${nbControlsHtml()}${nbFavsHtml(game, mls)}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
       + nbNhlLegsHtml(game, ctx, legs) + nbHotHtml(game, games) + nbPriceHtml(game) + nbSearchHtml(game, games) + nbMlHtml(mls, game);
     for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !grid.querySelector(b.dataset.to);
   }
@@ -10751,11 +10791,15 @@
     const [fav, dog] = xs[0].m.fair >= xs[1].m.fair ? xs : [xs[1], xs[0]];
     return { b, f: fav.f, opp: dog.f, fair: fav.m.fair, price: fav.m.price, book: fav.m.book };
   }
+  // On Picks = Picks lists the bout's moneyline (2026-12-12). Picks builds its legs from the logged
+  // sides at the chance logged, so a favorite at 65%+ on the board need not be one: on UFC 335 at
+  // 1:11 PM it had five of the eight (Pinas, never logged, Green and Conceição not).
+  const ufOnPicks = (b) => !!(b.ml && b.ml.gameId) && tabMlCardLegs('ufc_ml').some((x) => String((x.spec && x.spec.gamePk) || '') === String(b.ml.gameId));
   function ufFavsHtml(d) {
     const all = d.bouts.map(ufFavOf).filter(Boolean);
     if (!all.length) return '';
     const on = all.filter((x) => x.fair >= UF_ML_MIN).sort((a, b) => b.fair - a.fair), rest = all.length - on.length;
-    const tile = (x) => `<div class="uf-st uf-fav"><div><b>${esc(x.f.name)}</b><span>${esc([`v ${ufLast(x.opp)}`, x.price != null ? `${rfAm(x.price)} ${bkLabel(x.book)}` : '', x.b.segment].filter(Boolean).join(' · '))}</span></div><em>${esc(String(Math.round(x.fair * 10) / 10))}%</em></div>`;
+    const tile = (x) => `<div class="uf-st uf-fav"><div><b>${esc(x.f.name)}</b><span>${esc([`v ${ufLast(x.opp)}`, x.price != null ? `${rfAm(x.price)} ${bkLabel(x.book)}` : '', x.b.segment, ufOnPicks(x.b) ? 'on Picks' : 'not on Picks yet'].filter(Boolean).join(' · '))}</span></div><em>${esc(String(Math.round(x.fair * 10) / 10))}%</em></div>`;
     const foot = rest ? `<p class="uf-fnote">${rest === all.length ? `No favorite at ${UF_ML_MIN}%+ yet: the ${scNum(rest)} closest are on the cards below.` : `${scTitle(scNum(rest))} more ${rest === 1 ? 'fight has its' : 'fights have their'} favorite under ${UF_ML_MIN}%, on the cards below.`}</p>` : '';
     return `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${UF_ML_MIN}%+ go on Picks</span>${on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : ''}${foot}</div>`;
   }
@@ -10776,7 +10820,8 @@
     const side = (f, right) => {
       // ★ = on Picks (2026-12-12): the favorite at 65%+, as the favorites strip above. It was the
       // logged side (gmpicks), which takes every favorite and can miss one logged late.
-      const fv = ufFavOf(b), pick = !!(fv && fv.f.id === f.id && fv.fair >= UF_ML_MIN), m = ml[f.id];
+      // Since the same day's NBA/NHL change: on Picks itself, not the bar alone (ufOnPicks).
+      const fv = ufFavOf(b), pick = !!(fv && fv.f.id === f.id && fv.fair >= UF_ML_MIN && ufOnPicks(b)), m = ml[f.id];
       return `<div class="uf-f${right ? ' r' : ''}${won(f) ? ' won' : ''}">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 40 })}`
         + `<div><b>${esc(f.name)}${won(f) ? ' <span class="ufc-w">W</span>' : ''}</b><span>${esc([f.record, f.country].filter(Boolean).join(' · '))}</span>`
         + (m && m.fair != null ? `<span class="uf-ml">${pick ? '★ ' : ''}${esc(String(Math.round(m.fair)))}% · ${esc(rfAm(m.price))} ${esc(bkLabel(m.book))}</span>` : '') + '</div></div>';

@@ -53,7 +53,7 @@ const NB_STUBS = {
   // The NBA board (2026-12-12): the tab draws its price table in nbPriceHtml, lifted below; its other
   // sections are tests/nbaboard.mjs'. With no games on the strip the count is mlPricedText's, as before.
   nbGames: () => [], nbGamePicked: () => 'all', nbaPicksProps: () => ({}), tabMlCardLegs: () => [], sameGameMap: () => new Map(), nbaUnderLegs: () => [], nbaBlkLegs: () => [],
-  nbControlsHtml: noop, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n,
+  nbControlsHtml: noop, nbFavsHtml: noop, nbWinnerHtml: (g, side) => side /* 2026-12-12: the moneyline favorites strip, the likelier winner's star and bar */, nbStripHtml: noop, nbJumpHtml: noop, nbLegsHtml: noop, nbHotHtml: noop, nbSearchHtml: noop, nbMlHtml: noop, rfHead: noop, nbCode: (n) => n,
   // 2026-12-12 (the NHL board): the board draws for nbSp, its pieces in NB_SPORTS (lifted); the NHL tab's own sections stubbed.
   nbSp: 'nba', nhlMoreLegs: () => [], nbNhlLegsHtml: noop, injOut: () => false, nbTime: (iso) => kickTime(iso) };
 const ARGS = { ...NB_STUBS, state, document: { getElementById: elOf }, nhlRecordHtml: noop, propsCardHtml: noop, nhlPpCardHtml: noop, hotCardHtml: noop, nhlTodayParts: () => ({ top: '', ml: (t) => t }),

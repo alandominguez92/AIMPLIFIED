@@ -4928,3 +4928,14 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .uf-fav em { color:var(--secMl); }
 .uf-fnote { margin:0; font-size:13px; color:var(--text3); }
 @media (max-width:640px) { .uf-favs .uf-sts { gap:6px; } .uf-fav { padding:8px 12px; } .uf-fav em { font-size:18px; } .uf-fav span { font-size:12px; } }
+
+/* NBA and NHL price tables (2026-12-12): the likelier winner with its star and fair-v-price bar, as the
+   old moneyline table had them. The favorites strip reuses the UFC tiles (.uf-favs). */
+.nb-mw { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.nb-mn { overflow:hidden; text-overflow:ellipsis; }
+.nb-mstar { width:30px; height:30px; flex:none; }
+.nb-pc1 .bmini { margin:6px 0 4px; max-width:180px; }
+.nb-mbw { display:block; font-size:12px; font-weight:500; color:var(--text3); }
+.nb-mbw b { color:var(--text); font-weight:700; }
+@media (max-width:640px) { .nb-pr .nb-pc2 { display:none; } .nb-pr { grid-template-areas:"g g v" "w w p"; } }
+
