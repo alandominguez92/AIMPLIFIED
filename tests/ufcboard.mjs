@@ -87,9 +87,32 @@ ok(!/⚠/.test(src.slice(src.indexOf('function ufCardHtml('), src.indexOf('funct
 
 console.log('\n-- 5. the tab --');
 const r = lift('renderUfc');
-ok(/\$\{ufRecTiles\(d, view\)\}\$\{ufNextHtml\(d, now\)\}\$\{sw\}\$\{view === 'time' \? ufStrongHtml\(d\) : ''\}/.test(r) && /ufCardHtml\(b, view\)/.test(r), 'tiles, the amber card, the market switch, the strongest reads, the cards by section');
+// 2026-12-12: the moneyline favorites between the amber card and the switch (section 6).
+ok(/\$\{ufRecTiles\(d, view\)\}\$\{ufNextHtml\(d, now\)\}\$\{ufFavsHtml\(d\)\}\$\{sw\}\$\{view === 'time' \? ufStrongHtml\(d\) : ''\}/.test(r) && /ufCardHtml\(b, view\)/.test(r), 'tiles, the amber card, the market switch, the strongest reads, the cards by section');
 const block = css.slice(css.indexOf('/* The UFC board (2026-12-12'));
 ok(/\.uf-ko \{ background:var\(--text\); \} \.uf-sub \{ background:var\(--text3\); \}/.test(block) && !/--danger|--positive|#e5484d|#30a46c/i.test(block), 'endings in grays: no red, no green');
+
+console.log('\n-- 6. the moneyline favorites (2026-12-12, the owner: "show the money line favorites on the UFC") --');
+// Picks' bar is ufc_ml's 65 in worker.js; the strip and the card's ★ follow it, not the logged side
+// (b.ml.pick), which took Oliveira at 58% and missed Pinas at 88.5% on this card.
+let FV;
+try {
+  FV = new Function('esc', 'UF_ML_MIN', ['SC_NUM', 'scNum', 'scTitle', 'ufLast', 'rfAm', 'bkLabel', 'ufFavOf', 'ufFavsHtml'].map((n) => {
+    if (n === 'rfAm' || n === 'bkLabel') return n === 'rfAm' ? 'const rfAm = (p) => (p > 0 ? `+${p}` : `−${-p}`);' : 'const bkLabel = (b) => ({ fanduel: \'FD\', draftkings: \'DK\' })[b] || b;';
+    return lift(n);
+  }).join('\n') + '\nreturn { ufFavOf, ufFavsHtml };')(esc, Number(src.match(/const UF_ML_MIN = (\d+);/)[1]));
+} catch (e) { FV = null; ok(false, `the favorites lift out of app.js (${e.message})`); }
+if (FV) {
+  ok(Number(read('worker.js').match(/ufc_ml: \{ sport: 'ufc', label: 'UFC moneyline favourite', min: (\d+) \}/)[1]) === Number(src.match(/const UF_ML_MIN = (\d+);/)[1]), 'the bar is Picks\' (ufc_ml in worker.js)');
+  const favs = text(FV.ufFavsHtml(D));
+  console.log(`        ${favs.slice(0, 200)}…`);
+  ok(/^Moneyline favorites · 65%\+ go on Picks Damian Pinas v Ewert · −900 FD · Main card 88\.5% Cody Haddon v Gutierrez · −375 FD · Prelims 77\.9%/.test(favs), 'the favorites at 65%+, likeliest first, with the best price');
+  ok((favs.match(/ v [A-Z]/g) || []).length === 8 && /Five more fights have their favorite under 65%, on the cards below\.$/.test(favs), 'eight on the strip, the other five counted');
+  const oli = D.bouts.find((b) => b.mainEvent), pin = D.bouts.find((b) => /Pinas/.test(b.fighters[0].name));
+  ok(FV.ufFavOf(oli).fair < 65 && FV.ufFavOf(pin).fair >= 65 && oli.ml.pick && !pin.ml.pick, 'the logged side is not Picks\' list: Oliveira 58% logged, Pinas 88.5% not');
+  ok(/pick = !!\(fv && fv\.f\.id === f\.id && fv\.fair >= UF_ML_MIN\)/.test(lift('ufCardHtml')), 'the card\'s ★ follows Picks\' bar');
+  ok(FV.ufFavsHtml({ ...D, bouts: D.bouts.map(({ ml, ...b }) => b) }) === '', 'no strip before the moneylines are read (the amber card says when)');
+}
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

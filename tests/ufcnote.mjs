@@ -61,8 +61,8 @@ const ufcBoutHtml = () => '';
 // here too; the moneylines' 36 hours are the amber card's now (tests/ufcboard.mjs).
 const stub = () => '';
 const liftLine = (name) => { const at = app.indexOf(`const ${name} =`); if (at < 0) throw new Error(`app.js has no ${name}`); return app.slice(at, app.indexOf('\n', at)); };
-const renderUfc = new Function('document', 'state', 'esc', 'soccerKick', 'UFC_VIEWS', 'ufcView', 'ufcRecordHtml', 'ufcBoutHtml', 'ufRecTiles', 'ufNextHtml', 'ufStrongHtml', 'ufCardHtml',
-  `${['scPlural', 'ufFirstAt', 'ufPriced'].map(liftLine).join('\n')}\n${lift('renderUfc')}\nreturn renderUfc;`)(document, state, esc, soccerKick, UFC_VIEWS, ufcView, ufcRecordHtml, ufcBoutHtml, stub, stub, stub, stub);
+const renderUfc = new Function('document', 'state', 'esc', 'soccerKick', 'UFC_VIEWS', 'ufcView', 'ufcRecordHtml', 'ufcBoutHtml', 'ufRecTiles', 'ufNextHtml', 'ufStrongHtml', 'ufCardHtml', 'ufFavsHtml',
+  `${['scPlural', 'ufFirstAt', 'ufPriced'].map(liftLine).join('\n')}\n${lift('renderUfc')}\nreturn renderUfc;`)(document, state, esc, soccerKick, UFC_VIEWS, ufcView, ufcRecordHtml, ufcBoutHtml, stub, stub, stub, stub, stub);   // + the favorites strip (2026-12-12)
 const noteFor = (d) => { state.ufc = d; els.ufcNote = null; renderUfc(); return document.getElementById('ufcNote').textContent; };
 
 console.log('\n-- the line under the heading --');

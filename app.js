@@ -10718,6 +10718,27 @@
     const more = p >= 50, ch = more ? p : Math.round((100 - p) * 10) / 10;
     return { line, more, ch, clears: ch >= ufBar() };
   }
+  // The moneyline favorites (2026-12-12, the owner: "show the money line favorites on the UFC"): each
+  // fight's sharp-book favorite at Picks' bar (ufc_ml in worker.js, 65%+), likeliest first, with its
+  // best DK/FD price; the rest counted under them. Not before the moneylines are read, nor after a
+  // fight has started.
+  const UF_ML_MIN = 65;
+  function ufFavOf(b) {
+    const ml = b.ml || {};
+    if (b.result || b.state !== 'pre') return null;
+    const xs = (b.fighters || []).map((f) => ({ f, m: ml[f.id] })).filter((x) => x.m && x.m.fair != null);
+    if (xs.length < 2) return null;
+    const [fav, dog] = xs[0].m.fair >= xs[1].m.fair ? xs : [xs[1], xs[0]];
+    return { b, f: fav.f, opp: dog.f, fair: fav.m.fair, price: fav.m.price, book: fav.m.book };
+  }
+  function ufFavsHtml(d) {
+    const all = d.bouts.map(ufFavOf).filter(Boolean);
+    if (!all.length) return '';
+    const on = all.filter((x) => x.fair >= UF_ML_MIN).sort((a, b) => b.fair - a.fair), rest = all.length - on.length;
+    const tile = (x) => `<div class="uf-st uf-fav"><div><b>${esc(x.f.name)}</b><span>${esc([`v ${ufLast(x.opp)}`, x.price != null ? `${rfAm(x.price)} ${bkLabel(x.book)}` : '', x.b.segment].filter(Boolean).join(' · '))}</span></div><em>${esc(String(Math.round(x.fair * 10) / 10))}%</em></div>`;
+    const foot = rest ? `<p class="uf-fnote">${rest === all.length ? `No favorite at ${UF_ML_MIN}%+ yet: the ${scNum(rest)} closest are on the cards below.` : `${scTitle(scNum(rest))} more ${rest === 1 ? 'fight has its' : 'fights have their'} favorite under ${UF_ML_MIN}%, on the cards below.`}</p>` : '';
+    return `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${UF_ML_MIN}%+ go on Picks</span>${on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : ''}${foot}</div>`;
+  }
   function ufStrongHtml(d) {
     const xs = d.bouts.map((b) => ({ b, r: ufRead(b) })).filter((x) => x.r && x.r.clears).sort((a, b) => b.r.ch - a.r.ch).slice(0, 3);
     if (!xs.length) return '';
@@ -10733,7 +10754,9 @@
     const ml = b.ml || {};
     const won = (f) => !!(b.result && b.result.winner === f.id);
     const side = (f, right) => {
-      const m = ml[f.id], pick = ml.pick === f.id && !b.result;
+      // ★ = on Picks (2026-12-12): the favorite at 65%+, as the favorites strip above. It was the
+      // logged side (gmpicks), which takes every favorite and can miss one logged late.
+      const fv = ufFavOf(b), pick = !!(fv && fv.f.id === f.id && fv.fair >= UF_ML_MIN), m = ml[f.id];
       return `<div class="uf-f${right ? ' r' : ''}${won(f) ? ' won' : ''}">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 40 })}`
         + `<div><b>${esc(f.name)}${won(f) ? ' <span class="ufc-w">W</span>' : ''}</b><span>${esc([f.record, f.country].filter(Boolean).join(' · '))}</span>`
         + (m && m.fair != null ? `<span class="uf-ml">${pick ? '★ ' : ''}${esc(String(Math.round(m.fair)))}% · ${esc(rfAm(m.price))} ${esc(bkLabel(m.book))}</span>` : '') + '</div></div>';
@@ -10796,7 +10819,7 @@
     }
     const view = ufcView();
     const sw = `<div class="nb-ctl uf-mk"><span class="nb-ck" id="ufcMkLbl">Market</span><div class="rf-seg" role="group" aria-labelledby="ufcMkLbl">${Object.entries(UFC_VIEWS).map(([k, name]) => `<button type="button" class="pk-sz${k === view ? ' on' : ''}" data-action="ufc-stat" data-stat="${k}" aria-pressed="${k === view}">${esc(name)}</button>`).join('')}</div></div>`;
-    grid.innerHTML = `<div class="rf-top nb-top">${ufRecTiles(d, view)}${ufNextHtml(d, now)}${sw}${view === 'time' ? ufStrongHtml(d) : ''}</div>`
+    grid.innerHTML = `<div class="rf-top nb-top">${ufRecTiles(d, view)}${ufNextHtml(d, now)}${ufFavsHtml(d)}${sw}${view === 'time' ? ufStrongHtml(d) : ''}</div>`
       + segs.map((s) => `<section class="uf-seg" aria-label="${esc(s.name)}"><div class="uf-sh"><h2>${esc(s.name)}</h2><span>${esc(`${soccerKick(s.start)} · ${scPlural(s.bouts.length, 'fight')}`)}</span></div>`
         + `<div class="uf-grid">${s.bouts.map((b) => ufCardHtml(b, view)).join('')}</div></section>`).join('');
   }

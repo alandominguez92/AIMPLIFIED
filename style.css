@@ -4922,3 +4922,9 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .lo-rec, .lo-ser { display:flex; flex-direction:column; gap:12px; }
 @media (max-width:900px) { .lo-recs { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 @media (max-width:640px) { .lo-recs { grid-template-columns:minmax(0, 1fr); } }
+
+/* UFC moneyline favorites (2026-12-12): the strongest-reads tiles in the moneylines' indigo. */
+.uf-fav { border-left-color:var(--secMl); }
+.uf-fav em { color:var(--secMl); }
+.uf-fnote { margin:0; font-size:13px; color:var(--text3); }
+@media (max-width:640px) { .uf-favs .uf-sts { gap:6px; } .uf-fav { padding:8px 12px; } .uf-fav em { font-size:18px; } .uf-fav span { font-size:12px; } }
