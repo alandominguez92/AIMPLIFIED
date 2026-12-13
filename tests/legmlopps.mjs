@@ -141,5 +141,27 @@ if (U) {
 ok(/\+ \(b\.last && !b\.result \? ufL5Html\(b\.last\[f\.id\]\) : ''\)/.test(liftFrom(src, 'ufCardHtml', '  ')), 'every fight card, under each fighter\'s moneyline, until the result is in');
 ok(/const fv = ufFavOf\(b\), ml = fv \? `ML \$\{ufLast\(fv\.f\)\}/.test(liftFrom(src, 'ufStrongHtml', '  ')), 'the strongest fight-time reads name the fight\'s moneyline favourite');
 
+// The NFL tab (2026-12-12, later: "show the moneyline and teams played on the NFL tab too"): its search rows
+// key a game by the odds feed's id, which the board shares; the lookup took only Picks' "AWAY @ HOME|day".
+console.log('\n-- 7. the NFL tab --');
+const NB = JSON.parse(read('tests/fixtures/nflboard-20261212.json')), NPG = JSON.parse(read('tests/fixtures/nflpropgames-20261212.json')).games;
+let N;
+try {
+  N = new Function('state', 'esc', 'rfAm', 'nhlNick', 'nbaNick', 'r1', 'pickIsTeam', 'socMatchOf', 'shortClub',
+    ['legGameMl', 'legMlHtml'].map((n) => liftFrom(src, n, '  ')).join('\n') + '\nreturn { legGameMl, legMlHtml };')(
+    { nfl: NB }, esc, rfAm, nhlNick, nhlNick, (v) => Math.round(v * 10) / 10, (x) => (x.spec || {}).market === 'ml', () => null, (n) => n);
+} catch (e) { ok(false, `the NFL helpers lift out of app.js (${e.message})`); }
+if (N) {
+  const all = NB.games.concat(NB.later || []), shared = NPG.filter((g) => all.some((y) => y.id === g.id));
+  const kc = NPG.find((g) => g.awayAb === 'KC' && g.homeAb === 'CIN'), b = all.find((y) => y.id === kc.id);
+  const chip = text(N.legMlHtml({ spec: { sport: 'nfl', gamePk: kc.id } }));
+  console.log(`        ${shared.length} of ${NPG.length} props games share the board's id · KC @ CIN: "${chip}"`);
+  const h = b.home_fair >= b.away_fair, want = `ML ${h ? b.home : b.away} ${rfAm(h ? b.home_price : b.away_price)} · ${Math.round(h ? b.home_fair : b.away_fair)}%`;
+  ok(chip === want, `a search row (the board's id) gets its game's favourite: "${want}"`);
+  const g0 = NB.games[0], pk = `${g0.away} @ ${g0.home}|2026-12-13`;
+  ok(!!N.legGameMl({ spec: { sport: 'nfl', gamePk: pk } }), `a Picks leg's "${pk}" still finds it`);
+  ok(N.legGameMl({ spec: { sport: 'nfl', gamePk: 'nope' } }) === null, 'a game not on the board: no chip');
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

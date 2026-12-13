@@ -7280,7 +7280,10 @@
       return fav ? { sp, team: fav.selection, code: code || null, p: fav.fair, odds: typeof fav.price === 'number' ? fav.price : null } : null;
     }
     if (sp === 'nfl') {
-      const g = b.games.find((y) => `${y.away} @ ${y.home}` === String(s.gamePk || '').split('|')[0]);
+      // A Picks leg keys its game "AWAY @ HOME|day"; a search row, the odds feed's id the board shares (2026-12-12:
+      // the NFL tab's rows showed no chip). Later weeks' games are in later.
+      const all = b.games.concat(Array.isArray(b.later) ? b.later : []);
+      const g = all.find((y) => String(y.id) === String(s.gamePk)) || all.find((y) => `${y.away} @ ${y.home}` === String(s.gamePk || '').split('|')[0]);
       if (!g || typeof g.home_fair !== 'number' || typeof g.away_fair !== 'number') return null;
       const h = g.home_fair >= g.away_fair;
       return { sp, team: h ? g.home : g.away, p: h ? g.home_fair : g.away_fair, odds: (h ? g.home_price : g.away_price) ?? null };
