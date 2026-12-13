@@ -47,11 +47,12 @@ const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\
 let A;
 const state = {};
 try {
-  const F = new Function('state', 'esc', 'avatarHtml', 'ufcTimeHtml', 'ufcEndsHtml', 'UF_OPEN_H',
-    ['soccerKick', 'PP_BREAK_EVEN', 'scPlural', 'ufcClock', 'ufcLineOf', 'ufcOverAt', 'ufBar', 'ufLast', 'ufFirstAt', 'ufPriced',
+  // 2026-12-12: the strongest reads name the fight's moneyline favourite (ufFavOf, rfAm; tests/legmlopps.mjs).
+  const F = new Function('state', 'esc', 'avatarHtml', 'ufcTimeHtml', 'ufcEndsHtml', 'UF_OPEN_H', 'rfAm',
+    ['soccerKick', 'PP_BREAK_EVEN', 'scPlural', 'ufcClock', 'ufcLineOf', 'ufcOverAt', 'ufBar', 'ufLast', 'ufFavOf', 'ufFirstAt', 'ufPriced',
       'ufRecTiles', 'ufNextHtml', 'ufRead', 'ufStrongHtml', 'ufEndsHtml', 'ufTimeHtml'].map(lift).join('\n')
     + '\nreturn { ufRecTiles, ufNextHtml, ufRead, ufStrongHtml, ufEndsHtml, ufTimeHtml };');
-  A = F(state, esc, () => '', () => 'OLD TIME', () => 'OLD ENDS', Number(src.match(/const UF_OPEN_H = (\d+);/)[1]));
+  A = F(state, esc, () => '', () => 'OLD TIME', () => 'OLD ENDS', Number(src.match(/const UF_OPEN_H = (\d+);/)[1]), (p) => (p > 0 ? `+${p}` : `−${-p}`));
 } catch (e) { console.log(`  FAIL  the UFC board lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 
 console.log('\n-- 1. the record tiles --');
@@ -71,7 +72,7 @@ ok(A.ufNextHtml(D, Date.parse('2026-12-12T21:12:00Z')) === '', 'once the moneyli
 console.log('\n-- 3. the strongest reads --');
 const strong = text(A.ufStrongHtml(D));
 console.log(`        ${strong}`);
-ok(/^Strongest fight-time reads · not on Picks yet Moreno vs Johnson More than 12\.5 min · goes the distance 73\.4% 77\.4% Pinas vs Ewert Less than 7\.5 min · KO\/TKO 69\.9% 75\.2%/.test(strong), 'past the 2-pick bar, either side, best first');
+ok(/^Strongest fight-time reads · not on Picks yet Moreno vs Johnson More than 12\.5 min · goes the distance 73\.4% · ML Moreno −250 · 70% 77\.4% Pinas vs Ewert Less than 7\.5 min · KO\/TKO 69\.9% · ML Pinas −900 · 89% 75\.2%/.test(strong), 'past the 2-pick bar, either side, best first, each with its fight\'s moneyline favourite');
 state.ufcLines = Object.fromEntries(D.bouts.map((b) => [b.id, b.rounds * 5 - 0.5]));
 ok(A.ufStrongHtml(D) === '' || !/Moreno/.test(A.ufStrongHtml(D)), 'at the line on show: a stepped line moves the read');
 state.ufcLines = {};

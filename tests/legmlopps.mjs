@@ -119,5 +119,27 @@ ok(/const sq = l10 \? `<span class="rf-l10">L10[^]*rfL10Opps\(l10, \{ sport: 'so
   && /\$\{sq\}\$\{ml\}<\/div>/.test(liftFrom(src, 'socSearchRowHtml', '  ')), 'soccer search rows: his last ten over the clubs, then the moneyline, closed or open');
 ok(/rowOpps \? '<span class="rf-sqw">' : ''/.test(src) && /\+ sq \+ legMlHtml\(\{ spec: \{ sport, gamePk: g\.id \} \}\);/.test(src), 'the NBA, NHL and NFL search rows the same, the clubs under the squares (not beside them)');
 
+// The UFC tab (2026-12-12, later: "show the moneyline and teams played on the UFC tab too"), on the live
+// /api/ufc-board of that day (UFC 335): each fighter's last five under his name, over the faces of the
+// fighters he met; the fight-time reads name the fight's moneyline favourite.
+console.log('\n-- 6. the UFC tab --');
+const UB = JSON.parse(read('tests/fixtures/ufcboard-20261212.json'));
+let U;
+try {
+  U = new Function('esc', 'avatarHtml', ['UFC_HOW_SHORT', 'ufcDay', 'ufL5Html'].map((n) => liftFrom(src, n, '  ')).join('\n') + '\nreturn { ufL5Html };')(
+    esc, (o) => `<img data-id="${o.playerId}" data-n="${o.name}" data-s="${o.size}">`);
+} catch (e) { ok(false, `ufL5Html lifts out of app.js (${e.message})`); }
+if (U) {
+  const ob = UB.bouts.find((b) => b.mainEvent), oli = ob.fighters.find((f) => /Oliveira/.test(f.name));
+  const h = U.ufL5Html(ob.last[oli.id]);
+  console.log(`        ${text(h)} · ${(h.match(/data-n="[^"]+"/g) || []).join(' ')}`);
+  ok(text(h) === 'L W L W W', 'Oliveira: oldest to latest, L W L W W');
+  ok(/data-id="4419372" data-n="Arman Tsarukyan" data-s="20"[^]*data-id="2614933" data-n="Max Holloway"/.test(h), 'each over the face of the fighter he met, Tsarukyan first, Holloway last');
+  ok(/aria-label="Last 5, oldest first: L v Arman Tsarukyan, W v Michael Chandler/.test(h), 'read aloud the same');
+  ok(U.ufL5Html([]) === '' && U.ufL5Html(undefined) === '', 'no row for a fighter with no UFC fight in the history');
+}
+ok(/\+ \(b\.last && !b\.result \? ufL5Html\(b\.last\[f\.id\]\) : ''\)/.test(liftFrom(src, 'ufCardHtml', '  ')), 'every fight card, under each fighter\'s moneyline, until the result is in');
+ok(/const fv = ufFavOf\(b\), ml = fv \? `ML \$\{ufLast\(fv\.f\)\}/.test(liftFrom(src, 'ufStrongHtml', '  ')), 'the strongest fight-time reads name the fight\'s moneyline favourite');
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

@@ -10880,12 +10880,27 @@
     if (!xs.length) return '';
     const tile = ({ b, r }) => {
       const why = r.more ? (b.pDist != null ? `goes the distance ${b.pDist}%` : '') : (b.ends && (b.ends.src === 'dk' || b.ends.src === 'rounds') ? `KO/TKO ${b.ends.ko}%` : '');
-      return `<div class="uf-st"><div><b>${esc(`${ufLast(b.fighters[0])} vs ${ufLast(b.fighters[1])}`)}</b><span>${esc([`${r.more ? 'More' : 'Less'} than ${r.line} min`, why].filter(Boolean).join(' · '))}</span></div><em>${esc(String(r.ch))}%</em></div>`;
+      // The fight's moneyline favourite beside the read (2026-12-12), as every pick on the other tabs.
+      const fv = ufFavOf(b), ml = fv ? `ML ${ufLast(fv.f)} ${fv.price != null ? `${rfAm(fv.price)} · ` : ''}${Math.round(fv.fair)}%` : '';
+      return `<div class="uf-st"><div><b>${esc(`${ufLast(b.fighters[0])} vs ${ufLast(b.fighters[1])}`)}</b><span>${esc([`${r.more ? 'More' : 'Less'} than ${r.line} min`, why, ml].filter(Boolean).join(' · '))}</span></div><em>${esc(String(r.ch))}%</em></div>`;
     };
     return `<div class="uf-strong"><span class="nb-ck">Strongest fight-time reads · not on Picks yet</span><div class="uf-sts">${xs.map(tile).join('')}</div></div>`;
   }
-  // One fight: the weight and rounds, the fighters face to face (their moneylines once read), then the
-  // view's rows.
+  // A fighter's last five under his name (2026-12-12, the owner: "show the moneyline and teams played on
+  // the UFC tab too"): W, L or D a fight, oldest to latest as the other tabs' rows, each over the face of
+  // the fighter he met (ESPN's id in the history, ufcLastFights). The full list stays in the fold below.
+  function ufL5Html(fs) {
+    if (!Array.isArray(fs) || !fs.length) return '';
+    const col = (x) => {
+      const r = x[3] === 'W' ? 'w' : x[3] === 'D' ? 't' : 'l';
+      const tip = `${x[3]} v ${x[1] || 'unknown'}, ${UFC_HOW_SHORT[x[4]] || x[4] || ''} · ${ufcDay(x[0])}`;
+      return `<i class="uf-l5c" title="${esc(tip)}"><i class="tf-r tf-${r}">${esc(x[3])}</i>${avatarHtml({ sport: 'ufc', playerId: x[2], name: x[1] || '?', size: 20 })}</i>`;
+    };
+    const said = fs.slice().reverse().map((x) => `${x[3]} v ${x[1] || 'unknown'}`).join(', ');
+    return `<i class="uf-l5" role="img" aria-label="${esc(`Last ${fs.length}, oldest first: ${said}`)}">${fs.slice().reverse().map(col).join('')}</i>`;
+  }
+  // One fight: the weight and rounds, the fighters face to face (their moneylines once read, their last
+  // five over the fighters they met), then the view's rows.
   function ufCardHtml(b, view) {
     const ml = b.ml || {};
     const won = (f) => !!(b.result && b.result.winner === f.id);
@@ -10896,7 +10911,8 @@
       const fv = ufFavOf(b), pick = !!(fv && fv.f.id === f.id && fv.fair >= UF_ML_MIN && ufOnPicks(b)), m = ml[f.id];
       return `<div class="uf-f${right ? ' r' : ''}${won(f) ? ' won' : ''}">${avatarHtml({ sport: 'ufc', playerId: f.id, name: f.name, size: 40 })}`
         + `<div><b>${esc(f.name)}${won(f) ? ' <span class="ufc-w">W</span>' : ''}</b><span>${esc([f.record, f.country].filter(Boolean).join(' · '))}</span>`
-        + (m && m.fair != null ? `<span class="uf-ml">${pick ? '★ ' : ''}${esc(String(Math.round(m.fair)))}% · ${esc(rfAm(m.price))} ${esc(bkLabel(m.book))}</span>` : '') + '</div></div>';
+        + (m && m.fair != null ? `<span class="uf-ml">${pick ? '★ ' : ''}${esc(String(Math.round(m.fair)))}% · ${esc(rfAm(m.price))} ${esc(bkLabel(m.book))}</span>` : '')
+        + (b.last && !b.result ? ufL5Html(b.last[f.id]) : '') + '</div></div>';
     };
     const head = `<div class="uf-ch"><b>${esc(b.weight || 'Bout')}</b><span>· ${esc(String(b.rounds))} rounds</span>${b.mainEvent ? '<span class="uf-tag">Main event</span>' : ''}${b.title ? '<span class="uf-tag t">Title fight</span>' : ''}</div>`;
     const pair = `<div class="uf-pair">${side(b.fighters[0], false)}<span class="uf-vs">vs</span>${side(b.fighters[1], true)}</div>`;

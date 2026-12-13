@@ -4956,3 +4956,10 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .rf-gml { white-space:nowrap; }
 .rf-r2 .rf-gml { font-size:12px; padding:3px 8px; border-radius:6px; }
 .opp-row.tb .opp-c .hs { --hs-size:20px; }
+/* A fighter's last five over the faces he met (2026-12-12): small, oldest to latest. */
+.uf-f .uf-l5 { display:flex; gap:4px; margin-top:6px; font-style:normal; }
+.uf-f.r .uf-l5 { justify-content:flex-end; }
+.uf-l5c { display:flex; flex-direction:column; align-items:center; gap:2px; font-style:normal; }
+.uf-l5c .tf-r { font-size:var(--fsXs); line-height:1; min-width:0; }
+.uf-l5c .hs { --hs-size:20px; }
+@media (max-width:420px) { .uf-f.r .uf-l5 { justify-content:flex-start; } }
