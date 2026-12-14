@@ -9,7 +9,7 @@
 //   6. the tab: the game card, the favorites, the record tiles
 //   7. off Picks: no Picks kind for a 'cbb' row; the tab, the route and the marks wired in
 //
-// Real reads: ESPN's site.api D1 scoreboards of Dec 13 (36 finals) and Dec 14, 2026 (16 to play),
+// Real reads (and, since the first live read, the Odds API's names: section 2): ESPN's site.api D1 scoreboards of Dec 13 (36 finals) and Dec 14, 2026 (16 to play),
 // read 00:37 PT Dec 14, and DraftKings' moneylines for the Dec 14 games from ESPN's core odds feed
 // (10 of 16 priced). The Odds API's own college payload has not been read yet: the Worker holds the
 // key, so its first read is the deploy's. Its shape is the NBA's (h2hGames, tested there); what can
@@ -96,6 +96,21 @@ const late = new Date(Date.parse(e0.date) + 5 * 3600e3).toISOString();
 ok(K.cbbFind(done, `Othername ${e0.home.name.split(' ').pop()}`, e0.away.name, late) === null && !!K.cbbFind(done, e0.home.name, e0.away.name, late),
   'five hours off: a nickname-only match is refused; both full names still find it');
 ok(K.cbbFind(done, 'Nowhere Narwhals', 'Elsewhere Eels', e0.date) === null, 'two schools not playing: nothing found');
+// The Odds API's own names (2026-12-14): the first live read, 1 AM PT, 11 games, as /api/cbb-board
+// served it (tests/fixtures/cbb-board-live-20261214.json). The feed shortens schools its own way --
+// "Tenn-Martin Skyhawks" (ESPN's UT Martin), "Northwestern St Demons", "N Colorado Bears" -- and each
+// was matched in production; ESPN's Dec 14 board, read 37 minutes earlier, must find the same games.
+const LIVE = JSON.parse(read('tests/fixtures/cbb-board-live-20261214.json')).games;
+// One of them is a neutral court the feeds orient differently: the odds feed's "McNeese @ Santa Clara" is
+// ESPN's Santa Clara at McNeese, neutral site -- found flipped, as the live board drew it (Santa Clara home).
+const flipped = (g) => g.home === 'Santa Clara Broncos';
+const byOdds = LIVE.map((g) => { const f = K.cbbFind(next, g.home, g.away, g.commence); return f && f.ev.id === g.espnId && f.flip === flipped(g) && (!f.flip || f.ev.neutral) ? 1 : 0; });
+ok(LIVE.length === 11 && byOdds.every(Boolean), `the odds feed's own names, all 11 found on ESPN's board, the McNeese game flipped at its neutral court and no other (${byOdds.reduce((a, b) => a + b, 0)} of ${LIVE.length})`);
+const sc = LIVE.find(flipped);
+ok(sc && sc.homeShort === 'Santa Clara' && sc.awayShort === 'McNeese' && sc.neutral === true, 'the live board kept the odds feed\'s sides: Santa Clara home, McNeese away, marked neutral');
+const tm = LIVE.find((g) => g.home === 'Tenn-Martin Skyhawks');
+ok(tm && K.cbbSideScore(tm.home, 'UT Martin Skyhawks') === 1 && K.cbbSideScore(tm.away, 'Northwestern State Demons') === 2, '"Tenn-Martin" is UT Martin by nickname; "Northwestern St" is Northwestern State by name');
+ok(new Set(LIVE.map((g) => g.fairSrc)).size === 3 && LIVE.filter((g) => g.fairSrc === 'pinnacle').length === 4, 'and the first read says Pinnacle posts college games: 4 on Pinnacle alone, 5 on 3-4 sharp books, 2 with none yet');
 
 console.log('\n-- 3. the grader --');
 espnDays = { 20261213: DONE, 20261214: NEXT };
