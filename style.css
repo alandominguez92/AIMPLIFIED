@@ -4468,6 +4468,16 @@ b.tr-kind-mu { color:var(--textDim); }
 .rf-r2 b { color:var(--textStrong); }
 .rf-on { font-weight:700; color:var(--hit); }
 .rf-off { font-weight:700; color:var(--missText); }
+/* The projection on a row (2026-12-14, option C, design/proj/): the number large, the line beside it,
+   then the cushion as a sky tag or, the wrong side of the line, an outlined warning (no red on a leg). */
+.rf-pj { display:inline-flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
+.rf-pjk { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text3); }
+.rf-r2 .rf-pj > b { font-family:var(--mono); font-size:18px; color:var(--textStrong); }
+.rf-pjv { font-size:13px; color:var(--text3); white-space:nowrap; }
+.rf-pjt { align-self:center; font-size:13px; font-weight:700; white-space:nowrap; border:1px solid transparent; border-radius:999px; padding:2px 10px; color:var(--text2); background:var(--chipGray); }
+.rf-pjt.on { color:var(--hit); background:color-mix(in srgb, var(--hit) 16%, transparent); }
+.rf-pjt.off { color:var(--textStrong); background:none; border-color:var(--flag); }
+.nb-prow > .rf-r1, .nb-prow > .rf-r2, .nb-prow > .rf-chips { cursor:pointer; }
 .rf-l10 { display:inline-flex; align-items:center; gap:6px; }
 .rf-l10 b { font-family:var(--mono); }
 .rf-sq { display:inline-flex; gap:2px; }

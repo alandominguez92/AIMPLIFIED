@@ -77,6 +77,33 @@ console.log('\n-- a Simple-view row --');
 const s = card(false);
 ok(legCardTap(s.item) === s.top, "a row with no Why opens from its top's own action");
 
+console.log('\n-- a Search props row on the NBA, NHL, NFL and Soccer tabs (2026-12-14) --');
+// "click anywhere to expand and minimize", all four tabs: the row's ▾ (pr-row; socp-row on Soccer), as if pressed.
+function prow(action) {
+  const li = new El('li', 'rf-row nb-prow');
+  const r1 = new El('div', 'rf-r1', {}, li);
+  const who = new El('div', 'rf-who', {}, r1);
+  const name = new El('b', '', {}, who);
+  const chev = new El('button', 'rf-ib rf-chev', { 'data-action': action, 'data-key': 'nfl:x' }, r1);
+  const star = new El('button', 'rf-ib rf-star', { 'data-action': 'leg-add' }, r1);
+  const r2 = new El('div', 'rf-r2', {}, li);
+  const pj = new El('span', 'rf-pj', {}, r2);
+  const chart = new El('div', 'nb-pchart', {}, li);
+  const set = new El('div', 'sp-set nb-set', {}, li);
+  const lbl = new El('span', 'sp-lbl', {}, set);
+  const inp = new El('input', 'sp-in', {}, set);
+  return { li, r1, name, chev, star, r2, pj, chart, set, lbl, inp };
+}
+for (const a of ['pr-row', 'socp-row']) {
+  const p = prow(a);
+  ok(legCardTap(p.name) === p.chev && legCardTap(p.pj) === p.chev && legCardTap(p.li) === p.chev, `${a}: a tap on his name, the projection or the gaps works the row's ▾`);
+  ok(legCardTap(p.chart) === p.chev, `${a}: and on the opened chart, which folds it`);
+  ok(legCardTap(p.star) === null && legCardTap(p.inp) === null && legCardTap(p.lbl) === null, `${a}: the star, the line box and its label keep their own jobs`);
+}
+const out = new El('li', 'rf-row nb-prow nb-out'); const outName = new El('b', '', {}, new El('div', 'rf-r1', {}, out));
+ok(legCardTap(outName) === null, "a ruled-out player's row, with no ▾, does nothing");
+ok(/\n\.nb-prow > \.rf-r1, \.nb-prow > \.rf-r2, \.nb-prow > \.rf-chips \{ cursor:pointer; \}/.test(css), 'those rows show a pointer');
+
 console.log('\n-- wired in --');
 ok(/const target = e\.target\.closest\('\[data-action\]'\);\n    if \(!target\) \{ const t = legCardTap\(e\.target\); if \(t\) dispatchAction\(t, e\); return; \}/.test(app),
   "the page's click listener sends a tap with no control of its own to legCardTap");

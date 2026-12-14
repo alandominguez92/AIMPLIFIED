@@ -5308,11 +5308,15 @@
   // going all the way back down to minimize the pick, let's make it so that we can click around
   // that pick to minimize or extend"): the card's own Why / Less, as if it were pressed. Its
   // buttons, links and the line box keep their own jobs, and text being selected is left alone.
+  // The Search props rows on the NBA, NHL, NFL and Soccer tabs the same way (2026-12-14, the owner:
+  // "click anywhere to expand and minimize", all four tabs): their ▾ (pr-row, socp-row), as if pressed;
+  // the line box an opened row carries keeps its own buttons and field.
   function legCardTap(el) {
-    const card = el && el.closest && el.closest('.lc');
+    const card = el && el.closest && el.closest('.lc, .nb-prow');
     if (!card || el.closest('a, button, input, select, textarea, label, summary, [tabindex]')) return null;
     const sel = window.getSelection && window.getSelection();
     if (sel && !sel.isCollapsed && card.contains(sel.anchorNode)) return null;
+    if (card !== el.closest('.lc')) return el.closest('.sp-set') ? null : card.querySelector('.rf-chev[data-action]');
     return card.querySelector('.lc-why[data-action="leg-open"]') || card.querySelector('[data-action="leg-open"]');
   }
 
@@ -7235,6 +7239,16 @@
     const c = Math.round((over ? x.proj - line : line - x.proj) * 100) / 100;
     return { line, proj: x.proj, over, c, edge: line > 0 ? Math.round(c / line * 100) : null };
   }
+  // The projection on a row (2026-12-14, the owner's pick of option C, design/proj/): "PROJ 25.9 vs
+  // line 17.5" with the projection large, then a tag -- the cushion tinted sky blue, or an outlined
+  // warning, as the site's other warnings, when it sits the wrong side of the line ("⚠ 1.8 over" on
+  // an Under, "⚠ 1.8 short" on an Over). `c` is the cushion on the pick's side, null when unknown.
+  function rfProjHtml(proj, line, c, over) {
+    const tag = c == null ? '' : c > 0 ? `<span class="rf-pjt on">${rfNum(c)} cushion</span>`
+      : c < 0 ? `<span class="rf-pjt off" title="${rfNum(-c)} ${over ? 'short of' : 'over'} the line">⚠ ${rfNum(-c)} ${over ? 'short' : 'over'}</span>`
+      : '<span class="rf-pjt">on the line</span>';
+    return `<span class="rf-pj"><span class="rf-pjk">Proj</span><b>${rfNum(proj)}</b>${line != null ? `<span class="rf-pjv">vs line ${esc(String(line))}</span>` : ''}${tag}</span>`;
+  }
   const rfCushText = (k) => (k.c > 0 ? `${rfNum(k.c)} cushion` : k.c < 0 ? `${rfNum(-k.c)} ${k.over ? 'short of' : 'over'} the line` : 'right on the line');
   // His last ten at the leg's line, oldest first: { v, o, hit }.
   function rfLastTen(x) {
@@ -7401,7 +7415,7 @@
     const k = team ? null : rfCushion(x);
     const l = team ? null : rfLastTen(x);
     const line2 = team ? (rfNeeds(x) ? `<span>${esc(rfNeeds(x))}</span>` : '') + rfMlFormHtml(x)
-      : (k ? `<span><b>Proj ${rfNum(k.proj)}</b> <span class="${k.c > 0 ? 'rf-on' : 'rf-off'}">${rfCushText(k)}</span></span>` : '')
+      : (k ? rfProjHtml(k.proj, k.line, k.c, k.over) : '')
         + (l ? `<span class="rf-l10">L10 <b>${l.hits}/${l.gs.length}</b>${rfL10Opps(l, x)}</span>` : '')
         + legMlHtml(x);
     return `<li class="lc rf-row${opened ? ' lc-opened' : ''}${on ? ' on' : ''}">`
@@ -10194,7 +10208,7 @@
     const rowOpps = last10.length && Array.isArray(v.games) && v.games.length >= last10.length ? oppRowHtml(v.games.slice(-last10.length).map((e) => e.o), sport, 'sq') : '';
     const sq = last10.length ? `<span class="rf-l10">L10 <b>${hits}/${last10.length}</b>${rowOpps ? '<span class="rf-sqw">' : ''}<span class="rf-sq" role="img" aria-label="${esc(`${v.side} ${v.line} in ${hits} of his last ${last10.length}, oldest first: ${last10.join(', ')}`)}">${last10.map((x) => `<i class="${pickHit(x) ? 'h' : 'm'}"></i>`).join('')}</span>${rowOpps ? `${rowOpps}</span>` : ''}</span>`
       : none ? `<span class="rf-l10">L10 <b>—</b><span class="rf-sq nb-sq0" aria-hidden="true">${'<i></i>'.repeat(10)}</span></span>` : '';
-    const r2 = out ? '' : (c != null ? `<span><b>Proj ${rfNum(v.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${v.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span>` : v.proj != null ? `<span><b>Proj ${rfNum(v.proj)}</b></span>` : '') + sq + legMlHtml({ spec: { sport, gamePk: g.id } });
+    const r2 = out ? '' : (c != null ? rfProjHtml(v.proj, v.line, c, v.side !== 'Under') : v.proj != null ? rfProjHtml(v.proj, null, null, false) : '') + sq + legMlHtml({ spec: { sport, gamePk: g.id } });
     const gs = v.games.slice(-10);
     const tonight = p.team && p.team === g.homeAb ? g.awayAb : p.team && p.team === g.awayAb ? g.homeAb : null;
     const chart = open && gs.length && !none ? `<div class="nb-pchart"><div class="nb-chh"><span>Last ${gs.length}, oldest → latest</span><span>Line ${esc(String(v.line))}</span></div>`
@@ -12844,7 +12858,7 @@
       + `<span class="rf-m${l.p - be > 1 ? ' up' : ''}"><b>${pct0(l.p)}</b><span>Chance</span></span>`
       + `<button type="button" class="rf-ib rf-chev" data-action="socp-row" data-key="${esc(key)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Set'} PrizePicks' line for ${esc(r.player)}">${open ? '▴' : '▾'}</button>`
       + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${esc(leg.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(leg.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button></div>`
-      + (c != null || sq || ml ? `<div class="rf-r2">${c != null ? `<span><b>Proj ${rfNum(r.proj)}</b> <span class="${c > 0 ? 'rf-on' : 'rf-off'}">${c > 0 ? `${rfNum(c)} cushion` : c < 0 ? `${rfNum(-c)} ${l.side === 'Under' ? 'over' : 'short of'} the line` : 'on the line'}</span></span>` : ''}${sq}${ml}</div>` : '')
+      + (c != null || sq || ml ? `<div class="rf-r2">${c != null ? rfProjHtml(r.proj, l.line, c, l.side !== 'Under') : ''}${sq}${ml}</div>` : '')
       + (chips.length ? `<div class="rf-chips">${chips.join('')}</div>` : '') + trend + setter + '</li>';
   }
   function socSearchHtml(fx, game, now) {
