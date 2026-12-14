@@ -50,9 +50,9 @@ const clockAt = (iso) => { const t = Date.parse(iso), D = Date; return class ext
 let F;
 try {
   F = new Function('state', 'esc', 'Date', 'nbaNick', 'avatarHtml',
-    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotList', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
+    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotList', 'rfHotWhen', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
       'rfAm', 'rfUnits', 'AM', 'rfLastNightHtml', 'rfCushion', 'PP_BREAK_EVEN', 'pct0', 'pickIsTeam', 'rfMeasure'].map(lift).join('\n')
-    + '\nreturn { rfHotList, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
+    + '\nreturn { rfHotList, rfHotWhen, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
 } catch (e) { console.log(`  FAIL  the refresh lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const state = { props: { nba: PROPS }, entrySize: 2 };
 const nick = (n) => String(n).split(' ').pop();
@@ -84,6 +84,15 @@ ok(hot.every((r, i) => i === 0 || (hot[i - 1].c || 0) >= (r.c || 0)), 'a tie goe
 const H = A.rfHotHtml();
 ok(/<section class="rf-sec rf-hot"/.test(H) && (H.match(/class="rf-hc"/g) || []).length === 3 && /8 of 10/.test(text(H)), 'drawn as three cards, "8 of 10"');
 ok(!/data-action="leg-add"/.test(H), 'a look, not a pick: no star');
+// The day he plays (2026-12-14, the owner's "add the day they are playing"): each card under his team line.
+const T = '(?:1[0-2]|[1-9]):[0-5]\\d\\s?[AP]M';
+const whens = [...H.matchAll(/<span class="rf-hw">([^<]*)<\/span>/g)].map((m) => m[1]);
+ok(whens.length === 3 && whens.every((w, i) => w === A.rfHotWhen(hot[i].g.commence) && new RegExp(`^Today ${T}$`).test(w)), `each card says when he plays: ${whens.join(' · ')}`);
+const g0 = hot[0].g.commence, d = (h) => new Date(Date.parse(g0) + h * 3600e3).toISOString();
+ok(new RegExp(`^Tomorrow ${T}$`).test(A.rfHotWhen(d(24))) && new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${T}$`).test(A.rfHotWhen(d(48))) && !/^(Today|Tomorrow)/.test(A.rfHotWhen(d(48))),
+  `a later day by name: ${A.rfHotWhen(d(24))} · ${A.rfHotWhen(d(48))}`);
+ok(A.rfHotWhen('') === '' && A.rfHotWhen(null) === '', 'no start, nothing said');
+ok(/\.rf-hh > div:first-child \.rf-hw \{[^}]*color:var\(--text2\)[^}]*white-space:nowrap/.test(css), 'set apart from the team line, kept on one line');
 ok(at('2026-12-13T08:00:00Z').rfHotList(PROPS, Date.parse('2026-12-13T08:00:00Z')).length === 0, 'once the games have started, nobody');
 ok(at('2026-12-12T09:00:00Z').rfHotHtml.call(null) !== '' && F({ props: {} }, esc, clockAt('2026-12-12T09:00:00Z'), nick, avatar).rfHotHtml() === '', 'and no section before the read is in');
 

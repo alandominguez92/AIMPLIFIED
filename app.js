@@ -7563,13 +7563,23 @@
     }
     return [...best.values()].sort((a, b) => b.over - a.over || (b.c || 0) - (a.c || 0)).slice(0, 3);
   }
+  // The day he plays (2026-12-14, the owner: "for the hot players let's add the day they are playing"):
+  // "Today 4:00 PM", "Tomorrow 4:30 PM", else the weekday, "Wed 4:30 PM". Days are PT's, as the slate's.
+  function rfHotWhen(iso, now = Date.now()) {
+    const ms = Date.parse(iso);
+    if (!ms) return '';
+    const day = ptDayOf(ms), time = new Date(ms).toLocaleString([], { hour: 'numeric', minute: '2-digit' });
+    const name = day === ptDayOf(now) ? 'Today' : day === ptDayOf(now + 864e5) ? 'Tomorrow'
+      : new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).format(new Date(ms));
+    return `${name} ${time}`;
+  }
   function rfHotHtml() {
     const xs = rfHotList(state.props && state.props.nba);
     if (!xs.length) return '';
     const cards = xs.map((r) => {
       const home = r.p.team === r.g.homeAb;
       const opp = home ? r.g.away : r.g.home;
-      return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(r.p.name)}</b><span>${esc(r.p.team || '')} · ${home ? 'v' : '@'} ${esc(nbaNick(opp))} · ${esc(PROP_STATS.nba[r.s][1])}</span></div>`
+      return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(r.p.name)}</b><span>${esc(r.p.team || '')} · ${home ? 'v' : '@'} ${esc(nbaNick(opp))} · ${esc(PROP_STATS.nba[r.s][1])}</span><span class="rf-hw">${esc(rfHotWhen(r.g.commence))}</span></div>`
         + `<div class="rf-hn"><b>${r.over} of 10</b><span>Over ${esc(String(r.line))}</span></div></div>`
         + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${r.vals.join(', ')}`)}">${r.vals.map((v) => `<b class="${v > r.line ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(r.opps, 'nba')}`
         + (r.proj != null ? `<span class="rf-hf">Proj ${rfNum(r.proj)} · <span class="${r.c > 0 ? 'rf-on' : 'rf-off'}">${r.c > 0 ? `${rfNum(r.c)} cushion` : r.c < 0 ? `${rfNum(-r.c)} short of the line` : 'right on the line'}</span></span>` : '')
