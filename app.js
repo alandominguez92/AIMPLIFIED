@@ -1174,7 +1174,7 @@
   // where to look before a tap. /api/tabs, read on load and each minute the page is in view. A
   // sport it leaves out (its feed didn't answer) keeps its tab as it was; Picks and Entries have
   // none. The open tab never greys.
-  const TAB_SPORT_NAME = { mlb: 'MLB', nfl: 'NFL', nba: 'NBA', nhl: 'NHL', soccer: 'soccer', ufc: 'UFC', lol: 'League of Legends' };
+  const TAB_SPORT_NAME = { mlb: 'MLB', nfl: 'NFL', nba: 'NBA', cbb: 'college basketball', nhl: 'NHL', soccer: 'soccer', ufc: 'UFC', lol: 'League of Legends' };
   // A count beside a tab's name (the NBA board's header, 2026-12-12): a sport's games today, Picks'
   // legs on the list. None at zero.
   function tabCount(tab, n) {
@@ -2063,7 +2063,7 @@
     const id = sport === 'mlb' ? MLB_TEAM_ID[String(abbr || '').toUpperCase()] : null;
     if (id) return `https://www.mlbstatic.com/team-logos/${id}.svg`;
     const p = String(logo || '');
-    return /^(nba|nfl|nhl|soccer|countries)\/500\/[a-z0-9]+\.png$/.test(p) ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${p}&w=128&h=128` : null;
+    return /^(nba|nfl|nhl|soccer|countries|ncaa)\/500\/[a-z0-9]+\.png$/.test(p) ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${p}&w=128&h=128` : null;
   }
   // A club's mark by its code (2026-12-06, the owner's "show team logos and pictures on all stats"):
   // ESPN files it under its own code lower-cased, and where a code is another's -- the NHL's own
@@ -5216,10 +5216,11 @@
       case 'ml-later': {
         const s = target.dataset.sport, open = target.getAttribute('aria-expanded') === 'true';
         state.mlLater = { ...(state.mlLater || {}), [s]: open ? null : target.dataset.day };
-        if (s === 'nba') renderNba(); else if (s === 'nhl') renderNhl(); else if (s === 'soccer') renderSoccer(); else if (s === 'nfl') renderNfl(); else if (s === 'lol') renderLol();
+        if (s === 'nba') renderNba(); else if (s === 'nhl') renderNhl(); else if (s === 'soccer') renderSoccer(); else if (s === 'nfl') renderNfl(); else if (s === 'lol') renderLol(); else if (s === 'cbb') renderCbb();
         break;
       }
       case 'lol-league': state.lolLeague = target.dataset.league; renderLol(); break;
+      case 'cbb-view': state.cbbView = target.dataset.view; renderCbb(); break;
       // The series or a player stat, and PrizePicks' line on a player (2026-11-28).
       case 'lol-stat': state.lolStat = target.dataset.stat; renderLol(); break;
       case 'lol-pstep': {
@@ -5546,7 +5547,7 @@
   // setSport apply every flag rather than return early on "mlb".
   // Built-in mock mode (file://, no API) has MLB demo data only, so it opens there.
   // Track Record's sport tabs link here as /#nba and the like (2026-12-04, design step 6).
-  const HASH_SPORTS = ['picks', 'mlb', 'nfl', 'nba', 'nhl', 'soccer', 'ufc', 'lol', 'entries'];
+  const HASH_SPORTS = ['picks', 'mlb', 'nfl', 'nba', 'cbb', 'nhl', 'soccer', 'ufc', 'lol', 'entries'];
   const START_SPORT = !LIVE_MODE ? 'mlb'
     : ({ '#slate': 'mlb', '#nflBoard': 'nfl' }[location.hash]
       || (HASH_SPORTS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'picks'));
@@ -5614,6 +5615,9 @@
     if (nbaBoard) nbaBoard.hidden = s !== 'nba';
     if (s === 'nba' && boardStale('nba')) refreshNba();
     else if (s === 'nba' && Date.now() - ((state.propsAt && state.propsAt.nba) || 0) > 120e3) refreshProps('nba');
+    const cbbBoard = document.getElementById('cbbBoard');
+    if (cbbBoard) cbbBoard.hidden = s !== 'cbb';
+    if (s === 'cbb') { if (boardStale('cbb')) refreshCbb(); else renderCbb(); }
     const nhlBoard = document.getElementById('nhlBoard');
     if (nhlBoard) nhlBoard.hidden = s !== 'nhl';
     if (s === 'nhl' && boardStale('nhl')) refreshNhl();
@@ -5657,8 +5661,8 @@
   // next day and a half" over a board of six. Every one of these reads is free: the last
   // capture's snapshot from the database, cached two minutes at the edge.
   const BOARD_STALE_MS = 300e3;
-  const BOARD_READ = { nba: () => refreshNba(), nhl: () => refreshNhl(), soccer: () => refreshSoccer(), nfl: () => refreshNfl(), ufc: () => refreshUfc(), lol: () => refreshLol() };
-  const BOARD_BOX = { nba: 'nbaBoard', nhl: 'nhlBoard', soccer: 'soccerBoard', nfl: 'nflBoard', ufc: 'ufcBoard', lol: 'lolBoard' };
+  const BOARD_READ = { nba: () => refreshNba(), nhl: () => refreshNhl(), soccer: () => refreshSoccer(), nfl: () => refreshNfl(), ufc: () => refreshUfc(), lol: () => refreshLol(), cbb: () => refreshCbb() };
+  const BOARD_BOX = { nba: 'nbaBoard', nhl: 'nhlBoard', soccer: 'soccerBoard', nfl: 'nflBoard', ufc: 'ufcBoard', lol: 'lolBoard', cbb: 'cbbBoard' };
   function boardStale(s, now = Date.now()) {
     return !state[s] || now - ((state.boardAt && state.boardAt[s]) || 0) > BOARD_STALE_MS;
   }
@@ -6271,7 +6275,7 @@
   // Written out by hand it drifted by one character -- a curly apostrophe against
   // the straight one in the markup -- so the tab quietly changed on the first
   // sport switch and never changed back.
-  const DOC_TITLE = { mlb: 'Aimplified — MLB Board', picks: 'Aimplified — Picks of the day', nfl: 'Aimplified — NFL Board', nba: 'Aimplified — NBA Board', nhl: 'Aimplified — NHL Board', soccer: 'Aimplified — Soccer Board', ufc: 'Aimplified — UFC Board', lol: 'Aimplified — LoL Board', entries: 'Aimplified — Your entries' };
+  const DOC_TITLE = { mlb: 'Aimplified — MLB Board', picks: 'Aimplified — Picks of the day', nfl: 'Aimplified — NFL Board', nba: 'Aimplified — NBA Board', cbb: 'Aimplified — College Basketball Board', nhl: 'Aimplified — NHL Board', soccer: 'Aimplified — Soccer Board', ufc: 'Aimplified — UFC Board', lol: 'Aimplified — LoL Board', entries: 'Aimplified — Your entries' };
 
   // -------------------------------------------------------------------------
   // Picks of the day (2026-10-09)
@@ -10798,6 +10802,102 @@
     grid.innerHTML = `<div class="rf-top nb-top">${d.error ? '' : `<div class="nb-rec">${nhlRecordHtml(d.record)}</div>`}${nbControlsHtml()}${nbFavsHtml(game, mls)}${nbStripHtml(games, game)}${nbJumpHtml()}</div>`
       + nbNhlLegsHtml(game, ctx, legs) + nbHotHtml(game, games) + nbPriceHtml(game) + nbSearchHtml(game, games) + nbMlHtml(mls, game);
     for (const b of grid.querySelectorAll('.pk-jl')) b.hidden = !grid.querySelector(b.dataset.to);
+  }
+
+
+  // -------------------------------------------------------------------------
+  // Men's college basketball (2026-12-14, the owner: "yes spend the credit and build the moneyline
+  // tab"): the moneyline only, logged and graded, not on Picks
+  // -------------------------------------------------------------------------
+  // The NBA's read on another league: the sharp books' fair chance against the best DK/FD price,
+  // each game's two teams with ESPN's rank, record and last five over the teams they played, the
+  // day's 75%+ favorites as tiles, and the log's record by band beside the replay that put it here.
+  async function refreshCbb() {
+    if (!LIVE_MODE) return;
+    boardReadStart('cbb');
+    const d = await fetchJson('/api/cbb-board').catch(() => null);
+    state.cbb = d && Array.isArray(d.games) ? d : { games: [], error: d ? d.error || 'no board' : 'unreachable' };
+    renderCbb();
+  }
+  const CBB_BAR = 75;
+  // A school by ESPN's short name ("Duke", "UConn"), else the odds feed's name less its nickname.
+  const cbbName = (g, side) => g[side + 'Short'] || String(g[side] || '').split(/\s+/).slice(0, -1).join(' ') || g[side] || '';
+  // Its last five, oldest first: W or L over each opponent's mark (ufL5Html's look).
+  function cbbL5Html(list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    const five = list.slice(0, 5).reverse();
+    const col = (x) => `<i class="uf-l5c" title="${esc(`${x.r} ${x.s} ${x.h ? 'v' : '@'} ${x.o || 'unknown'}`)}"><i class="tf-r tf-${x.r === 'W' ? 'w' : 'l'}">${esc(x.r)}</i>`
+      + `${avatarHtml({ sport: 'cbb', isTeam: true, team: x.o, name: x.o || '?', logo: x.ol !== false && /^\d+$/.test(String(x.oid || '')) ? `ncaa/500/${x.oid}.png` : null, size: 20 })}</i>`;
+    const said = five.map((x) => `${x.r} ${x.h ? 'v' : '@'} ${x.o || 'unknown'}`).join(', ');
+    return `<i class="uf-l5 cb-l5" role="img" aria-label="${esc(`Last ${five.length}, oldest first: ${said}`)}">${five.map(col).join('')}</i>`;
+  }
+  // The likelier winner of a game, or null with no fair line.
+  function cbbFavOf(g) {
+    const side = g.pickSide;
+    if (!side) return null;
+    const fair = side === 'home' ? g.homeFair : g.awayFair;
+    if (fair == null) return null;
+    const other = side === 'home' ? 'away' : 'home';
+    return { g, side, fair, name: cbbName(g, side), opp: cbbName(g, other), price: side === 'home' ? g.homePrice : g.awayPrice, book: side === 'home' ? g.homeBook : g.awayBook };
+  }
+  const cbbSrc = (g) => (g.fairSrc === 'pinnacle' ? 'Pinnacle' : g.fairSrc === 'sharp-pool' ? `sharp ${g.sharpN}` : 'no sharp book');
+  function cbbTeamHtml(g, side, fav) {
+    const name = cbbName(g, side), rank = g[side + 'Rank'], rec = g[side + 'Rec'];
+    const price = side === 'home' ? g.homePrice : g.awayPrice, book = side === 'home' ? g.homeBook : g.awayBook;
+    const fair = side === 'home' ? g.homeFair : g.awayFair;
+    const where = side === 'home' ? (g.neutral ? 'neutral' : 'home') : (g.neutral ? 'neutral' : 'away');
+    return `<div class="cb-t${fav ? ' fav' : ''}">`
+      + avatarHtml({ sport: 'cbb', isTeam: true, team: g[side + 'Ab'] || name, name, logo: g[side + 'Logo'], size: 28 })
+      + `<span class="cb-n">${rank ? `<i class="cb-rk">${esc(String(rank))}</i>` : ''}<b>${esc(name)}</b>${rec ? `<span class="cb-rec">${esc(rec)}</span>` : ''}<span class="cb-at">${where}</span></span>`
+      + `<span class="cb-l">${cbbL5Html(g[side + 'Last'])}</span>`
+      + `<span class="cb-pr mono">${typeof price === 'number' ? `${esc(rfAm(price))}<small>${esc(bkLabel(book))}</small>` : '—'}</span>`
+      + `<em class="cb-f">${fair != null ? esc(String(fair)) + '%' : '—'}</em></div>`;
+  }
+  function cbbGameHtml(g) {
+    const fav = cbbFavOf(g);
+    return `<article class="cb-g${fav && fav.fair >= CBB_BAR ? ' strong' : ''}">`
+      + `<div class="cb-gh"><span>${esc(nbTime(g.commence))}</span><span class="ctx-chip" title="Where the fair chance comes from">${esc(cbbSrc(g))}</span></div>`
+      + cbbTeamHtml(g, 'away', fav && fav.side === 'away') + cbbTeamHtml(g, 'home', fav && fav.side === 'home') + '</article>';
+  }
+  function cbbRecHtml(d) {
+    const b = (d.record && d.record.byBand) || {};
+    const wins = (x) => parseInt(String((x && x.record) || '0'), 10) || 0;
+    const tile = (k, x, why) => `<div class="uf-rt"><span>${esc(k)}</span><b>${x && x.n ? `${wins(x)} of ${x.n}` : '—'}</b>`
+      + `<p>${esc([x && x.n ? `shown ${x.expected}%` : 'none graded yet', why].filter(Boolean).join(' · '))}</p></div>`;
+    return `<section class="rf-sec lo-rec cb-hist" aria-labelledby="cbbRecH">${rfHead('cbbRecH', 'How the favorites did', 'ml', 'Each game’s favorite at the chance shown before it started')}`
+      + `<div class="uf-recs lo-recs">${tile('75%+', b['75+'], 'off Picks for now')}${tile('65–75%', b['65-75'], '')}${tile('Under 65%', b['under 65'], '')}</div>`
+      + '<div class="uf-st lo-replay"><div><b>2025-26 replay: 75%+ favorites won 1,495 of 1,724</b><span>87% won vs about 85% shown at DraftKings’ closing price, so the chances were honest or a little low. Betting them straight at DraftKings still lost about 2%: the chance is what this tab is for.</span></div><em>87%</em></div></section>';
+  }
+  function renderCbb(now = Date.now()) {
+    const grid = document.getElementById('cbbGrid');
+    if (!grid) return;
+    const d = state.cbb, count = document.getElementById('cbbCount'), note = document.getElementById('cbbNote');
+    if (!d) { grid.innerHTML = '<div class="nfl-empty">Loading…</div>'; return; }
+    const sp = mlDaySplit(d.games || [], now), table = mlTableGames('cbb', sp);
+    if (count) count.textContent = d.inSeason === false ? 'Off-season' : mlCountText(sp, now);
+    if (note) note.textContent = 'Sharp-book fair line · best DK/FD price' + (d.asOf ? ` · prices as of ${soccerKick(d.asOf)}` : '') + ' · not on Picks';
+    const favs = table.map(cbbFavOf).filter(Boolean).sort((a, b) => b.fair - a.fair);
+    const on = favs.filter((f) => f.fair >= CBB_BAR), under = favs.filter((f) => f.fair < CBB_BAR);
+    const view = state.cbbView === 'fav' ? 'fav' : 'all';
+    const pr = (f) => (typeof f.price === 'number' ? `${rfAm(f.price)} ${bkLabel(f.book)}` : '');
+    const tile = (f) => `<div class="uf-st uf-fav"><div><b>${esc(f.name)}</b><span>${esc([`v ${f.opp}`, pr(f), nbTime(f.g.commence)].filter(Boolean).join(' · '))}</span></div><em>${esc(String(f.fair))}%</em></div>`;
+    const strip = favs.length ? `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${CBB_BAR}%+</span>`
+      + (on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : '')
+      + (!on.length && under.length ? `<p class="uf-fnote">No favorite at ${CBB_BAR}%+ on this slate: the closest is ${esc(under[0].name)} at ${esc(String(under[0].fair))}%${pr(under[0]) ? ` (${esc(pr(under[0]))})` : ''}.</p>` : '') + '</div>' : '';
+    const shown = view === 'fav' ? table.filter((g) => { const f = cbbFavOf(g); return f && f.fair >= CBB_BAR; }) : table;
+    const chips = table.length ? `<div class="sp-chips cb-chips">${[['all', `All games · ${table.length}`], ['fav', `${CBB_BAR}%+ favorites · ${table.filter((g) => { const f = cbbFavOf(g); return f && f.fair >= CBB_BAR; }).length}`]]
+      .map(([k, l]) => `<button type="button" class="sp-chip${k === view ? ' on' : ''}" data-action="cbb-view" data-view="${k}" aria-pressed="${k === view}">${esc(l)}</button>`).join('')}</div>` : '';
+    const days = [...new Set(shown.map((g) => ptDayOf(Date.parse(g.commence))))];
+    const read = d.asOf ? ` Lines last read ${soccerKick(d.asOf)}.` : '';
+    const none = d.error ? `The board is unavailable (${d.error}).`
+      : d.inSeason === false ? 'College basketball is between seasons. The board comes back in November.'
+        : !d.asOf ? 'No college lines read yet: the first read comes once a game is inside a day and a half.'
+          : !sp.shown.length ? `No college games priced in the next day and a half.${read}`
+            : !shown.length ? `No favorite at ${CBB_BAR}%+ on this slate.` : '';
+    const body = days.map((dy) => `<div class="cb-day"><h3 class="ufc-seg-h">${esc(propDayTitle(dy, now))}</h3><div class="cb-gs">${shown.filter((g) => ptDayOf(Date.parse(g.commence)) === dy).map(cbbGameHtml).join('')}</div></div>`).join('')
+      + mlLaterHtml('cbb', sp, now) + (none ? `<div class="nfl-empty">${esc(none)}</div>` : '');
+    grid.innerHTML = `<div class="rf-top nb-top">${strip}</div>${cbbRecHtml(d)}`
+      + `<section class="rf-sec cb-sec" aria-labelledby="cbbGamesH">${rfHead('cbbGamesH', 'Every game’s moneyline', 'price', 'Each team’s last five over the teams it played')}${chips}${body}</section>`;
   }
 
 

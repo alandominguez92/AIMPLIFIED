@@ -46,7 +46,7 @@ for (const [label, src, html, call] of [
 ]) {
   console.log(`\n-- ${label} --`);
   const order = rowOf(html);
-  ok(order.join(' ') === 'picks mlb nfl nba nhl soccer ufc lol entries', `its own row: ${order.join(' ')}`);
+  ok(order.join(' ') === 'picks mlb nfl nba cbb nhl soccer ufc lol entries', `its own row: ${order.join(' ')}`);
   const run = (month) => {
     const { row, doc } = page(order);
     class FakeDate { constructor() { this.m = month; } getMonth() { return this.m; } }

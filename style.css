@@ -4583,11 +4583,11 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
    .rf-seg, .rf-game, .rf-pb); the board's values from the same tokens. Sizes under the floor on the
    board (a tile's label, a dated line under a pick) take --fsXs (tests/typefloor.mjs). */
 .stab-n { font-size:12px; font-weight:700; letter-spacing:0; padding:2px 8px; border-radius:999px; background:var(--chipGray); color:var(--text); }
-#nbaBoard .sec-head, #nhlBoard .sec-head, #soccerBoard .sec-head, #nflBoard .sec-head, #ufcBoard .sec-head, #lolBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
-#nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
-#nbaBoard .sec-head .count, #nhlBoard .sec-head .count, #soccerBoard .sec-head .count, #nflBoard .sec-head .count, #ufcBoard .sec-head .count, #lolBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
+#nbaBoard .sec-head, #nhlBoard .sec-head, #soccerBoard .sec-head, #nflBoard .sec-head, #ufcBoard .sec-head, #lolBoard .sec-head, #cbbBoard .sec-head { margin-bottom:6px; align-items:baseline; gap:10px; }
+#nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2, #cbbBoard .sec-head h2 { font-family:var(--display); font-size:48px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; line-height:1; color:var(--textStrong); }
+#nbaBoard .sec-head .count, #nhlBoard .sec-head .count, #soccerBoard .sec-head .count, #nflBoard .sec-head .count, #ufcBoard .sec-head .count, #lolBoard .sec-head .count, #cbbBoard .sec-head .count { font-family:var(--sans); font-size:16px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text2); }
 #nbaNote, #nhlNote, #soccerBoard > .soc-note, #nflNote, #ufcNote, #lolNote { margin:0 0 14px; font-size:14px; color:var(--text3); }
-#nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid { display:flex; flex-direction:column; gap:44px; }
+#nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid, #cbbGrid { display:flex; flex-direction:column; gap:44px; }
 .nb-top { gap:14px; }
 .rf-c-props { --sec:var(--secProps); }
 /* The controls in one panel. */
@@ -4757,8 +4757,8 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ml .rf-chip { font-size:13px; padding:4px 10px; }
 .nb-mli { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); }
 @media (max-width:640px) {
-  #nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid { gap:30px; }
-  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2 { font-size:36px; }
+  #nbaGrid, #nhlGrid, #soccerGrid, #nflMlGrid, #ufcGrid, #lolGrid, #cbbGrid { gap:30px; }
+  #nbaBoard .sec-head h2, #nhlBoard .sec-head h2, #soccerBoard .sec-head h2, #nflBoard .sec-head h2, #ufcBoard .sec-head h2, #lolBoard .sec-head h2, #cbbBoard .sec-head h2 { font-size:36px; }
   .nb-panel { gap:12px 16px; }
   .nb-cards, .nb-hgrid { grid-template-columns:1fr; }
   .nb-card { padding:16px; }
@@ -4975,3 +4975,29 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .rf-mf .tf-r { font-size:var(--fsXs); line-height:1; min-width:0; }
 .rf-mfo { font-style:normal; font-family:var(--mono); font-size:var(--fsXs); color:var(--textFaint); }
 .rf-mfs .hs { --hs-size:18px; }
+
+/* Men's college basketball (2026-12-14): each game a card, its two teams a row each -- the mark, rank,
+   school, record and where; the last five over the teams played under the name; the best price and
+   the fair chance at the right, the favorite's in the moneyline colour. */
+.cb-sec { display:flex; flex-direction:column; gap:12px; }
+.cb-chips { margin-top:0; }
+.cb-day { display:flex; flex-direction:column; gap:8px; }
+.cb-gs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+.cb-g { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.cb-g.strong { border-left:3px solid var(--secMl); }
+.cb-gh { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:var(--text3); }
+.cb-t { display:grid; grid-template-columns:auto minmax(0, 1fr) auto auto; grid-template-areas:"av n pr f" "av l l l"; column-gap:10px; row-gap:4px; align-items:center; }
+.cb-t > .hs { grid-area:av; align-self:start; }
+.cb-n { grid-area:n; display:flex; align-items:baseline; gap:6px; min-width:0; }
+.cb-n b { color:var(--text); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.cb-rk { font-style:normal; font-size:12px; font-weight:700; color:var(--text3); }
+.cb-rec, .cb-at { font-size:12px; color:var(--text3); white-space:nowrap; }
+.cb-l { grid-area:l; min-width:0; }
+.cb-l5 { display:flex; gap:4px; font-style:normal; }
+.cb-pr { grid-area:pr; font-size:14px; color:var(--text2); text-align:right; white-space:nowrap; }
+.cb-pr small { display:block; font-size:12px; color:var(--text3); }
+.cb-f { grid-area:f; font-style:normal; font-size:18px; font-weight:800; color:var(--text3); min-width:3.2em; text-align:right; }
+.cb-t.fav .cb-f { color:var(--secMl); }
+.cb-t.fav .cb-n b { color:var(--textStrong); }
+@media (max-width:900px) { .cb-gs { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width:400px) { .cb-at { display:none; } }

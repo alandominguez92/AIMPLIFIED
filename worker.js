@@ -151,7 +151,7 @@ const API_ROUTES = new Set([
   '/api/fair-probe', '/api/sports-list', '/api/soccer-board', '/api/soccer-props', '/api/nba-board', '/api/nba-pp', '/api/nba-props', '/api/nhl-props', '/api/nfl-props', '/api/prop-lines', '/api/pp-lines', '/api/nba-cause', '/api/hot-players', '/api/nhl-board', '/api/nhl-pp', '/api/soccer-ingest', '/api/nfl-ingest', '/api/nfl-capture', '/api/nfl-board', '/api/nfl-grade', '/api/be-gate', '/api/nfl-props', '/api/usage',
   '/api/mlb-void-moved', '/api/hist-backtest', '/api/hist-props', '/api/links-probe', '/api/feed-health', '/api/d1-reads',
   '/api/ufc-board', '/api/ufc-lines', '/api/ufc-odds-raw', '/api/tabs', '/api/pick-rules', '/api/lol-board', '/api/lol-lines',
-  '/api/team-form',
+  '/api/team-form', '/api/cbb-board',
 ]);
 
 // ---------------------------------------------------------------------------
@@ -411,7 +411,10 @@ const HANDLER = {
         // lolTick (2026-11-28): League of Legends from Leaguepedia, whatever read is due.
         // teamFormPrevTick (2026-12-06): last season's schedules for team form's meetings, a league a
         // week, ~65 requests when due; last, so a short budget only delays it an hour (its lease).
-        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, socPropsLogTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick, teamFormPrevTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
+        // cbbDaysTick (2026-12-14): college basketball's finished days for each team's last five, four
+        // ESPN reads a tick at most until four weeks are in, then one a day; after lolTick, as it writes
+        // nothing on the record.
+        for (const job of [nbaPropsFormTick, nhlPropsFormTick, nflPropsFormTick, nflPropsLogTick, ppPropsTick, socPropsLogTick, nhlBoxIngest, nhlBoxReread, nhlHotTick, nflBoxIngest, nflHotTick, ufcHistTick, lolTick, cbbDaysTick, socHotTick, socHotBackfill, socBoxCatchUp, socExpectedTick, teamFormPrevTick]) await job(d1Env(env, job.name || 'hist-job')).catch(() => null);
       })());
       return;
     }
@@ -436,6 +439,8 @@ const HANDLER = {
     ctx.waitUntil(nbaMaybeIngest(d1Env(env, 'nbaMaybeIngest')).catch(() => null));
     // The NHL moneyline the same way, on its own counter (2026-10-20).
     ctx.waitUntil(nhlMaybeIngest(d1Env(env, 'nhlMaybeIngest')).catch(() => null));
+    // Men's college basketball's moneyline the same way, November to early April (2026-12-14).
+    ctx.waitUntil(cbbMaybeIngest(d1Env(env, 'cbbMaybeIngest')).catch(() => null));
     // The UFC card from ESPN, logged and graded (free), then its moneyline on the card's own start
     // times (2026-11-19): the card is read first so the capture keeps its fights.
     ctx.waitUntil(ufcTick(d1Env(env, 'ufcTick')).catch(() => null).then(() => ufcMaybeIngest(d1Env(env, 'ufcMaybeIngest'))).catch(() => null));
@@ -743,6 +748,7 @@ async function handleApi(p, env, ctx, url) {
   }
   if (p === '/api/nhl-board') return cors(json(await nhlBoardData(env), 120));
   if (p === '/api/ufc-board') return cors(json(await ufcBoardData(env), 120));
+  if (p === '/api/cbb-board') return cors(json(await cbbBoardData(env), 120));
   // League of Legends (2026-11-28): what the ticks stored, never a read of Leaguepedia.
   if (p === '/api/lol-board') return cors(json(await lolBoardData(env), 120));
   if (p === '/api/ufc-odds-raw') return cors(json(await ufcOddsRaw(env), 300));
@@ -3202,6 +3208,17 @@ async function tabsStatus(env, now = Date.now()) {
       const today = (card.bouts || []).filter((b) => onDay(Date.parse(b.commence)));
       return { today: today.length, live: today.filter((b) => b.state === 'in').length };
     },
+    // Men's college basketball (2026-12-14): the priced games today from the moneyline read's
+    // snapshot -- a Saturday has 145 D1 games, most never priced -- and ESPN's live ones of those.
+    cbb: async () => {
+      if (!env || !env.DB) throw new Error('no DB');
+      const snap = await loadFeedCache(env.DB, 'cbb_board:reg');
+      const gs = ((snap.present && snap.data && snap.data.games) || []).filter((g) => onDay(Date.parse(g.commence)));
+      if (!gs.length) return { today: 0, live: 0 };
+      const evs = await cbbEspnDay(cbbYmd(Date.parse(day + 'T12:00:00Z'))).catch(() => []);
+      const live = gs.filter((g) => { const f = cbbFind(evs, g.home, g.away, g.commence); return f && f.ev.state === 'in'; }).length;
+      return { today: gs.length, live };
+    },
     // League of Legends (2026-11-28): the schedule the ticks stored. On, from its start until its
     // result is in, eight hours at most.
     lol: async () => {
@@ -4522,7 +4539,7 @@ async function gradeGamePicks(env, tonight = false) {
   await ensureGamePickSchema(env.DB);
   const today = slateDate();
   const rows = (await (tonight
-    ? env.DB.prepare("SELECT * FROM gmpicks WHERE sport IN ('nba','nhl','nfl','soccer','ufc') AND result IS NULL AND date = ? AND commence < ?").bind(today, gameOverCut())
+    ? env.DB.prepare("SELECT * FROM gmpicks WHERE sport IN ('nba','nhl','nfl','soccer','ufc','cbb') AND result IS NULL AND date = ? AND commence < ?").bind(today, gameOverCut())
     : env.DB.prepare('SELECT * FROM gmpicks WHERE result IS NULL AND date < ?').bind(today)).all()).results || [];
   out.pending = rows.length;
   if (!rows.length) return out;
@@ -4567,6 +4584,10 @@ async function gradeGamePicks(env, tonight = false) {
     } else if (job.sport === 'nhl') {
       // The NHL's own feed, asked for the row's day only -- see nhlFinals.
       try { finals = await nhlScoreDay(job.date); } catch (e) { continue; }
+    } else if (job.sport === 'cbb') {
+      // Men's college basketball (2026-12-14): its own finder, names and courts -- see cbbGradeRows.
+      stmts.push(...await cbbGradeRows(env, job.rows, tonight, out));
+      continue;
     } else if (job.sport === 'ufc') {
       // ESPN's fight center for the cards of the row's day and the next (ufcFinalsOn): the
       // winner, and how, so a draw pushes and a no contest voids (2026-11-19).
@@ -13601,6 +13622,208 @@ async function nhlBoardData(env) {
     out.record = { logged: rec.logged, pending: rec.pending, n: rec.n, record: rec.record, winRate: rec.winRate, byBand: rec.byBand, bar: rec.bar, homeFav60: rec.homeFav60 };
   } catch (e) { /* no log yet */ }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Men's college basketball -- the moneyline, logged and graded, off Picks (2026-12-14, the owner:
+// "yes spend the credit and build the moneyline tab").
+//
+// Why, from the free replay that day: every D1 game of 2025-26 with a DraftKings price (4,665 of
+// 6,300) and this season's to Dec 13 (1,720), DK's closing moneyline de-vigged. Favourites won as
+// often as that said, or a little more: 75-85% won 80.1% at 79.6% stated, 85-92% 90.8% at 88.7%,
+// 92%+ 97.9% at 94.7%. A median 12 a day at 75%+. Flat bets at DK lost 1.6-3.5% under 92%, so
+// there is no straight-bet edge; the chance is the thing.
+//
+// The NBA log on another league: one /odds call a read, h2h from the same named books (1 credit
+// however many games), the side the sharp books favour logged, the board read from the capture's
+// snapshot. cronOnly: a page read never buys one. In season only (November to the first week of
+// April). Off Picks: gmPickKind has no 'cbb' kind, so none of these rows can reach Picks, its
+// moneyline entry or the edge-bet log until the owner says so.
+//
+// The odds feed's school names are not ESPN's ("UConn"/"Connecticut"), and two schools can share a
+// nickname, so a game is found on ESPN's scoreboard by both teams together (cbbFind): a full name
+// match counts 2, the same nickname 1, and a game is taken when both sides count and either both
+// names match or the start is the same within 90 minutes. ESPN's scoreboard is read from
+// site.api.espn.com with no User-Agent, the UFC's way: the cdn host the other sports use lists only
+// ESPN's featured games (21 of 145 on 2026-01-17).
+const CBB_LEAGUES = { reg: 'basketball_ncaab' };
+const CBB_ML = { sport: 'cbb', leagues: CBB_LEAGUES, sharp: NBA_SHARP, exec: NBA_EXEC, maxPerDay: 2,
+  minGap: NBA_MIN_GAP_MS, horizon: NBA_HORIZON_MS, close: NBA_CLOSE_MS, cronOnly: true };
+const ESPN_CBB_SB = 'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard';
+const CBB_DAYS_BACK = 28;           // the last five games a team played: about three weeks
+const CBB_SLATE_TTL_MS = 10 * 60e3;
+// November 1 to April 8, Pacific: the regular season, the conference tournaments and the NCAA and NIT.
+function cbbInSeason(now = Date.now()) {
+  const d = ptDateOf(now), m = +d.slice(5, 7), day = +d.slice(8, 10);
+  return m >= 11 || m <= 3 || (m === 4 && day <= 8);
+}
+function cbbMaybeIngest(env) { return cbbInSeason() ? h2hMaybeIngest(env, CBB_ML) : Promise.resolve(null); }
+
+// A school's name as words: accents, punctuation and "State"/"Saint"/"St." made one.
+function cbbWords(name) {
+  return String(name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)
+    .map((w) => (w === 'state' || w === 'saint' ? 'st' : w));
+}
+// 2: the same school (every word of the shorter name in the longer), 1: the same nickname only, 0: not.
+function cbbSideScore(a, b) {
+  const x = cbbWords(a), y = cbbWords(b);
+  if (!x.length || !y.length) return 0;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+  if (s.every((w) => l.includes(w))) return 2;
+  return x[x.length - 1] === y[y.length - 1] ? 1 : 0;
+}
+// One ESPN scoreboard event as the board and the grader use it.
+function cbbEvent(ev) {
+  const c = ev && ev.competitions && ev.competitions[0];
+  const h = c && (c.competitors || []).find((t) => t.homeAway === 'home');
+  const a = c && (c.competitors || []).find((t) => t.homeAway === 'away');
+  if (!h || !a) return null;
+  const side = (t) => {
+    const tm = t.team || {}, rec = (t.records || []).find((r) => r.type === 'total' || r.name === 'overall') || (t.records || [])[0];
+    const rank = t.curatedRank && t.curatedRank.current;
+    // logo: whether ESPN has a mark for the school -- many small schools' files are missing (404).
+    return { id: String(tm.id || ''), name: tm.displayName || tm.name || '', short: tm.shortDisplayName || tm.location || tm.name || '',
+      ab: tm.abbreviation || '', logo: !!tm.logo, score: t.score == null || t.score === '' ? null : Number(t.score),
+      rec: (rec && rec.summary) || null, rank: rank && rank <= 25 ? rank : null };
+  };
+  const st = (ev.status && ev.status.type) || {};
+  return { id: String(ev.id), date: ev.date, neutral: !!c.neutralSite, state: st.state || '', status: st.name || '',
+    final: !!st.completed && /FINAL/.test(String(st.name || '')), home: side(h), away: side(a) };
+}
+// The ESPN game for an odds-feed game (home, away, commence): the event and whether the two feeds
+// disagree on which side is home (a neutral court), or null.
+function cbbFind(events, home, away, commence) {
+  const t = Date.parse(commence);
+  let best = null;
+  for (const e of events || []) {
+    if (!e) continue;
+    const near = isFinite(t) && Math.abs(Date.parse(e.date) - t) <= 90 * 60e3;
+    for (const flip of [false, true]) {
+      const sh = cbbSideScore(home, flip ? e.away.name : e.home.name), sa = cbbSideScore(away, flip ? e.home.name : e.away.name);
+      if (!sh || !sa || !(sh + sa === 4 || near)) continue;
+      const score = sh + sa + (near ? 1 : 0);
+      if (!best || score > best.score) best = { e, flip, score };
+    }
+  }
+  return best ? { ev: best.e, flip: best.flip } : null;
+}
+// ESPN's day (its US Eastern date, YYYYMMDD) of every D1 game: [] when ESPN fails.
+async function cbbEspnDay(ymd) {
+  const r = await fetch(`${ESPN_CBB_SB}?dates=${ymd}&groups=50&limit=400`, UFC_FETCH);
+  if (!r.ok) throw new Error(`ESPN ${r.status}`);
+  const j = await r.json();
+  return ((j && j.events) || []).map(cbbEvent).filter(Boolean);
+}
+const cbbYmd = (ms) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+// A Pacific day's games sit under ESPN's day of that date and the next (a 7 PM tip is tomorrow, UTC).
+const cbbEspnDaysOf = (ptDay) => { const t = Date.parse(ptDay + 'T12:00:00Z'); return [cbbYmd(t), cbbYmd(t + 864e5)]; };
+// The upcoming days, kept ten minutes: the board's names, marks, records and ranks.
+async function cbbSlate(env, ymds) {
+  const out = [];
+  for (const ymd of ymds) {
+    const key = `cbb_espn:${ymd}`;
+    const hit = env && env.DB ? await loadFeedCache(env.DB, key) : { present: false };
+    if (hit.present && hit.data && Date.now() - Date.parse(hit.data.at) < CBB_SLATE_TTL_MS) { out.push(...(hit.data.events || [])); continue; }
+    try {
+      const events = await cbbEspnDay(ymd);
+      if (env && env.DB) await saveFeedCache(env.DB, key, { at: new Date().toISOString(), events });
+      out.push(...events);
+    } catch (e) { if (hit.present && hit.data) out.push(...(hit.data.events || [])); }
+  }
+  return out;
+}
+// The finished days behind the last five (HIST_CRON): ESPN's past days, each kept once every game on
+// it is over, compact -- [event id, ESPN day, home id, away id, home score, away score, home code,
+// away code, home has a mark (1/0), away has a mark (1/0)]. A few a tick, newest first, until the last four weeks are in.
+async function cbbDaysTick(env, now = Date.now()) {
+  if (!env || !env.DB || !cbbInSeason(now)) return null;
+  let read = 0;
+  for (let i = 1; i <= CBB_DAYS_BACK && read < 4; i++) {
+    const ymd = cbbYmd(now - i * 864e5), key = `cbb_day:${ymd}`;
+    const hit = await loadFeedCache(env.DB, key);
+    if (hit.present && hit.data && hit.data.done) continue;
+    read++;
+    let evs;
+    try { evs = await cbbEspnDay(ymd); } catch (e) { break; }
+    const done = evs.every((e) => e.final || /POSTPONED|CANCEL/.test(e.status)) || i >= 3;
+    const games = evs.filter((e) => e.final && e.home.score != null && e.away.score != null)
+      .map((e) => [e.id, ymd, e.home.id, e.away.id, e.home.score, e.away.score, e.home.ab, e.away.ab, e.home.logo ? 1 : 0, e.away.logo ? 1 : 0]);
+    await saveFeedCache(env.DB, key, { done, games });
+  }
+  return read ? { read } : null;
+}
+// Each team's last five, newest first: { r: 'W'|'L', s: '78-70', o: opponent's code, oid: its ESPN
+// id, ol: ESPN has its mark, h: at home, d: ESPN's day }.
+async function cbbLastFive(env, ids, now = Date.now()) {
+  const want = new Set(ids.filter(Boolean)), out = {};
+  if (!want.size || !env || !env.DB) return out;
+  for (let i = 1; i <= CBB_DAYS_BACK; i++) {
+    const hit = await loadFeedCache(env.DB, `cbb_day:${cbbYmd(now - i * 864e5)}`);
+    for (const g of (hit.present && hit.data && hit.data.games) || []) {
+      const [, d, hid, aid, hs, as, hab, aab, hl, al] = g;
+      for (const [me, us, them, oid, oab, h, ol] of [[hid, hs, as, aid, aab, true, al], [aid, as, hs, hid, hab, false, hl]]) {
+        if (!want.has(me)) continue;
+        const l = out[me] || (out[me] = []);
+        if (l.length < 5 && !l.some((x) => x.d === d && x.oid === oid)) l.push({ r: us > them ? 'W' : 'L', s: `${us}-${them}`, o: oab, oid, ol: ol !== 0, h, d });
+      }
+    }
+  }
+  return out;
+}
+// GET /api/cbb-board: the moneyline read's games with ESPN's names, marks, records, ranks and each
+// team's last five; the log's record by band. Free: no odds call (cronOnly), ESPN read at most
+// every ten minutes a day.
+async function cbbBoardData(env) {
+  const out = await h2hBoardData(env, CBB_ML);
+  out.note = 'Sharp-book fair line against the best DK/FD/BetMGM/BetRivers/Caesars price. Logged and graded, not on Picks.';
+  out.inSeason = cbbInSeason();
+  const days = [...new Set(out.games.map((g) => ptDateOf(Date.parse(g.commence))))];
+  const events = days.length ? await cbbSlate(env, [...new Set(days.flatMap(cbbEspnDaysOf))]).catch(() => []) : [];
+  for (const g of out.games) {
+    const f = cbbFind(events, g.home, g.away, g.commence);
+    if (!f) continue;
+    const H = f.flip ? f.ev.away : f.ev.home, A = f.flip ? f.ev.home : f.ev.away;
+    g.espnId = f.ev.id;
+    g.neutral = f.ev.neutral;
+    for (const [k, t] of [['home', H], ['away', A]]) {
+      g[k + 'Id'] = t.id; g[k + 'Ab'] = t.ab; g[k + 'Short'] = t.short; g[k + 'Rec'] = t.rec; g[k + 'Rank'] = t.rank;
+      g[k + 'Logo'] = t.logo && /^\d+$/.test(t.id) ? `ncaa/500/${t.id}.png` : null;
+    }
+  }
+  try {
+    const l5 = await cbbLastFive(env, out.games.flatMap((g) => [g.homeId, g.awayId]));
+    for (const g of out.games) { g.homeLast = l5[g.homeId] || []; g.awayLast = l5[g.awayId] || []; }
+  } catch (e) { /* the rows show without it */ }
+  if (env && env.DB) {
+    try {
+      const rows = ((await env.DB.prepare("SELECT * FROM gmpicks WHERE sport = 'cbb' AND market = 'h2h'").all()).results) || [];
+      const graded = rows.filter((r) => r.result === 'win' || r.result === 'loss');
+      out.record = { logged: rows.length, pending: rows.filter((r) => r.result == null).length,
+        byBand: { '75+': gmBand(graded, 75, 101), '65-75': gmBand(graded, 65, 75), 'under 65': gmBand(graded, 0, 65) } };
+    } catch (e) { /* no log yet */ }
+  }
+  return out;
+}
+// The grader's college job: the row's Pacific day's ESPN days, each row found by cbbFind and its
+// scores turned to the row's sides. A game ESPN has called off is void, at the midnight run only.
+async function cbbGradeRows(env, rows, tonight, out) {
+  const ymds = [...new Set(rows.flatMap((r) => cbbEspnDaysOf(r.date)))];
+  const events = [];
+  for (const ymd of ymds) { try { events.push(...await cbbEspnDay(ymd)); } catch (e) { return []; } }
+  const stmts = [];
+  for (const r of rows) {
+    const f = cbbFind(events, r.home, r.away, r.commence);
+    const upd = (result, hs, as) => env.DB.prepare('UPDATE gmpicks SET result=?, home_score=?, away_score=? WHERE sport=? AND date=? AND game_id=? AND market=?')
+      .bind(result, hs, as, r.sport, r.date, r.game_id, r.market || 'h2h');
+    if (f && /POSTPONED|CANCEL|FORFEIT/.test(f.ev.status) && !tonight) { stmts.push(upd('void', null, null)); out.voidedOff = (out.voidedOff || 0) + 1; continue; }
+    if (!f || !f.ev.final || f.ev.home.score == null || f.ev.away.score == null) { out.unmatched.push(`cbb ${r.date} ${r.away}@${r.home}`); continue; }
+    const hs = f.flip ? f.ev.away.score : f.ev.home.score, as = f.flip ? f.ev.home.score : f.ev.away.score;
+    const winner = hs > as ? 'home' : as > hs ? 'away' : 'draw';
+    stmts.push(upd(winner === 'draw' ? 'push' : winner === r.side ? 'win' : 'loss', hs, as));
+    out.graded++;
+  }
+  return stmts;
 }
 
 // ---------------------------------------------------------------------------

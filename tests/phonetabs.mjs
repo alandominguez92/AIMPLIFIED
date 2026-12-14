@@ -31,7 +31,10 @@ const size = (body) => { const r = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(body); 
 
 const app = fs.readFileSync(BOARD + '/index.html', 'utf8');
 const tabs = [...app.matchAll(/class="stab[^"]*"[^>]*data-sport="([a-z]+)"/g)].map((m) => m[1]);
-ok(tabs.length === 9 && ['ufc', 'lol', 'entries'].every((k) => tabs.includes(k)), `the row has nine tabs, UFC, LoL and Entries among them (${tabs.join(', ')}): a tenth needs measuring again`);
+// Ten since 2026-12-14 (NCAAB, after NBA). Measured that day on the boards' row, which scrolls sideways on a
+// phone since the Dec 12 redesign: the last tab ends at 689px on 390, inside the row, the page itself not
+// scrolling sideways at 320, 375 or 390 (scratchpad look-cbb).
+ok(tabs.length === 10 && ['ufc', 'lol', 'entries', 'cbb'].every((k) => tabs.includes(k)), `the row has ten tabs, UFC, LoL, NCAAB and Entries among them (${tabs.join(', ')}): an eleventh needs measuring again`);
 
 const p640 = stab('640');
 ok(pad(p640) === 4 && size(p640) === 13 && /letter-spacing:\s*0/.test(p640), 'phones: 4px a side, 13px, no letter-spacing (414px, from 420 up)');

@@ -44,8 +44,8 @@ ok(/^\s*const MLB_ONLY_NAV = \['#slate'\];/m.test(app), "app.js no longer hides 
 const tabs = (h) => [...h.matchAll(/<a class="stab[^"]*" href="([^"]*)"[^>]*data-sport="([a-z]+)"[^>]*>[\s\S]*?<span>([^<]+)<\/span><span class="mini">([^<]+)<\/span><\/a>/g)]
   .map((m) => ({ href: m[1], sport: m[2], name: m[3], mini: m[4], tag: m[0].slice(0, m[0].indexOf('>')) }));
 const ti = tabs(index), tt = tabs(trHtml);
-ok(ti.length === 9 && JSON.stringify(ti.map((t) => [t.sport, t.name, t.mini])) === JSON.stringify(tt.map((t) => [t.sport, t.name, t.mini])),
-  `the main page's nine tabs, in its order, with its names (${tt.map((t) => t.name).join(' ')})`);
+ok(ti.length === 10 && JSON.stringify(ti.map((t) => [t.sport, t.name, t.mini])) === JSON.stringify(tt.map((t) => [t.sport, t.name, t.mini])),
+  `the main page's ten tabs (NCAAB since 2026-12-14), in its order, with its names (${tt.map((t) => t.name).join(' ')})`);
 ok(tt.every((t) => t.href === '/#' + t.sport && !/data-action|active/.test(t.tag)), 'each opens its tab on the main page (/#nba), none marked as this page');
 const icons = (h) => [...h.matchAll(/data-sport="([a-z]+)"[^>]*>(<svg[\s\S]*?<\/svg>)/g)].map((m) => m[1] + m[2]).join('');
 ok(icons(index) === icons(trHtml), 'with the same icons');

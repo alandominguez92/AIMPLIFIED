@@ -1,0 +1,130 @@
+[
+ {
+  "espnId": "401922235",
+  "commence": "2026-12-14T16:00Z",
+  "home": "Sacred Heart Pioneers",
+  "away": "Queens University Royals",
+  "homePrice": 184,
+  "awayPrice": -225
+ },
+ {
+  "espnId": "401927869",
+  "commence": "2026-12-14T17:00Z",
+  "home": "Northern Arizona Lumberjacks",
+  "away": "Justice Lions",
+  "homePrice": null,
+  "awayPrice": null
+ },
+ {
+  "espnId": "401919833",
+  "commence": "2026-12-14T17:00Z",
+  "home": "Mercyhurst Lakers",
+  "away": "Mount Aloysius Mounties",
+  "homePrice": null,
+  "awayPrice": null
+ },
+ {
+  "espnId": "401926860",
+  "commence": "2026-12-15T00:00Z",
+  "home": "Howard Bison",
+  "away": "Towson Tigers",
+  "homePrice": -101,
+  "awayPrice": -120
+ },
+ {
+  "espnId": "401926737",
+  "commence": "2026-12-15T00:00Z",
+  "home": "UT Martin Skyhawks",
+  "away": "Northwestern State Demons",
+  "homePrice": -469,
+  "awayPrice": 365
+ },
+ {
+  "espnId": "401921750",
+  "commence": "2026-12-15T00:00Z",
+  "home": "Cincinnati Bearcats",
+  "away": "Stetson Hatters",
+  "homePrice": null,
+  "awayPrice": 5900
+ },
+ {
+  "espnId": "401920764",
+  "commence": "2026-12-15T00:30Z",
+  "home": "Belmont Bruins",
+  "away": "Charleston Cougars",
+  "homePrice": -102,
+  "awayPrice": -119
+ },
+ {
+  "espnId": "401919036",
+  "commence": "2026-12-15T00:30Z",
+  "home": "Wichita State Shockers",
+  "away": "Cameron Aggies",
+  "homePrice": null,
+  "awayPrice": null
+ },
+ {
+  "espnId": "401929443",
+  "commence": "2026-12-15T01:00Z",
+  "home": "Southern Miss Golden Eagles",
+  "away": "Tuskegee Golden Tigers",
+  "homePrice": null,
+  "awayPrice": null
+ },
+ {
+  "espnId": "401929435",
+  "commence": "2026-12-15T01:00Z",
+  "home": "South Dakota State Jackrabbits",
+  "away": "Buena Vista Beavers",
+  "homePrice": null,
+  "awayPrice": null
+ },
+ {
+  "espnId": "401924924",
+  "commence": "2026-12-15T01:30Z",
+  "home": "Wyoming Cowboys",
+  "away": "Winthrop Eagles",
+  "homePrice": -3300,
+  "awayPrice": 1700
+ },
+ {
+  "espnId": "401925945",
+  "commence": "2026-12-15T02:00Z",
+  "home": "Utah Tech Trailblazers",
+  "away": "Denver Pioneers",
+  "homePrice": -136,
+  "awayPrice": 113
+ },
+ {
+  "espnId": "401917573",
+  "commence": "2026-12-15T02:00Z",
+  "home": "McNeese Cowboys",
+  "away": "Santa Clara Broncos",
+  "homePrice": 164,
+  "awayPrice": -200
+ },
+ {
+  "espnId": "401911527",
+  "commence": "2026-12-15T02:00Z",
+  "home": "UC Davis Aggies",
+  "away": "California Baptist Lancers",
+  "homePrice": -155,
+  "awayPrice": 128
+ },
+ {
+  "espnId": "401921737",
+  "commence": "2026-12-15T03:00Z",
+  "home": "Oregon State Beavers",
+  "away": "Arizona State Sun Devils",
+  "homePrice": -119,
+  "awayPrice": -101
+ },
+ {
+  "espnId": "401921730",
+  "commence": "2026-12-15T03:00Z",
+  "home": "Stanford Cardinal",
+  "away": "Northern Colorado Bears",
+  "homePrice": -4500,
+  "awayPrice": 2000
+ }
+]

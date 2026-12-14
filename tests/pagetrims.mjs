@@ -117,15 +117,15 @@ ok(/case 'days-all': state\.daysAll = !state\.daysAll; renderPicks\(\); break;/.
 
 console.log('\n-- 4. MLB out of season --');
 // The UFC tab joined after Soccer on 2026-11-20, League of Legends after UFC on 2026-11-28.
-ok(tabOrder.join(' ') === 'picks mlb nfl nba nhl soccer ufc lol entries', `index.html's own row: ${tabOrder.join(' ')}`);
+ok(tabOrder.join(' ') === 'picks mlb nfl nba cbb nhl soccer ufc lol entries', `index.html's own row: ${tabOrder.join(' ')}`);
 const order = () => row.map((t) => t.dataset.sport).join(' ');
 resetPage(); games = [];
 ok(F.mlbInSeason() === false, 'Nov 10: out of season');
 const shown = () => row.filter((t) => !t.hidden).map((t) => t.dataset.sport).join(' ');
 F.placeMlbTab();
-ok(shown() === 'picks nfl nba nhl soccer ufc lol entries' && order() === tabOrder.join(' '), `its tab leaves the row (since Dec 5; before, it moved to just ahead of Entries): ${shown()}`);
+ok(shown() === 'picks nfl nba cbb nhl soccer ufc lol entries' && order() === tabOrder.join(' '), `its tab leaves the row (since Dec 5; before, it moved to just ahead of Entries): ${shown()}`);
 F.placeMlbTab();
-ok(shown() === 'picks nfl nba nhl soccer ufc lol entries', 'and stays out on a second call');
+ok(shown() === 'picks nfl nba cbb nhl soccer ufc lol entries', 'and stays out on a second call');
 F.mlbOffSync();
 ok(slateCls.has('mlb-off') && note.hidden === false, 'no game on the slate: the board gives way to the one line');
 games = [{ gamePk: 1 }];
