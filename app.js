@@ -5221,6 +5221,7 @@
       }
       case 'lol-league': state.lolLeague = target.dataset.league; renderLol(); break;
       case 'cbb-view': state.cbbView = target.dataset.view; renderCbb(); break;
+      case 'cbb-fav-all': state.cbbFavAll = !state.cbbFavAll; renderCbb(); break;
       // The series or a player stat, and PrizePicks' line on a player (2026-11-28).
       case 'lol-stat': state.lolStat = target.dataset.stat; renderLol(); break;
       case 'lol-pstep': {
@@ -10892,6 +10893,20 @@
       + `<div class="uf-recs lo-recs">${tile('75%+', b['75+'], 'off Picks for now')}${tile('65–75%', b['65-75'], '')}${tile('Under 65%', b['under 65'], '')}</div>`
       + '<div class="uf-st lo-replay"><div><b>2025-26 replay: 75%+ favorites won 1,495 of 1,724</b><span>87% won vs about 85% shown at DraftKings’ closing price, so the chances were honest or a little low. Betting them straight at DraftKings still lost about 2%: the chance is what this tab is for.</span></div><em>87%</em></div></section>';
   }
+  // The favorites strip: the top CBB_FAV_TOP at CBB_BAR%+, the rest behind "Show all" (2026-12-15, the
+  // owner: a full college night had 16 tiles, about 1,100px on a phone before the record and the games).
+  const CBB_FAV_TOP = 5;
+  function cbbFavStripHtml(on, under, all) {
+    if (!on.length && !under.length) return '';
+    const pr = (f) => (typeof f.price === 'number' ? `${rfAm(f.price)} ${bkLabel(f.book)}` : '');
+    const tile = (f) => `<div class="uf-st uf-fav"><div><b>${esc(f.name)}</b><span>${esc([`v ${f.opp}`, pr(f), nbTime(f.g.commence)].filter(Boolean).join(' · '))}</span></div><em>${esc(String(f.fair))}%</em></div>`;
+    const cut = on.length > CBB_FAV_TOP;
+    const shown = cut && !all ? on.slice(0, CBB_FAV_TOP) : on;
+    return `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${CBB_BAR}%+</span>`
+      + (on.length ? `<div class="uf-sts">${shown.map(tile).join('')}</div>` : '')
+      + (cut ? `<button type="button" class="rf-btn nb-more" data-action="cbb-fav-all" aria-expanded="${all}">${all ? `Show the top ${CBB_FAV_TOP} ▴` : `Show all ${on.length} ▾`}</button>` : '')
+      + (!on.length && under.length ? `<p class="uf-fnote">No favorite at ${CBB_BAR}%+ on this slate: the closest is ${esc(under[0].name)} at ${esc(String(under[0].fair))}%${pr(under[0]) ? ` (${esc(pr(under[0]))})` : ''}.</p>` : '') + '</div>';
+  }
   function renderCbb(now = Date.now()) {
     const grid = document.getElementById('cbbGrid');
     if (!grid) return;
@@ -10903,11 +10918,7 @@
     const favs = table.map(cbbFavOf).filter(Boolean).sort((a, b) => b.fair - a.fair);
     const on = favs.filter((f) => f.fair >= CBB_BAR), under = favs.filter((f) => f.fair < CBB_BAR);
     const view = state.cbbView === 'fav' ? 'fav' : 'all';
-    const pr = (f) => (typeof f.price === 'number' ? `${rfAm(f.price)} ${bkLabel(f.book)}` : '');
-    const tile = (f) => `<div class="uf-st uf-fav"><div><b>${esc(f.name)}</b><span>${esc([`v ${f.opp}`, pr(f), nbTime(f.g.commence)].filter(Boolean).join(' · '))}</span></div><em>${esc(String(f.fair))}%</em></div>`;
-    const strip = favs.length ? `<div class="uf-strong uf-favs"><span class="nb-ck">Moneyline favorites · ${CBB_BAR}%+</span>`
-      + (on.length ? `<div class="uf-sts">${on.map(tile).join('')}</div>` : '')
-      + (!on.length && under.length ? `<p class="uf-fnote">No favorite at ${CBB_BAR}%+ on this slate: the closest is ${esc(under[0].name)} at ${esc(String(under[0].fair))}%${pr(under[0]) ? ` (${esc(pr(under[0]))})` : ''}.</p>` : '') + '</div>' : '';
+    const strip = cbbFavStripHtml(on, under, !!state.cbbFavAll);
     const shown = view === 'fav' ? table.filter((g) => { const f = cbbFavOf(g); return f && f.fair >= CBB_BAR; }) : table;
     const chips = table.length ? `<div class="sp-chips cb-chips">${[['all', `All games · ${table.length}`], ['fav', `${CBB_BAR}%+ favorites · ${table.filter((g) => { const f = cbbFavOf(g); return f && f.fair >= CBB_BAR; }).length}`]]
       .map(([k, l]) => `<button type="button" class="sp-chip${k === view ? ' on' : ''}" data-action="cbb-view" data-view="${k}" aria-pressed="${k === view}">${esc(l)}</button>`).join('')}</div>` : '';

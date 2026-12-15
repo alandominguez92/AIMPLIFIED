@@ -8,6 +8,7 @@
 //   5. the board: ESPN's names, marks, records and ranks on the moneyline read's games
 //   6. the tab: the game card, the favorites, the record tiles
 //   7. off Picks: no Picks kind for a 'cbb' row; the tab, the route and the marks wired in
+//   8. the favorites strip: the top five at 75%+, the rest behind "Show all"
 //
 // Real reads (and, since the first live read, the Odds API's names: section 2): ESPN's site.api D1 scoreboards of Dec 13 (36 finals) and Dec 14, 2026 (16 to play),
 // read 00:37 PT Dec 14, and DraftKings' moneylines for the Dec 14 games from ESPN's core odds feed
@@ -190,6 +191,28 @@ ok(/data-sport="cbb"[\s\S]{0,700}<span>NCAAB<\/span>/.test(html) && /<section id
 ok(/HASH_SPORTS = \[[^\]]*'cbb'/.test(A) && /cbb: \(\) => refreshCbb\(\)/.test(A) && /\(nba\|nfl\|nhl\|soccer\|countries\|ncaa\)/.test(A), 'the app: its hash, its read every five minutes, ESPN\'s ncaa marks');
 ok(/#lolGrid, #cbbGrid \{ display:flex;/.test(css) && /#lolBoard \.sec-head h2, #cbbBoard \.sec-head h2 \{/.test(css), 'the board takes the other boards\' title and section spacing');
 ok(/\.cb-t \{[^}]*grid-template-areas:"av n pr f" "av l l l"/.test(css) && /@media \(max-width:900px\) \{ \.cb-gs \{ grid-template-columns:minmax\(0, 1fr\)/.test(css), 'the styles: last five under the name, one card a row on a phone');
+
+console.log('\n-- 8. the favorites strip: the top five, the rest behind a tap (2026-12-15) --');
+let S;
+try {
+  S = new Function('esc', 'rfAm', 'bkLabel', 'nbTime', ['CBB_BAR', 'CBB_FAV_TOP', 'cbbFavStripHtml'].map((n) => liftFrom(A, n, '  ')).join('\n')
+    + '\nreturn { CBB_FAV_TOP, cbbFavStripHtml };')(esc, rfAm, bkLabel, nbTime);
+} catch (e) { console.log(`  FAIL  the strip lifts out of app.js (${e.message})`); fail++; }
+if (S) {
+  const fav = (i, fair) => ({ name: `School ${i}`, opp: `Opp ${i}`, price: -1000 - i, book: 'draftkings', fair, g: { commence: '2026-12-16T00:00:00Z' } });
+  const sixteen = Array.from({ length: 16 }, (_, i) => fav(i + 1, 98 - i));
+  const tiles = (h) => (h.match(/class="uf-st uf-fav"/g) || []).length;
+  const cut = S.cbbFavStripHtml(sixteen, [], false);
+  ok(S.CBB_FAV_TOP === 5 && tiles(cut) === 5 && /School 1</.test(cut) && /School 5</.test(cut) && !/School 6</.test(cut), `16 favorites: the top five shown (${tiles(cut)})`);
+  ok(/data-action="cbb-fav-all" aria-expanded="false">Show all 16 ▾</.test(cut), 'a "Show all 16" button under them');
+  const all = S.cbbFavStripHtml(sixteen, [], true);
+  ok(tiles(all) === 16 && /aria-expanded="true">Show the top 5 ▴</.test(all), 'opened: all 16, and a button back to the top five');
+  const five = S.cbbFavStripHtml(sixteen.slice(0, 5), [fav(9, 60)], false);
+  ok(tiles(five) === 5 && !/cbb-fav-all/.test(five), 'five or fewer: all shown, no button');
+  const none = S.cbbFavStripHtml([], [fav(9, 70)], false);
+  ok(tiles(none) === 0 && /No favorite at 75%\+ on this slate: the closest is School 9 at 70%/.test(none) && S.cbbFavStripHtml([], [], false) === '', 'none at 75%+: the closest named; no games: no strip');
+}
+ok(/case 'cbb-fav-all': state\.cbbFavAll = !state\.cbbFavAll; renderCbb\(\); break;/.test(A) && /const strip = cbbFavStripHtml\(on, under, !!state\.cbbFavAll\);/.test(A), 'the button toggles the strip and redraws the tab');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASS');
 process.exit(fail ? 1 : 0);
