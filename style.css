@@ -90,6 +90,7 @@
   --secMl:#8c9eff;        /* moneylines */
   --secPrice:#2dd4bf;     /* prices, edge bets */
   --secHot:#f06bc5;       /* hot players */
+  --secCold:#67d4f0;      /* cold players (2026-12-16) */
   --secProps:#8a93a3;     /* the props-by-stat cards */
   --secRec:#5ab8ff;       /* records */
   --hit:#5ab8ff;
@@ -200,6 +201,7 @@
   --secMl:#3f4dc0;
   --secPrice:#0b7466;
   --secHot:#b0247f;
+  --secCold:#0c6c8a;
   --secProps:#6b7383;
   --secRec:#0b63b8;
   --hit:#0b63b8;
@@ -4368,7 +4370,7 @@ b.tr-kind-mu { color:var(--textDim); }
 .pk-jd.jd-hot { background:var(--secHot); }
 /* A section's head: the colour bar, the title, the helper; a 2px rule in the section's colour. */
 .rf-sh { --sec:var(--secLegs); display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:12px; border-bottom:2px solid var(--sec); }
-.rf-c-rec { --sec:var(--secRec); } .rf-c-hot { --sec:var(--secHot); } .rf-c-ml { --sec:var(--secMl); } .rf-c-price { --sec:var(--secPrice); }
+.rf-c-rec { --sec:var(--secRec); } .rf-c-hot { --sec:var(--secHot); } .rf-c-cold { --sec:var(--secCold); } .rf-c-ml { --sec:var(--secMl); } .rf-c-price { --sec:var(--secPrice); }
 .rf-st { display:flex; align-items:center; gap:10px; }
 .rf-bar { width:9px; height:22px; border-radius:3px; background:var(--sec); flex:none; }
 .rf-sh h2 { margin:0; font-family:var(--display); font-size:28px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--textStrong); line-height:1.1; }
@@ -4693,6 +4695,20 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ht span { display:block; font-size:var(--fsXs); font-weight:700; text-transform:uppercase; color:var(--text3); }
 .nb-ht b { display:block; margin-top:2px; font-size:18px; font-weight:800; color:var(--textStrong); }
 .nb-more { align-self:flex-start; }
+/* Cold players (2026-12-16): the Hot section's other side, an icy edge; a lean is an outlined tag. */
+.cd-hc { border-top-color:var(--secCold); }
+.cd-pill { font-size:13px; font-weight:800; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--secCold) 18%, var(--card)); color:var(--secCold); }
+.cd-min { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--text3); }
+.cd-min b { font-family:var(--mono); font-size:15px; color:var(--textStrong); }
+.cd-min > span:first-child { font-size:var(--fsXs); font-weight:700; text-transform:uppercase; }
+.cd-lt { box-shadow:inset 0 0 0 1px var(--secCold); }
+.cd-tag { align-self:flex-start; font-size:13px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--secCold); color:var(--textStrong); }
+.cd-sw { align-self:flex-start; width:max-content; max-width:100%; margin:0 0 12px; }
+.cd-sw .pk-sz { padding:0 14px; white-space:nowrap; }
+.cd-rc { border-left-color:var(--secCold); gap:4px; }
+.cd-rc .rf-hn b { color:var(--secCold); }
+.cd-rc .cd-tag { margin-top:6px; }
+.cd-none { color:var(--text3); }
 /* The NHL board (2026-12-12): the record line under the title, and a run with no side. */
 .nb-rec { font-size:14px; color:var(--text2); }
 .nb-rec > * { margin:0; }

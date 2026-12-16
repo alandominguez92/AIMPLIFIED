@@ -5003,6 +5003,13 @@
         renderNba();
         break;
       }
+      // Hot or cold players (2026-12-16): Picks' section and the NBA tab's, one each.
+      case 'hot-side': {
+        const side = target.dataset.side === 'cold' ? 'cold' : 'hot';
+        if (target.dataset.where === 'picks') { state.rfHotSide = side; renderPicks(); } else { state.nbHotSide = side; renderNba(); }
+        break;
+      }
+      case 'nba-cold-all': state.nbaColdAll = !state.nbaColdAll; renderNba(); break;
       case 'hot-all': {
         const s = target.dataset.sport;
         state.hotAll = { ...state.hotAll, [s]: !state.hotAll[s] };
@@ -6310,6 +6317,8 @@
     // most every five minutes, and the NBA tab's own copy where that's fresher.
     const nbaAt = state.propsAt && state.propsAt.nba;
     const nbaProps = state.sport === 'picks' && (!nbaAt || Date.now() - nbaAt > 300e3) ? fetchJson('/api/nba-props').catch(() => null) : null;
+    // Cold players (2026-12-16) for the Hot/Cold switch: free, no credits, the same five minutes.
+    const nbaCold = state.sport === 'picks' && (!state.nbaColdAt || Date.now() - state.nbaColdAt > 300e3) ? fetchJson('/api/nba-cold').catch(() => null) : null;
     // A refresh that fails keeps the list already on the page (2026-10-22):
     // one refused database read replaced it with "Picks unavailable".
     const prev = state.picks && !state.picks.error && (state.picks.legs || []).length ? state.picks : null;
@@ -6339,6 +6348,8 @@
       state.propsAt = { ...(state.propsAt || {}), nba: Date.now() };
       renderPicks();
     }
+    const nc = nbaCold && await nbaCold;
+    if (nc && Array.isArray(nc.players)) { state.nbaCold = nc; state.nbaColdAt = Date.now(); renderPicks(); }
     const pp = soc && await soc;
     if (pp && Array.isArray(pp.matches)) {
       state.socProps = socKeepExpected(pp, state.socProps);
@@ -7557,7 +7568,7 @@
   // Over beat the line in the most of his last ten, six or more, one stat a player, the top three. A
   // look at who's running, not a pick: no star, and it moves no chance. The read carries PrizePicks'
   // rebounds, assists, threes, steals and blocks lines (the logged ones); no other is read.
-  function rfHotList(d, now = Date.now()) {
+  function rfHotList(d, now = Date.now(), top = 3) {
     if (!d || !Array.isArray(d.players) || !Array.isArray(d.games)) return [];
     const best = new Map();
     for (const p of d.players) {
@@ -7576,7 +7587,8 @@
         if (!had || over > had.over || (over === had.over && (row.c || 0) > (had.c || 0))) best.set(p.k, row);
       }
     }
-    return [...best.values()].sort((a, b) => b.over - a.over || (b.c || 0) - (a.c || 0)).slice(0, 3);
+    // The top three; the Hot/Cold switch asks for every one, to count them.
+    return [...best.values()].sort((a, b) => b.over - a.over || (b.c || 0) - (a.c || 0)).slice(0, top);
   }
   // The day he plays (2026-12-14, the owner: "for the hot players let's add the day they are playing"):
   // "Today 4:00 PM", "Tomorrow 4:30 PM", else the weekday, "Wed 4:30 PM". Days are PT's, as the slate's.
@@ -7589,8 +7601,15 @@
     return `${name} ${time}`;
   }
   function rfHotHtml() {
-    const xs = rfHotList(state.props && state.props.nba);
-    if (!xs.length) return '';
+    const hot = rfHotList(state.props && state.props.nba, Date.now(), Infinity), cold = coldPlayers();
+    if (!hot.length && !cold.length) return '';
+    const side = cold.length && (state.rfHotSide === 'cold' || !hot.length) ? 'cold' : 'hot';
+    const sw = cold.length ? hotColdSw('picks', side, hot.length, cold.length) : '';
+    if (side === 'cold') {
+      return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', 'Hot and cold', 'cold', 'Cold: five+ games in a row below his own average')}${sw}`
+        + `<div class="rf-hgrid">${cold.slice(0, 3).map(rfColdCardHtml).join('')}</div></section>`;
+    }
+    const xs = hot.slice(0, 3);
     const cards = xs.map((r) => {
       const home = r.p.team === r.g.homeAb;
       const opp = home ? r.g.away : r.g.home;
@@ -7600,7 +7619,47 @@
         + (r.proj != null ? `<span class="rf-hf">Proj ${rfNum(r.proj)} · <span class="${r.c > 0 ? 'rf-on' : 'rf-off'}">${r.c > 0 ? `${rfNum(r.c)} cushion` : r.c < 0 ? `${rfNum(-r.c)} short of the line` : 'right on the line'}</span></span>` : '')
         + '</div>';
     }).join('');
-    return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', 'Hot players', 'hot', 'Over the line in most of the last 10')}<div class="rf-hgrid">${cards}</div></section>`;
+    return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', cold.length ? 'Hot and cold' : 'Hot players', 'hot', 'Over the line in most of the last 10')}${sw}<div class="rf-hgrid">${cards}</div></section>`;
+  }
+  // ---- Cold players (2026-12-16, the owner: "go with the hot/cold switch, build it") ----
+  // The worker's list (nbaColdBoard): 5+ games in a row below his own average, and those cold against
+  // tonight's number in the one place last season leaned. Two leads only, each tagged where it applies:
+  // minutes down 4+ (the Over) and 0-2 of ten against a top-ten defense with the number still above his
+  // average (the Under). A look, not a pick: nothing here goes on Picks' list or moves a chance.
+  const COLD_TAG = { over: 'Over lean · minutes down', under: 'Under lean · tough defense' };
+  function coldPlayers(now = Date.now()) {
+    const c = state.nbaCold;
+    if (!c || !c.ready || !Array.isArray(c.players)) return [];
+    return c.players.filter((p) => Date.parse(p.commence) > now && !(p.inj && p.inj.out) && p.markets && p.markets.length);
+  }
+  function hotColdSw(where, side, hotN, coldN) {
+    const b = (k, label, n) => `<button type="button" class="pk-sz${side === k ? ' on' : ''}" data-action="hot-side" data-where="${where}" data-side="${k}" aria-pressed="${side === k}">${label} · ${n}</button>`;
+    return `<div class="rf-seg cd-sw" role="group" aria-label="Hot or cold players">${b('hot', 'Hot', hotN)}${b('cold', 'Cold', coldN)}</div>`;
+  }
+  // Tonight's number, else the last one PrizePicks posted (the worker's `lastLine`), dated.
+  function coldLine(p, m) {
+    if (typeof m.line === 'number') return { l: m.line, d: null, cleared: m.cleared };
+    return m.lastLine && typeof m.lastLine.l === 'number' ? { l: m.lastLine.l, d: m.lastLine.d || null, cleared: m.cleared } : null;
+  }
+  const coldDay = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
+  function coldAllows(p, m, nick) {
+    const most = m.pos <= m.of / 2, place = most ? m.pos : m.of - m.pos + 1;
+    return `${nick(p.oppName)} allow the ${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'} ${NBA_HOT_ALLOW[m.market] || String(NBA_HOT_MK[m.market] || m.market).toLowerCase()}`;
+  }
+  function coldRate(m, rates) {
+    const r = (rates || {})[m.lead || 'none'];
+    return r ? { side: m.lead === 'over' ? 'Over' : 'Under', rate: Math.round(r[0]), sharp: r[1], n: r[2] } : null;
+  }
+  function rfColdCardHtml(p) {
+    const m = p.markets[0], ln = coldLine(p, m), rates = (state.nbaCold || {}).rates, r = coldRate(m, rates);
+    const home = !!p.isHome, mk = NBA_HOT_MK[m.market] || m.market, run = (state.nbaCold || {}).run || 5;
+    const mins = p.minBefore != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
+    return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk} · ${m.run >= run ? `${m.run} below avg` : 'cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
+      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'below his average'}</span></div></div>`
+      + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${m.last10.join(', ')}`)}">${m.last10.map((v) => `<b class="${ln && v > ln.l ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(m.o10, 'nba')}`
+      + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
+      + (m.lead && r ? `<span class="cd-tag">${esc(`${COLD_TAG[m.lead]} · ${r.rate}% last season`)}</span>` : '<span class="rf-hf cd-none">No lean: a cold run alone was about even</span>')
+      + '</div>';
   }
 
   // Moneylines: today's best as a large indigo card (the logo, "Hurricanes to win", the win chance,
@@ -9128,6 +9187,7 @@
     ]);
     state.nba = d && Array.isArray(d.games) ? d : { games: [], empty: true, error: d ? undefined : 'unreachable' };
     state.nbaPp = pp && Array.isArray(pp.legs) ? pp : { legs: [] };
+    if (pp && pp.cold) { state.nbaCold = pp.cold; state.nbaColdAt = Date.now(); }
     state.propsAt = { ...(state.propsAt || {}), nba: Date.now() };
     if (props && Array.isArray(props.players)) state.props = { ...(state.props || {}), nba: props };
     renderNba();
@@ -10027,10 +10087,14 @@
   function nbHotHtml(game, games) {
     const nhl = nbSp === 'nhl', soc = nbSp === 'soccer', nfl = nbSp === 'nfl';
     const h = nhl || soc || nfl ? state.hot && state.hot[nbSp] : state.nbaPp && state.nbaPp.hot;
+    // Cold players (2026-12-16): the NBA's, behind a Hot/Cold switch.
+    const coldN = nhl || soc || nfl ? 0 : coldPlayers().length;
+    if (coldN && (state.nbHotSide === 'cold' || !h)) return nbColdHtml(game, games, h);
     if (!h) return '';
     const n = (h.players || []).length;
     const how = !!(state.prHow && state.prHow[nhl ? 'nhl-hot' : soc ? 'soccer-hot' : nfl ? 'nfl-hot' : 'nba-hot']);
-    const head = rfHead(nbSp + 'HotH', 'Hot players', 'hot', `Five+ ${soc ? 'starts' : 'games'} in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`);
+    const head = rfHead(nbSp + 'HotH', coldN ? 'Hot and cold' : 'Hot players', 'hot', `Five+ ${soc ? 'starts' : 'games'} in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`)
+      + (coldN ? hotColdSw('nba', 'hot', n, coldN) : '');
     const note = soc ? `<p class="rf-note">A lead, not a pick. ‘Run goes on’ means his next start beats his own average, not PrizePicks' number. <button type="button" class="rf-link" data-action="pr-how" data-sport="soccer-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
       + (how ? `<div class="nb-how"><p>${esc(HOT_LEAGUE.soccer.rated)}</p></div>` : '')
       : nfl ? `<p class="rf-note">A lead, not a pick. NFL runs haven't been tested yet, so no side is shown. <button type="button" class="rf-link" data-action="pr-how" data-sport="nfl-hot" aria-expanded="${how}">More ${how ? '▾' : '▸'}</button></p>`
@@ -10059,6 +10123,46 @@
     return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}`
       + (shown.length ? `<div class="nb-hgrid">${shown.map(card).join('')}</div>` : `<p class="rf-note">No one is on a run against a soft team${game === 'all' ? ' in the next games' : ' in this game'}.</p>`)
       + more + '</section>';
+  }
+  function nbColdHtml(game, games, h) {
+    const c = state.nbaCold, all = coldPlayers(), n = all.length, rates = c.rates || {};
+    const how = !!(state.prHow && state.prHow['nba-cold']);
+    const head = rfHead('nbaHotH', 'Hot and cold', 'cold', `Five+ games in a row below his own average · ${n} player${n === 1 ? '' : 's'}`)
+      + hotColdSw('nba', 'cold', h ? (h.players || []).length : 0, n);
+    const pct = (k) => (rates[k] ? `${rates[k][0]}% where the sharp books said ${rates[k][1]} (${rates[k][2].toLocaleString('en-US')} priced legs)` : '');
+    const note = '<p class="rf-note">Last season a cold run alone was about even, either way. Two kinds leaned: minutes down (the Over) and a tough defense with the line still above his average (the Under). '
+      + `<button type="button" class="rf-link" data-action="pr-how" data-sport="nba-cold" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
+      + (how ? `<div class="nb-how"><p>Replayed on last season's PrizePicks lines against the sharp books' chance at the same number. Five+ games in a row below his own average: the Under landed ${pct('none')}. `
+        + `With his minutes down ${c.minDrop || 4}+ over his last five against the fifteen before, the Over landed ${pct('over')}; that one was set before looking. `
+        + `Over tonight's number in ${c.clearedMax != null ? c.clearedMax : 2} or fewer of his last ten against a top-ten defense in that stat, with the number still above his season average: the Under landed ${pct('under')}. That one was found after looking at about 45 groups, so it is a lead. `
+        + `A cold run went on (his next game below his average) about ${rates.goesOn || 61}% of the time, threes ${rates.goesOnThrees || 72}%. Both leads are logged from Dec 16 and read in mid-January.</p></div>` : '');
+    const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
+    const players = all.filter(inGame), open = !!state.nbaColdAll;
+    const shown = open ? players : players.slice(0, NBA_HOT_TOP);
+    const more = players.length > NBA_HOT_TOP
+      ? `<button type="button" class="rf-btn nb-more" data-action="nba-cold-all" aria-expanded="${open}">${open ? `Show the top ${NBA_HOT_TOP} ▴` : `Show every cold player (${players.length}) ▾`}</button>` : '';
+    return `<section class="rf-sec nb-hot" aria-labelledby="nbaHotH">${head}${note}`
+      + (shown.length ? `<div class="nb-hgrid">${shown.map((p) => nbColdCardHtml(p, p.markets[0], p.markets.slice(1), c)).join('')}</div>` : `<p class="rf-note">No one is cold${game === 'all' ? ' in the next games' : ' in this game'}.</p>`)
+      + more + '</section>';
+  }
+  function nbColdCardHtml(p, m, rest, c) {
+    const ln = coldLine(p, m), r = coldRate(m, c.rates), run = c.run || 5, mk = NBA_HOT_MK[m.market] || m.market;
+    const tile = (k, v, cls, title) => `<div class="nb-ht${cls ? ` ${cls}` : ''}"${title ? ` title="${esc(title)}"` : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+    const cells = m.last10.map((v) => `<b class="${ln && v > ln.l ? 'u' : ''}">${esc(String(v))}</b>`).join('');
+    const goesOn = m.market === 'threes' ? (c.rates || {}).goesOnThrees : (c.rates || {}).goesOn;
+    return `<article class="nb-hc cd-hc">`
+      + `<div class="nb-hct">${avatarHtml({ sport: 'nba', playerId: p.id, team: p.team, name: p.name, size: 40 })}<div><h3>${esc(p.name)}</h3>`
+      + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${nbNick(p.oppName)} · ${nbTime(p.commence)}`)}${nbaCardInjTag(p)}</span></div></div>`
+      + `<div class="rf-chips"><span class="cd-pill">${esc(m.run >= run ? `${mk} · ${m.run} below his average` : `${mk} · ${ln ? ln.cleared : '?'} of 10 over the line`)}</span>${rfChip('n', coldAllows(p, m, nbNick))}</div>`
+      + `<p class="nb-h5">${esc(`${m.last5} last five · ${m.seasonAvg} season`)}</p>`
+      + `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
+      + `<span class="nb-cap">${ln ? esc(`Last 10 v the ${ln.l} line${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}: ${ln.cleared} over`) : 'No PrizePicks number yet'}</span>`
+      + (p.minBefore != null ? `<div class="cd-min${p.min5 - p.minBefore <= -(c.minDrop || 4) ? ' dn' : ''}"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '')
+      + `<div class="nb-hts">${m.run >= run ? tile('Stays cold', goesOn ? `~${goesOn}%` : '—', '', 'His next game below his average, last season') : tile('Over the line', ln ? `${ln.cleared} of 10` : '—')}`
+      + (r ? tile(`${r.side} at PP number`, `~${r.rate}%`, m.lead ? 'cd-lt' : '', `${r.n} priced legs last season · sharp books ${r.sharp}`) : '') + '</div>'
+      + (m.lead ? `<span class="cd-tag">${esc(COLD_TAG[m.lead])}</span>` : '')
+      + (rest.length ? `<span class="nb-cap">Also cold: ${esc(rest.map((x) => NBA_HOT_MK[x.market] || x.market).join(', '))}</span>` : '')
+      + `<span class="nb-cap">${m.lead && r ? esc(`A lead, not a pick · ${r.n} priced legs last season, sharp books ${r.sharp}`) : 'No lean: a cold run alone was about even last season'}</span></article>`;
   }
 
   // ---- The moneyline favorites (2026-12-12, the owner: "show the moneyline favorites on the NBA and NHL

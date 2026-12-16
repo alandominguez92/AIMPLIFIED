@@ -148,7 +148,7 @@ const API_ROUTES = new Set([
   '/api/odds', '/api/scores', '/api/hitters', '/api/pitchers',
   '/api/board', '/api/batters', '/api/track-record', '/api/injuries', '/api/live-now',
   '/api/ml-debug', '/api/track-debug', '/api/edge-debug', '/api/batter-debug', '/api/bpicks-export', '/api/mlpicks-export', '/api/pppicks-export', '/api/gmpicks-export', '/api/top-legs', '/api/picks', '/api/entries', '/api/soc-lines',
-  '/api/fair-probe', '/api/sports-list', '/api/soccer-board', '/api/soccer-props', '/api/nba-board', '/api/nba-pp', '/api/nba-props', '/api/nhl-props', '/api/nfl-props', '/api/prop-lines', '/api/pp-lines', '/api/nba-cause', '/api/hot-players', '/api/nhl-board', '/api/nhl-pp', '/api/soccer-ingest', '/api/nfl-ingest', '/api/nfl-capture', '/api/nfl-board', '/api/nfl-grade', '/api/be-gate', '/api/nfl-props', '/api/usage',
+  '/api/fair-probe', '/api/sports-list', '/api/soccer-board', '/api/soccer-props', '/api/nba-board', '/api/nba-pp', '/api/nba-cold', '/api/nba-props', '/api/nhl-props', '/api/nfl-props', '/api/prop-lines', '/api/pp-lines', '/api/nba-cause', '/api/hot-players', '/api/nhl-board', '/api/nhl-pp', '/api/soccer-ingest', '/api/nfl-ingest', '/api/nfl-capture', '/api/nfl-board', '/api/nfl-grade', '/api/be-gate', '/api/nfl-props', '/api/usage',
   '/api/mlb-void-moved', '/api/hist-backtest', '/api/hist-props', '/api/links-probe', '/api/feed-health', '/api/d1-reads',
   '/api/ufc-board', '/api/ufc-lines', '/api/ufc-odds-raw', '/api/tabs', '/api/pick-rules', '/api/lol-board', '/api/lol-lines',
   '/api/team-form', '/api/cbb-board',
@@ -736,6 +736,8 @@ async function handleApi(p, env, ctx, url) {
   if (p === '/api/d1-reads') return cors(json(await d1ReadsDay(env, url), 120));
   if (p === '/api/pp-lines') return cors(json(await ppLinesDay(env, url), 120));
   if (p === '/api/nba-cause') return cors(json(await nbaCauseRoute(env, url), 120));
+  // Cold players alone (2026-12-16), for Picks' Hot/Cold switch: the NBA tab has them on /api/nba-pp.
+  if (p === '/api/nba-cold') return cors(json((await nbaColdBoard(env && env.DB).catch(() => null)) || { players: [] }, 120));
   if (p === '/api/nba-pp') {
     const raw = url && url.searchParams.get('raw');
     const day = url && url.searchParams.get('day');
@@ -16745,6 +16747,18 @@ async function ensureNbaCauseSchema(db) {
   await db.prepare('CREATE INDEX IF NOT EXISTS nbahot_open ON nbahot (espn_id) WHERE result IS NULL').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS nbahot_date ON nbahot (date)').run();
   await addColumns(db, 'nbahot', [['form', 'INTEGER']]);
+  // Cold players (2026-12-16): the run below his average and the cold-v-the-number Under, with
+  // the minutes that say which lead it is. `lead` as the page showed it at the read.
+  await db.prepare(`CREATE TABLE IF NOT EXISTS nbacold (
+    event_id TEXT NOT NULL, player TEXT NOT NULL, market TEXT NOT NULL,
+    espn_id TEXT, player_id TEXT, team TEXT, opp TEXT, date TEXT, commence TEXT, home TEXT, away TEXT,
+    pp_line REAL, sharp_under REAL, sharp_src TEXT, gap REAL,
+    run INTEGER, opp_rank REAL, season_avg REAL, last5 REAL, min5 REAL, min_before REAL, form INTEGER, lead TEXT, read_at TEXT,
+    actual REAL, result TEXT, graded_at TEXT,
+    PRIMARY KEY (event_id, player, market)
+  )`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS nbacold_open ON nbacold (espn_id) WHERE result IS NULL').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS nbacold_date ON nbacold (date)').run();
 }
 // Each team's games in order and each player's, from box rows ordered by date (pure).
 function nbaCauseState(rows) {
@@ -16964,7 +16978,8 @@ const nbaSeasonBoxRows = async (db, all = false) => (await db.prepare(`SELECT ga
 async function nbaCauseTick(env, now = Date.now()) {
   if (!env || !env.DB) return null;
   await ensureNbaCauseSchema(env.DB);
-  const graded = (await gradeNbaLog(env, now, 'nbacause').catch(() => 0)) + (await gradeNbaLog(env, now, 'nbahot').catch(() => 0));
+  const graded = (await gradeNbaLog(env, now, 'nbacause').catch(() => 0)) + (await gradeNbaLog(env, now, 'nbahot').catch(() => 0))
+    + (await gradeNbaLog(env, now, 'nbacold').catch(() => 0));
   if (!env.ODDS_API_KEY) return { graded };
   const hit = await loadFeedCache(env.DB, NBA_CAUSE_STATE);
   const st = (hit.present && hit.data) || {};
@@ -16977,12 +16992,22 @@ async function nbaCauseTick(env, now = Date.now()) {
   const boxRows = await nbaSeasonBoxRows(env.DB);
   const box = nbaCauseState(boxRows), allowed = nbaHotAllowed(boxRows);
   let logged = 0, reads = 0, dirty = false;
-  const at = new Date(now).toISOString();
+  const at = new Date(now).toISOString(), linesByDay = new Map(), missed = [];
   for (const g of due) {
     const cands = [...nbaCauseCandidates(box, g.homeAb, g.inj), ...nbaCauseCandidates(box, g.awayAb, g.inj)];
-    const rankOf = nbaHotRanker(allowed, ptDateOf(Date.parse(g.commence)));
+    const date = ptDateOf(Date.parse(g.commence));
+    const rankOf = nbaHotRanker(allowed, date);
     const hot = [...nbaHotCandidates(box, rankOf, g.homeAb, g.awayAb, g.inj), ...nbaHotCandidates(box, rankOf, g.awayAb, g.homeAb, g.inj)];
-    if (!cands.length && !hot.some((c) => c.soft)) { st[g.id] = { done: at, why: 'no one' }; dirty = true; continue; }
+    const cold = [...nbaColdCandidates(box, rankOf, g.homeAb, g.awayAb, g.inj), ...nbaColdCandidates(box, rankOf, g.awayAb, g.homeAb, g.inj)];
+    if (!cands.length && !hot.some((c) => c.soft)) {
+      // Cold players ride on the reads the other two logs make (2026-12-16): how many leads that
+      // leaves unread is kept, so a read of their own can be priced before it is asked for.
+      if (!linesByDay.has(date)) linesByDay.set(date, await nbaColdLines(env.DB, date).catch(() => new Map()));
+      const leads = nbaColdLeadCount(cold, linesByDay.get(date));
+      st[g.id] = { done: at, why: 'no one', ...(leads ? { coldLeads: leads } : {}) }; dirty = true;
+      missed.push({ date, leads });
+      continue;
+    }
     if (await oddsLean(env.DB, now)) break;
     const ev = (await ppWatchGames(env, 'nba', 'reg', NBA_LEAGUES.reg, now)).find((x) => nbaMatch(x.home, g.home) && nbaMatch(x.away, g.away) && Math.abs(Date.parse(x.commence) - Date.parse(g.commence)) < 6 * 3600e3);
     if (!ev) continue;
@@ -17006,15 +17031,20 @@ async function nbaCauseTick(env, now = Date.now()) {
       for (const x of hotRows) stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO nbahot (event_id, player, market, espn_id, player_id, team, opp, date, commence, home, away,
           pp_line, sharp_under, sharp_src, gap, run, opp_rank, opp_rank_usual, season_avg, last5, min5, read_at, form) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .bind(x.event_id, x.player, x.market, x.espn_id, x.player_id, x.team, x.opp, x.date, x.commence, x.home, x.away, x.pp_line, x.sharp_under, x.sharp_src, x.gap, x.run, x.opp_rank, x.opp_rank_usual, x.season_avg, x.last5, x.min5, x.read_at, x.form));
+      const coldRows = nbaColdRows(cold, body, g, at);
+      for (const x of coldRows) stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO nbacold (event_id, player, market, espn_id, player_id, team, opp, date, commence, home, away,
+          pp_line, sharp_under, sharp_src, gap, run, opp_rank, season_avg, last5, min5, min_before, form, lead, read_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(x.event_id, x.player, x.market, x.espn_id, x.player_id, x.team, x.opp, x.date, x.commence, x.home, x.away, x.pp_line, x.sharp_under, x.sharp_src, x.gap, x.run, x.opp_rank, x.season_avg, x.last5, x.min5, x.min_before, x.form, x.lead, x.read_at));
       for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
-      logged += rows.length + hotRows.length;
-      s.done = at; s.legs = rows.length; s.hot = hotRows.length;
+      logged += rows.length + hotRows.length + coldRows.length;
+      s.done = at; s.legs = rows.length; s.hot = hotRows.length; s.cold = coldRows.length;
     } catch (e) { /* this game's next tick */ }
   }
   if (dirty) {
     for (const k of Object.keys(st)) if (st[k].done && now - Date.parse(st[k].done) > 3 * 86400e3) delete st[k];
     await saveFeedCache(env.DB, NBA_CAUSE_STATE, st);
   }
+  if (missed.length) await nbaColdMissedSave(env.DB, missed, now).catch(() => {});
   return { graded, due: due.length, reads, logged };
 }
 // How it has gone: the rule, the legs under its form bar, and the sharp books'
@@ -17061,9 +17091,11 @@ async function nbaCauseRoute(env, url) {
   await ensureNbaCauseSchema(env.DB);
   const rows = (await env.DB.prepare('SELECT * FROM nbacause').all()).results || [];
   const hot = (await env.DB.prepare('SELECT * FROM nbahot').all()).results || [];
+  const cold = (await env.DB.prepare('SELECT * FROM nbacold').all()).results || [];
+  const missed = await loadFeedCache(env.DB, NBA_COLD_MISSED);
   const day = url.searchParams.get('day');
-  return { record: buildNbaCauseRecord(rows), hotRun: buildNbaHotRecord(hot),
-    ...(day ? { day, rows: rows.filter((r) => r.date === day).map((r) => ({ ...r, outs: JSON.parse(r.outs || '[]') })), hotRows: hot.filter((r) => r.date === day) } : {}) };
+  return { record: buildNbaCauseRecord(rows), hotRun: buildNbaHotRecord(hot), cold: { ...buildNbaColdRecord(cold), unread: (missed.present && missed.data) || {} },
+    ...(day ? { day, rows: rows.filter((r) => r.date === day).map((r) => ({ ...r, outs: JSON.parse(r.outs || '[]') })), hotRows: hot.filter((r) => r.date === day), coldRows: cold.filter((r) => r.date === day) } : {}) };
 }
 
 // The Hot players section on the NBA tab (2026-11-02, the owner's call: they expected to see
@@ -17162,7 +17194,7 @@ function nbaHotEarlyRuns(st, priors, rankOf, team, opp) {
 // number read later to be held against. The report reaches this only for the streak log's
 // cause; who is out tonight is applied when the page asks, on the newest report.
 function nbaHotList(box, allowed, games, now, priors) {
-  const players = [], rankers = new Map(), today = ptDateOf(now);
+  const players = [], cold = [], rankers = new Map(), today = ptDateOf(now);
   const teamsAt = (n) => [...allowed.values()].filter((l) => l.filter((e) => e.date < today).length >= n).length;
   const ranksFrom = teamsAt(NBA_HOT_OPP_GAMES) >= NBA_HOT_OPP_TEAMS ? NBA_HOT_OPP_GAMES : NBA_HOTLIST_EARLY;
   for (const g of games) {
@@ -17177,9 +17209,11 @@ function nbaHotList(box, allowed, games, now, priors) {
         if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: cause.get(c.id) || null, role: null, markets });
       }
       for (const c of nbaHotEarlyRuns(box, priors, rankOf, team, opp)) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: null, role: c.role, markets: c.markets });
+      // Cold players need ranks on 10 games, as the replay had them.
+      if (ranksFrom >= NBA_HOT_OPP_GAMES) for (const c of nbaColdCandidates(box, rankOf, team, opp, null)) cold.push({ ...c, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence });
     }
   }
-  return { builtAt: now, ranksFrom, teamsReady: teamsAt(ranksFrom), players };
+  return { builtAt: now, ranksFrom, teamsReady: teamsAt(ranksFrom), players, cold };
 }
 async function nbaHotListTick(env, now = Date.now()) {
   if (!env || !env.DB) return null;
@@ -17228,6 +17262,174 @@ async function nbaHotBoard(db, legs, injDays, now) {
   }
   // A bigger role isn't sorted down: replayed on last season it made no difference (2026-11-03).
   base.players.sort((a, b) => soft(b.markets[0]) - soft(a.markets[0]) || best(b) - best(a) || Date.parse(a.commence) - Date.parse(b.commence));
+  return base;
+}
+
+// ---- Cold players (2026-12-16, the owner: "as we have the hot streaks, let's also add the missing
+// streak on players"; replayed first, 0 credits, then "go with the hot/cold switch, build it") ----
+// The hot run turned over: 5+ games in a row below his own average as it stood, 10+ games, 20+
+// minutes a game over his last five, the log's seven stats, the team he plays ranked on 10 games.
+// Replayed on last season's PrizePicks legs against the sharp books' chance at the same line:
+//   - the run alone was about even: the Under 52.0% where the sharp books said 50.4 (1,451 priced)
+//   - fixed before looking: the run with his minutes down 4+ (last five v the fifteen before):
+//     the Over 57.5% v 49.6 (351 priced, 199 player-games, both halves; March the one bad month).
+//     The minutes came back after the number came down.
+//   - found after looking at about 45 groups, so a lead at most: tonight's number cleared in 0-2
+//     of his last ten against the tough third (allows the least of that stat): the Under 60.9% v
+//     50.6 (606 priced), every month and big market; 64.6 with the number still above his season
+//     average, 48.2 without, so only then. Needs no run: such a player is listed for it alone.
+// A cold run went on (his next game below his average) about 61% of the time, threes 72%.
+// Shown behind a Hot/Cold switch on the NBA tab and on Picks; Picks' list and chances don't move.
+// Logged (nbacold) on the reads the streak and hot logs already make, no read of its own: the
+// leads those reads miss are counted (NBA_COLD_MISSED) so one can be priced first.
+const NBA_COLD_RUN = 5;
+const NBA_COLD_NEAR = 3;                     // logged from here, for the comparison
+const NBA_COLD_MIN_DROP = 4;                 // minutes a game, last five v the fifteen before
+const NBA_COLD_CLEARED_MAX = 2;              // of his last ten, against tonight's number
+const NBA_COLD_RATES = { over: [57.5, 49.6, 351], under: [60.9, 50.6, 606], none: [52.0, 50.4, 1451], goesOn: 61, goesOnThrees: 72 };
+const NBA_COLD_MISSED = 'nba_cold_unread';   // feed_cache: by day, games skipped and their leads
+// Games in a row below his own average up to each one (pure).
+function nbaColdRun(games, market) {
+  const vals = games.map((b) => nbaStat(b, market)), sums = [0];
+  vals.forEach((v, i) => sums.push(sums[i] + v));
+  let run = 0;
+  for (let j = vals.length - 1; j >= NBA_HOT_AVG_FROM && vals[j] < sums[j] / j; j--) run++;
+  return run;
+}
+// His minutes: the last five's average and the fifteen before them, none under ten of those (pure).
+function nbaColdMinutes(games) {
+  const avg = (xs) => xs.reduce((a, x) => a + x, 0) / xs.length, before = games.slice(-20, -5);
+  return { min5: avg(games.slice(-5).map((b) => b.min)), minBefore: before.length >= 10 ? avg(before.map((b) => b.min)) : null };
+}
+// Which lead a run has, if either (pure). `m` a market as listed (run, rank, avg, last10), `line`
+// tonight's number or null. The Over needs no number; the Under does. Both at once say nothing.
+function nbaColdLead(m, line, min5, minBefore) {
+  const over = m.run >= NBA_COLD_RUN && minBefore != null && min5 - minBefore <= -NBA_COLD_MIN_DROP;
+  const cleared = line == null ? null : m.last10.filter((v) => v != null && v > line).length;
+  const under = line != null && m.last10.length >= 10 && cleared <= NBA_COLD_CLEARED_MAX && nbaHotThird(m.rank) === 'tough' && line > m.avg;
+  return over && under ? null : over ? 'over' : under ? 'under' : null;
+}
+// Who on this team is cold against this opponent, market by market (pure): a run of 3+, or the
+// tough third, where a number may make the Under lead. `inj` the game's report, by ESPN id.
+function nbaColdCandidates(st, rankOf, team, opp, inj) {
+  const report = inj || {}, out = [];
+  for (const p of st.players.values()) {
+    if (p.team !== team || p.games.length < NBA_CAUSE_PRIOR || (report[p.id] && nbaInjOut(report[p.id]))) continue;
+    const mins = nbaColdMinutes(p.games);
+    if (mins.min5 < NBA_CAUSE_ROT_MIN) continue;
+    const markets = [];
+    for (const market of NBA_HOT_TESTED) {
+      if (p.games.some((b) => nbaStat(b, market) == null)) continue;
+      const ranks = rankOf(market, false), rank = ranks.get(opp);
+      if (rank == null) continue;
+      const run = nbaColdRun(p.games, market);
+      if (run < NBA_COLD_NEAR && nbaHotThird(rank) !== 'tough') continue;
+      const vals = p.games.map((b) => nbaStat(b, market)), avg = vals.reduce((a, v) => a + v, 0) / vals.length;
+      const { last10, o10 } = hotBoxes(vals, null, p.games.map((b) => b.opp));
+      markets.push({ market, run, rank: Math.round(rank * 1000) / 1000, of: ranks.size, avg: Math.round(avg * 1000) / 1000, seasonAvg: round1(avg),
+        last5: round1(vals.slice(-5).reduce((a, v) => a + v, 0) / 5), last10, ...(o10 ? { o10 } : {}) });
+    }
+    if (markets.length) out.push({ id: p.id, name: p.name, team, opp, min5: Math.round(mins.min5 * 100) / 100, minBefore: mins.minBefore == null ? null : Math.round(mins.minBefore * 100) / 100, markets });
+  }
+  return out;
+}
+// Tonight's PrizePicks numbers as the props cards have them (2026-12-16): the props read's (points
+// and the combos), then the unders log's at its latest (rebounds, threes), then this log's own read,
+// the newest. By ESPN id and by name, each `<key>|<market>`.
+async function nbaColdLines(db, day) {
+  const m = new Map(), put = (id, name, market, v) => { if (v == null) return; if (id) m.set(`${id}|${market}`, v); if (name) m.set(`${name}|${market}`, v); };
+  const props = (await db.prepare("SELECT pkey, player_id, market, read_point FROM pp_props WHERE sport = 'nba' AND date = ? AND read_point IS NOT NULL").bind(day).all().catch(() => ({ results: [] }))).results || [];
+  for (const r of props) put(r.player_id, r.pkey, r.market, r.read_point);
+  const log = (await db.prepare('SELECT * FROM nbapp WHERE date = ?').bind(day).all().catch(() => ({ results: [] }))).results || [];
+  for (const r of ppStanding(log).map(ppCurrent)) put(r.player_id, nbaName(r.player), r.market, r.point);
+  const read = (await db.prepare('SELECT player_id, player, market, pp_line FROM nbacold WHERE date = ?').bind(day).all().catch(() => ({ results: [] }))).results || [];
+  for (const r of read) put(r.player_id, nbaName(r.player), r.market, r.pp_line);
+  return m;
+}
+const nbaColdLineOf = (lines, p, market) => { const v = lines.get(`${p.id}|${market}`); return v != null ? v : lines.has(`${nbaName(p.name)}|${market}`) ? lines.get(`${nbaName(p.name)}|${market}`) : null; };
+function nbaColdLeadCount(cands, lines) {
+  let n = 0;
+  for (const c of cands) for (const mk of c.markets) if (nbaColdLead(mk, nbaColdLineOf(lines, c, mk.market), c.min5, c.minBefore)) n++;
+  return n;
+}
+async function nbaColdMissedSave(db, missed, now) {
+  const hit = await loadFeedCache(db, NBA_COLD_MISSED), had = (hit.present && hit.data) || {};
+  for (const x of missed) { const d = had[x.date] || { games: 0, leads: 0, gamesWithLeads: 0 }; d.games++; d.leads += x.leads; if (x.leads) d.gamesWithLeads++; had[x.date] = d; }
+  const cut = ptDateOf(now - 21 * 86400e3);
+  for (const k of Object.keys(had)) if (k < cut) delete had[k];
+  await saveFeedCache(db, NBA_COLD_MISSED, had);
+}
+// One game's payload against them (pure): a row for each leg PrizePicks posted on a market he is
+// listed in, the sharp read as the backtest took it, the lead the page would show at that number.
+function nbaColdRows(cands, ev, g, at) {
+  const byName = new Map(cands.map((c) => [nbaName(c.name), c]));
+  const rows = [];
+  for (const l of histPropLegs({ markets: NBA_CAUSE_MARKETS }, ev)) {
+    const c = byName.get(nbaName(l.p)), m = c && c.markets.find((x) => x.market === l.mk);
+    if (!m) continue;
+    const read = histPropRead(l);
+    rows.push({ event_id: ev.id, player: l.p, market: l.mk, espn_id: g.id, player_id: c.id, team: c.team || null, opp: c.opp || null, date: ptDateOf(Date.parse(ev.commence_time)),
+      commence: ev.commence_time, home: ev.home_team, away: ev.away_team, pp_line: l.pp, sharp_under: read.under, sharp_src: read.src || null, gap: read.gap,
+      run: m.run, opp_rank: m.rank, season_avg: m.seasonAvg, last5: m.last5, min5: round1(c.min5), min_before: c.minBefore == null ? null : round1(c.minBefore),
+      form: m.last10.filter((v) => v != null && v > l.pp).length, lead: nbaColdLead(m, l.pp, c.min5, c.minBefore), read_at: at });
+  }
+  return rows;
+}
+// How the log has gone. The Over lead as the Over, the Under lead and the run alone as the Under,
+// each beside the sharp books' chance at the same number. One player's legs in a game are nearly
+// one bet, so `games` is the real sample.
+function buildNbaColdRecord(rows) {
+  const decided = rows.filter((r) => r.result === 'over' || r.result === 'under');
+  const cell = (ls, side) => {
+    const pr = ls.filter((r) => r.sharp_under != null), rate = (a) => (a.length ? round1(a.filter((r) => r.result === side).length / a.length * 100) : null);
+    const said = pr.length ? round1(pr.reduce((a, r) => a + (side === 'under' ? r.sharp_under : 100 - r.sharp_under), 0) / pr.length) : null;
+    return { side, n: ls.length, games: new Set(ls.map((r) => `${r.event_id}|${r.player}`)).size, hit: ls.filter((r) => r.result === side).length, rate: rate(ls),
+      priced: { n: pr.length, rate: rate(pr), sharpSaid: said, beat: pr.length ? round1(rate(pr) - said) : null } };
+  };
+  const run = (r) => r.run >= NBA_COLD_RUN;
+  return { note: 'LOGGED ONLY: cold players. Last season the run alone was about even (the Under 52.0% v 50.4, 1,451 priced); the run with minutes down 4+ the Over 57.5% v 49.6 (351); 0-2 of ten v the tough third with the number above his average the Under 60.9% v 50.6 (606, found after looking).',
+    logged: rows.length, pending: rows.filter((r) => r.result == null).length, voided: rows.filter((r) => r.result === 'void').length, pushed: rows.filter((r) => r.result === 'push').length,
+    overLead: cell(decided.filter((r) => r.lead === 'over'), 'over'), underLead: cell(decided.filter((r) => r.lead === 'under'), 'under'),
+    runNoLead: cell(decided.filter((r) => run(r) && !r.lead), 'under'), runMinutesNotDown: cell(decided.filter((r) => run(r) && r.lead !== 'over' && r.min_before != null && r.min5 - r.min_before > -NBA_COLD_MIN_DROP), 'under') };
+}
+// What the tab and Picks show: the earliest day with a game to come, each listed player's runs of
+// 5+ and Under leads, tonight's number held against his last ten where one is up. On the newest
+// report: out, he leaves the list. No credits, and no box score read: the cron's list and the
+// stored numbers.
+async function nbaColdBoard(db, now = Date.now()) {
+  const hit = await loadFeedCache(db, NBA_HOTLIST_KEY);
+  if (!hit.present || !hit.data || !Array.isArray(hit.data.cold)) return null;
+  const list = hit.data;
+  const base = { ready: list.teamsReady >= NBA_HOT_OPP_TEAMS && list.ranksFrom >= NBA_HOT_OPP_GAMES, run: NBA_COLD_RUN, minDrop: NBA_COLD_MIN_DROP, clearedMax: NBA_COLD_CLEARED_MAX, rates: NBA_COLD_RATES, players: [] };
+  const coming = list.cold.filter((p) => Date.parse(p.commence) > now);
+  if (!base.ready || !coming.length) return base;
+  const day = coming.map((p) => p.date).sort()[0];
+  const lines = await nbaColdLines(db, day);
+  // The last number PrizePicks posted on each stat (the props read's form row, `last`): until
+  // tonight's is up, the card holds his last ten against it, dated. A stat it has never posted
+  // for him isn't listed: seven threes-less games under an average of 0.1 is no cold run.
+  const form = await loadFeedCache(db, PP_PROP_FORM + 'nba').catch(() => null);
+  const lastOf = new Map(((form && form.present && form.data && form.data.players) || []).map((x) => [String(x.id), x.last || {}]));
+  const report = await nbaInjuryDays(db, [day]).catch(() => new Map());
+  const events = await hotFeedEvents(db, HOT_FEED_EVENTS.nba);
+  const lead = (p) => !!p.markets[0].lead, best = (p) => Math.max(...p.markets.map((m) => m.run));
+  for (const p of coming) {
+    if (p.date !== day) continue;
+    const inj = nbaLegInjury({ spec: { sport: 'nba', playerId: p.id, date: p.date, market: p.markets[0].market }, teams: { home: p.home, away: p.away } }, report);
+    if (inj && inj.out) continue;
+    const markets = p.markets.map((m) => {
+      const line = nbaColdLineOf(lines, p, m.market), last = line == null ? (lastOf.get(String(p.id)) || {})[m.market] : null;
+      const lastLine = Array.isArray(last) && typeof last[0] === 'number' ? { l: last[0], d: last[1] || null } : null;
+      if (line == null && !lastLine) return null;
+      const held = line != null ? line : lastLine.l;
+      return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, last5: m.last5,
+        last10: m.last10, ...(m.o10 ? { o10: m.o10 } : {}), line, ...(lastLine ? { lastLine } : {}), cleared: m.last10.filter((v) => v != null && v > held).length, lead: nbaColdLead(m, line, p.min5, p.minBefore) };
+    }).filter((m) => m && (m.run >= NBA_COLD_RUN || m.lead === 'under')).sort((a, b) => !!b.lead - !!a.lead || b.run - a.run);
+    if (!markets.length) continue;
+    base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'),
+      min5: round1(p.min5), minBefore: p.minBefore == null ? null : round1(p.minBefore), inj: inj && inj.status ? inj : undefined, markets });
+  }
+  base.players.sort((a, b) => lead(b) - lead(a) || best(b) - best(a) || Date.parse(a.commence) - Date.parse(b.commence));
   return base;
 }
 
@@ -18178,6 +18380,8 @@ async function nbaPpBoard(env) {
     out.ingest = { games: Number((ig && ig.n) || 0), read: Number((ig && ig.d) || 0), lastDay: (ig && ig.last) || null };
     // A list it cannot read costs the section, never the board.
     out.hot = await nbaHotBoard(env.DB, out.legs, injDays, now).catch(() => null);
+    // Cold players (2026-12-16), behind the Hot section's switch. Costs the section, never the board.
+    out.cold = await nbaColdBoard(env.DB, now).catch(() => null);
     // Each leg's season in its stat, with the club he played (2026-11-30, the design review's
     // step 3), as Picks' legs carry it in their trend: the tab's cards draw their hit rates and
     // bars from it. Games it cannot read cost the rates, never the board.

@@ -45,8 +45,8 @@ if (hotBoxes) {
   ok(b.last10.length === 10 && JSON.stringify(b.o10) === JSON.stringify(opps.slice(2)), 'a run\'s last ten carry the club of each game (o10)');
   ok(!('o10' in hotBoxes(vals, 0.97)), 'a list built without clubs sends none');
 }
-ok(/\.\.\.hotBoxes\(vals, prior, counted\.map\(\(x\) => x\.opp\)\)/.test(worker) && (worker.match(/games\.map\(\(b\) => b\.opp\)\)/g) || []).length === 2,
-  'every league\'s Hot list passes its games\' clubs (the NHL, NFL and soccer list, the NBA\'s two)');
+ok(/\.\.\.hotBoxes\(vals, prior, counted\.map\(\(x\) => x\.opp\)\)/.test(worker) && (worker.match(/games\.map\(\(b\) => b\.opp\)\)/g) || []).length === 3,
+  'every league\'s Hot list passes its games\' clubs (the NHL, NFL and soccer list, the NBA\'s two, and its Cold players since 2026-12-16)');
 ok(/\.\.\.\(m\.o10 \? \{ o10: m\.o10 \} : \{\}\)/.test(liftFrom(worker, 'nbaHotBoard', 'async ')), 'the NBA Hot route keeps them');
 const cand = liftFrom(worker, 'picksCandidates', 'async ');
 ok(/l\.gameMl = \{ pick: r\.pick, p: round1\(r\.win_prob\), odds/.test(cand) && /for \(const r of gm\)/.test(cand), 'each player leg gets its game\'s moneyline from the game-line log already read');
