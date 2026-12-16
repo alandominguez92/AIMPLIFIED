@@ -275,8 +275,9 @@ const rec = (await get('/api/nba-cause')).cold;
 ok(rec && rec.logged === rows.length && rec.pending === rows.length && rec.overLead.n === 0 && /LOGGED ONLY/.test(rec.note), 'on /api/nba-cause: logged, waiting on results');
 ok(typeof rec.unread === 'object', 'with the leads the reads missed, kept by day');
 
-console.log('\n-- 6. a game no other log reads: its leads counted, nothing spent --');
+console.log('\n-- 6. a game no other log reads: read for the cold log itself (2026-12-16) --');
 const PHX_GAME = GAME_OF.PHX, tipPhx = Date.parse(EV.find((e) => String(e.id) === PHX_GAME).date);
+const PHX_EVENT = P.events.find((e) => /Phoenix Suns/.test(e.game)).id;
 NOW = tipPhx - 8 * 3600e3;
 S = scene({ games: [PHX_GAME] });
 await begin(NOW);
@@ -290,10 +291,14 @@ for (const team of ['DET', 'PHX']) for (const id of new Set(played.filter((r) =>
   if (gs[gs.length - 1].team !== team || gs.length < 10 || minsOf(id).min5 < 20) continue;
   for (const mk of COLD_MK) if (leadOf(id, team, mk, PP.has(`${id}|${mk}`) ? PP.get(`${id}|${mk}`) : null)) leadsLong++;
 }
-const unread = JSON.parse(S.sq.prepare("SELECT data FROM feed_cache WHERE key = 'nba_cold_unread'").get().data);
-ok(S.oddsCalls === 0 || S.reads.length === 0, 'no read of its own');
-ok(leadsLong >= 2 && unread[DAY] && unread[DAY].games === 1 && unread[DAY].gamesWithLeads === 1 && unread[DAY].leads === leadsLong, `Suns @ Pistons: ${leadsLong} leads left unread, counted as worked out here`);
-ok((await get('/api/nba-cause')).cold.unread[DAY].leads === leadsLong, 'and shown on /api/nba-cause');
+ok(leadsLong >= 2, `Suns @ Pistons: ${leadsLong} leads, as worked out here`);
+ok(S.reads.length === 1 && S.reads[0].id === PHX_EVENT, 'the game is read, no other log asking');
+const usage6 = Object.values((await get('/api/usage')).routes || {}).flat();
+ok(usage6.some((x) => x.route === 'nba:reg:hotcold' && x.credits === 7), 'seven credits, on its own usage line');
+const un6 = S.sq.prepare("SELECT data FROM feed_cache WHERE key = 'nba_cold_unread'").get();
+ok(!un6 || !(JSON.parse(un6.data)[DAY] || {}).leads, 'no lead left unread');
+const st6 = JSON.parse(S.sq.prepare("SELECT data FROM feed_cache WHERE key = 'nba_cause_games'").get().data);
+ok(st6[PHX_GAME] && st6[PHX_GAME].done && st6[PHX_GAME].why !== 'no one', 'and the game is done with, read');
 
 // ---- The page ---------------------------------------------------------------------------
 console.log('\n-- 7. the page: a Hot/Cold switch, a lean only where a lead applies --');

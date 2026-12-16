@@ -197,10 +197,15 @@ ok(day.hotRows && day.hotRows.length === 15 && day.rows.length === 0, "?day= giv
 console.log('\n-- Grizzlies @ Magic with no one on the report: a run against a tough team --');
 S = scene({ games: [MAGIC], body: magicBody });
 await start(MAGIC);
-ok(S.reads.length === 0, 'Spencer 5 in a row against the tough third, Landale and Coward too: nothing read, nothing spent');
+// Since 2026-12-16 (the owner's call) the hot and cold logs read their own games.
+ok(S.reads.length === 1 && S.reads[0].id === MAGIC_EVENT, 'Spencer 5 in a row against the tough third, Landale and Coward too: the hot log reads the game itself');
+const usage0 = Object.values((await get('/api/usage')).routes || {}).flat();
+ok(usage0.some((x) => x.route === 'nba:reg:hotcold' && x.credits === 7) && !usage0.some((x) => x.route === 'nba:reg:cause' || x.route === 'nba:reg:hot'), 'seven credits, on its own usage line');
 const noOne = JSON.parse((await S.env.DB.prepare("SELECT data FROM feed_cache WHERE key = 'nba_cause_games'").first()).data);
-ok(noOne[MAGIC] && noOne[MAGIC].why === 'no one', 'and the game is done with');
-ok(all('SELECT * FROM nbahot').length === 0, 'nothing logged');
+ok(noOne[MAGIC] && noOne[MAGIC].done && noOne[MAGIC].why !== 'no one' && noOne[MAGIC].hot === all('SELECT * FROM nbahot').length, 'the game is done with, read');
+const own = all('SELECT * FROM nbahot');
+console.log(`  ${own.map((r) => `${r.player} ${r.market} run ${r.run}`).join(' | ')}`);
+ok(own.length > 0 && own.some((r) => r.player === 'Cam Spencer') && all('SELECT * FROM nbacause').length === 0, 'its runs logged, nothing in the streak log');
 
 console.log('\n-- the same game with Morant on the report: the streak log pays, this one comes along --');
 S = scene({ games: [MAGIC], body: magicBody, report: { [MAGIC]: feedOf({ 'Memphis Grizzlies': [listed('4279888', 'Ja Morant')] }) } });

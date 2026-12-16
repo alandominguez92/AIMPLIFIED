@@ -405,6 +405,9 @@ const HANDLER = {
       // A running backtest has this invocation's to itself.
       ctx.waitUntil((async () => {
         if (await histPropsTick(d1Env(env, 'histPropsTick')).catch(() => null)) return;
+        // The one-off 2024-25 test pull (2026-12-16): four reads, then nothing. Two requests, so the
+        // rest of the tick goes on.
+        await histProbeOnceTick(d1Env(env, 'histProbeOnceTick')).catch(() => null);
         // ufcHistTick (2026-11-20): the UFC's fight history, two cards a tick until it is in. It
         // feeds the logged strikes and takedowns chances, so it reads before soccer's expected
         // starters, which go on no record.
@@ -16999,9 +17002,12 @@ async function nbaCauseTick(env, now = Date.now()) {
     const rankOf = nbaHotRanker(allowed, date);
     const hot = [...nbaHotCandidates(box, rankOf, g.homeAb, g.awayAb, g.inj), ...nbaHotCandidates(box, rankOf, g.awayAb, g.homeAb, g.inj)];
     const cold = [...nbaColdCandidates(box, rankOf, g.homeAb, g.awayAb, g.inj), ...nbaColdCandidates(box, rankOf, g.awayAb, g.homeAb, g.inj)];
-    if (!cands.length && !hot.some((c) => c.soft)) {
-      // Cold players ride on the reads the other two logs make (2026-12-16): how many leads that
-      // leaves unread is kept, so a read of their own can be priced before it is asked for.
+    // Every game anyone is on a list for (2026-12-16, the owner's call: "turn on the reads"): the
+    // hot and cold logs read their own games now, not only those the streak log or a soft-team run
+    // paid for -- on the Jan 15 slate those had read 1 of the 7 games with a cold lead. 7 credits a
+    // game, about 50 a day, on its own usage line (nba:reg:hotcold). A game with no one on any list
+    // is still done with unread, its cold leads (none, by then) counted as before.
+    if (!cands.length && !hot.length && !cold.length) {
       if (!linesByDay.has(date)) linesByDay.set(date, await nbaColdLines(env.DB, date).catch(() => new Map()));
       const leads = nbaColdLeadCount(cold, linesByDay.get(date));
       st[g.id] = { done: at, why: 'no one', ...(leads ? { coldLeads: leads } : {}) }; dirty = true;
@@ -17015,7 +17021,7 @@ async function nbaCauseTick(env, now = Date.now()) {
       reads++;
       const r = await fetch(`https://api.the-odds-api.com/v4/sports/${NBA_LEAGUES.reg}/events/${ev.id}/odds?apiKey=${env.ODDS_API_KEY}&markets=${Object.keys(NBA_CAUSE_MARKETS).join(',')}&oddsFormat=american&dateFormat=iso&bookmakers=${HIST_PROP_BOOKS.join(',')}`,
         { headers: { accept: 'application/json' } });
-      await recordOddsUsage(env, r, cands.length ? 'nba:reg:cause' : 'nba:reg:hot');
+      await recordOddsUsage(env, r, cands.length ? 'nba:reg:cause' : hot.some((c) => c.soft) ? 'nba:reg:hot' : 'nba:reg:hotcold');
       const body = r.ok ? await r.json() : null;
       const s = st[g.id] = { ...(st[g.id] || {}), tries: ((st[g.id] || {}).tries || 0) + 1 };
       dirty = true;
@@ -19914,6 +19920,15 @@ async function oddsLean(db, now) {
 // sharpFair reads them); the others are kept for their lines alone.
 const HIST_PROP_SHARP = ['pinnacle', 'fanduel', 'novig', 'prophetx', 'betonlineag', 'lowvig'];
 async function histProps(env, url) {
+  // The test pull's results (read-only, free).
+  if (url.searchParams.get('probed') === HIST_PROBE_ONCE.key) {
+    if (!env || !env.DB) return { error: 'no DB binding' };
+    const st = await loadFeedCache(env.DB, HIST_PROBE_ONCE.state);
+    const done = (st.present && st.data) || {};
+    const slim = url.searchParams.get('body') !== '1';
+    return { probe: HIST_PROBE_ONCE.key, label: HIST_PROBE_ONCE.label, dates: HIST_PROBE_ONCE.dates,
+      results: Object.fromEntries(Object.entries(done).map(([d, r]) => [d, slim ? { ...r, body: r.body ? '(?body=1)' : null } : r])) };
+  }
   const key = String(url.searchParams.get('job') || '');
   const job = HIST_PROP_JOBS[key];
   if (!job) return { error: `job is one of ${Object.keys(HIST_PROP_JOBS).join(', ')}` };
@@ -20317,6 +20332,37 @@ async function histPropsTick(env) {
     if (s && s.active && !s.done) return histPropsRun(env, key, job, HIST_PROP_PER_TICK);
   }
   return null;
+}
+// The 2024-25 test pull (2026-12-16, the owner's OK: "run the test pull", quoted at 100-200
+// credits): before a second season's replay is priced, whether the feed kept PrizePicks' NBA
+// numbers that far back, and what a game costs. One game on each of four dates spread over the
+// season, points and rebounds only (20 credits a game, 1 for the day's events): about 84 in
+// all, run once by the history cron with no key, a date per ten minutes (histPropsProbe's own
+// lease). What came back is kept, read free at /api/hist-props?probed=nba2425. Spends nothing
+// once every date is in; a failed read is kept as it failed, never retried.
+const HIST_PROBE_ONCE = { key: 'nba2425', state: 'hist_probe_once:nba2425', sport: 'basketball_nba',
+  label: 'NBA 2024-25 test pull: points, rebounds', markets: { player_points: 'pts', player_rebounds: 'reb' },
+  dates: ['2024-11-15', '2025-01-15', '2025-03-05', '2025-04-02'] };
+async function histProbeOnceTick(env, plan = HIST_PROBE_ONCE) {
+  if (!env || !env.DB || !env.ODDS_API_KEY) return null;
+  const st = await loadFeedCache(env.DB, plan.state);
+  const done = (st.present && st.data) || {};
+  const date = plan.dates.find((d) => !done[d]);
+  if (!date) return null;
+  const out = await histPropsProbe(env, plan.key, { sport: plan.sport, markets: plan.markets }, date);
+  if (out && out.error === 'one probe per ten minutes') return null;
+  const body = out && out.odds && typeof out.odds === 'object' ? out.odds : null;
+  const data = (body && body.data) || {};
+  const books = (data.bookmakers || []).map((b) => ({ key: b.key, markets: (b.markets || []).map((m) => ({ key: m.key,
+    players: new Set((m.outcomes || []).map((o) => o.description)).size })) }));
+  const legs = body ? histPropLegs({ markets: plan.markets }, data) : [];
+  done[date] = { at: new Date().toISOString(), game: (out.events || [])[0] ? out.events[0].game : null, games: (out.events || []).length,
+    eventsCredits: out.eventsCredits ?? null, oddsCredits: out.oddsCredits ?? null, remaining: out.remaining ?? null, snap: out.snap || null,
+    status: out.oddsStatus ?? out.eventsStatus ?? null, error: out.error || (body ? null : (typeof out.odds === 'string' ? out.odds : null)),
+    books, prizepicks: books.some((b) => b.key === 'prizepicks'), ppLegs: legs.length,
+    legs: legs.map((l) => { const h = histPropRead(l); return { p: l.p, mk: l.mk, pp: l.pp, under: h.under }; }), body };
+  await saveFeedCache(env.DB, plan.state, done);
+  return done[date];
 }
 async function histPropsProbe(env, key, job, date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'probe=YYYY-MM-DD' };
