@@ -4208,7 +4208,8 @@ b.tr-kind-mu { color:var(--textDim); }
 .ufl-list li { display:grid; grid-template-columns:18px minmax(0, auto) 1fr; column-gap:8px; align-items:baseline; padding:3px 0; border-top:1px solid var(--border); }
 .ufl-list .tf-r { font-style:normal; font-weight:700; }
 .ufl-how { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.ufl-v { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* The opponent wraps rather than cut short (2026-12-16: "v Santiago Ponzinibbio" ran out at 320px). */
+.ufl-v { min-width:0; overflow-wrap:anywhere; }
 .ufl-st { grid-column:2 / -1; color:var(--textDim); font-size:12px; }
 .ufl.short .ufl-f { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .ufl-rs { display:inline-flex; gap:4px; }
