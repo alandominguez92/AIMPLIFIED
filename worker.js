@@ -404,7 +404,10 @@ const HANDLER = {
       // the five-minute invocation, which grades and captures, has no requests to spare for.
       // A running backtest has this invocation's to itself.
       ctx.waitUntil((async () => {
-        if (await histPropsTick(d1Env(env, 'histPropsTick')).catch(() => null)) return;
+        // A running backtest no longer holds the rest of the tick (2026-12-16): the props reads and the
+        // history reads below share this invocation, and the 2024-25 replay runs ~7 hours. Its three
+        // games are ~8 requests of the invocation's budget.
+        await histPropsTick(d1Env(env, 'histPropsTick')).catch(() => null);
         // The one-off 2024-25 test pull (2026-12-16): four reads, then nothing. Two requests, so the
         // rest of the tick goes on.
         await histProbeOnceTick(d1Env(env, 'histProbeOnceTick')).catch(() => null);
@@ -19811,6 +19814,15 @@ const HIST_PROP_JOBS = {
   // grader): week 1 is the week of Tuesday Sep 2.
   nfl: { label: 'NFL 2025 player props', sport: 'americanfootball_nfl', from: '2025-09-04', to: '2026-01-04', year: 2025, week1: '2025-09-02',
     markets: { player_rush_yds: 'rush_yds', player_reception_yds: 'rec_yds', player_receptions: 'rec' } },
+  // A second season for every NBA lead (2026-12-16, the owner: "if you recommend yes, as long as
+  // we have enough credit until the subscription renews"): the cold Over and Under, the hot-run
+  // Under, the streak-with-a-cause Over, all found on 2025-26 alone. The log's seven stats, every
+  // other day as nba3 was: about 615 games at 70 credits, ~43,000, capped at 45,000 and held by
+  // histReserve (a thousand a day to the renewal, two over). The test pull found PrizePicks and
+  // Pinnacle on all four dates tried (hist_probe_once:nba2425). Starts itself (autostart): the
+  // start route answers only to ADMIN_KEY, never set.
+  nba2425: { label: 'NBA 2024-25 the log\'s seven stats', sport: 'basketball_nba', from: '2024-10-22', to: '2025-04-13', step: 2, autostart: true,
+    markets: NBA_CAUSE_MARKETS },
 };
 const histNflWeek = (date, week1) => Math.floor((Date.parse(date + 'T12:00:00Z') - Date.parse(week1 + 'T12:00:00Z')) / (7 * 864e5)) + 1;
 // An NFL box score's players for the backtest (pure): each one named in it
@@ -19879,7 +19891,7 @@ const HIST_PROP_LEAD_MIN = 60;      // read an hour before each game
 const HIST_CRON = '1-59/2 * * * *';
 const HIST_PROP_PER_TICK = 3;
 const HIST_ROWS_PAGE = 50;           // games on one page of ?rows=1
-const HIST_PROP_CAPS = { nba: 63000, nba3: 14000, nba4: 19000, nhl: 23000, nfl: 9000 };
+const HIST_PROP_CAPS = { nba: 63000, nba3: 14000, nba4: 19000, nhl: 23000, nfl: 9000, nba2425: 45000 };
 // What the live site keeps (2026-10-29, the owner's call: the credits have to
 // last the whole month). A thousand for each day left before the quota renews
 // -- about half again the busiest day of the week before (658), the live
@@ -20218,6 +20230,8 @@ async function histPropsRun(env, key, job, maxGames) {
         .map((e) => ({ id: e.id, commence: e.commence_time, home: e.home_team, away: e.away_team, date }));
       continue;
     }
+    // Never over the cap (2026-12-16): a game that would cross it is not read.
+    if (state.credits + 10 * Object.keys(job.markets).length > HIST_PROP_CAPS[key]) { state.done = true; state.stopped = 'credit cap'; break; }
     const g = state.queue.shift();
     const snap = new Date(Date.parse(g.commence) - HIST_PROP_LEAD_MIN * 60e3).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const r = await fetch(`${base}/events/${g.id}/odds?apiKey=${env.ODDS_API_KEY}&bookmakers=${HIST_PROP_BOOKS.join(',')}`
@@ -20328,6 +20342,8 @@ async function histPropsTick(env) {
   if (!env || !env.DB) return null;
   for (const [key, job] of Object.entries(HIST_PROP_JOBS)) {
     const st = await loadFeedCache(env.DB, `hist_props:${key}`);
+    // A job the owner approved in chat starts once, on its own; stopped or done, it stays so.
+    if (job.autostart && !st.present && env.ODDS_API_KEY) { const s0 = histPropState({ active: true, started: new Date().toISOString() }); await saveFeedCache(env.DB, `hist_props:${key}`, s0); return histPropsRun(env, key, job, HIST_PROP_PER_TICK); }
     const s = st.present && st.data;
     if (s && s.active && !s.done) return histPropsRun(env, key, job, HIST_PROP_PER_TICK);
   }

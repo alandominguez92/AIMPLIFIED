@@ -37,6 +37,9 @@ const ok = (c, m) => { if (c) { pass++; console.log('  PASS  ' + m); } else { fa
 let S = null;
 function scene({ key = 'k', fails = {}, noPP = false } = {}) {
   const sq = new DatabaseSync(':memory:');
+  // The 2024-25 replay (it starts itself) set aside, so only the test pull reads here.
+  sq.exec('CREATE TABLE IF NOT EXISTS feed_cache (key TEXT PRIMARY KEY, data TEXT, updated_at INTEGER NOT NULL DEFAULT 0, claimed_until INTEGER NOT NULL DEFAULT 0)');
+  sq.prepare('INSERT INTO feed_cache (key, data) VALUES (?, ?)').run('hist_props:nba2425', JSON.stringify({ done: true, active: false, stopped: 'set aside in this test' }));
   const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
   const exec = (sql, args, mode) => { const st = sq.prepare(sql); const a = args.map(norm);
     if (mode === 'all') return { results: st.all(...a), meta: {} }; if (mode === 'first') return st.get(...a) || null;

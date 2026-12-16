@@ -300,7 +300,8 @@ S.sq.prepare("INSERT OR REPLACE INTO feed_cache (key, data, updated_at) VALUES (
 const sb4 = S.sbCalls.length, bx4 = S.boxCalls.length;
 NOW += 2 * 3600e3;
 await tick();
-ok(S.sbCalls.length === sb4 && S.boxCalls.length === bx4, 'a running backtest has the invocation to itself');
+// Since 2026-12-16 a running backtest no longer holds the tick (the 2024-25 replay runs ~7 hours).
+ok(S.sbCalls.length > sb4 || S.boxCalls.length > bx4, 'a running backtest no longer holds the tick: these reads go on beside it');
 NOW = START;
 
 console.log('\n-- the page --');
