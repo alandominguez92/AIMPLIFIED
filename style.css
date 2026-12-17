@@ -4700,6 +4700,8 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ht span { display:block; font-size:var(--fsXs); font-weight:700; text-transform:uppercase; color:var(--text3); }
 .nb-ht b { display:block; margin-top:2px; font-size:18px; font-weight:800; color:var(--textStrong); }
 .nb-more { align-self:flex-start; }
+/* Picks' Hot and cold past its first three (2026-12-17). */
+.rf-hmore { align-self:flex-start; }
 /* Cold players (2026-12-16): the Hot section's other side, an icy edge; a lean is an outlined tag. */
 .cd-hc { border-top-color:var(--secCold); }
 .cd-pill { font-size:13px; font-weight:800; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--secCold) 18%, var(--card)); color:var(--secCold); }

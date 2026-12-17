@@ -360,6 +360,14 @@ const R = PG.rfHotHtml(), RT = txt(R);
 ok(/rf-c-cold/.test(R) && /Hot and cold/.test(RT) && (R.match(/class="rf-hc cd-rc"/g) || []).length === 3 && /data-where="picks" data-side="cold" aria-pressed="true"/.test(R), 'Picks: no hot player read yet, so the cold side: three compact cards and the switch');
 ok(RT.includes(`${onList[0].name}`) && RT.includes(`${onList[0].markets[0].cleared} of 10`) && RT.includes(`Over ${onList[0].markets[0].line}`), 'each "n of 10, Over the line", as the Hot cards say it');
 ok(!/data-action="leg-add"/.test(H + R), 'a look, not a pick: no star on either');
+// Past the first three on Picks (2026-12-17, the owner: on desktop "it won't allow to view more than the 3 shown").
+ok(onList.length > 3 && new RegExp(`data-action="rf-hot-all" data-side="cold" aria-expanded="false">Show every cold player \\(${onList.length}\\) ▾`).test(R), `Picks: "Show every cold player (${onList.length})" under the three`);
+const PGo = F({ ...pst, rfColdAll: true }, esc2, nick, nick, () => '4:10 PM', (o) => `<span class="hs">${esc2(o.name)}</span>`, () => '', () => '', (v) => String(v), () => null, rfHeadReal, rfChipReal,
+  { nba: {} }, () => [], () => [], (t) => new RealDate(t).toISOString().slice(0, 10));
+const Ro = PGo.rfHotHtml();
+ok((Ro.match(/class="rf-hc cd-rc"/g) || []).length === onList.length && /aria-expanded="true">Show the top 3 ▴/.test(Ro), 'opened: every one, and the way back to three');
+ok(/case 'rf-hot-all': \{[\s\S]{0,200}target\.dataset\.side === 'cold' \? 'rfColdAll' : 'rfHotAll';[\s\S]{0,60}state\[k\] = !state\[k\]; renderPicks\(\);/.test(APP) && /\.rf-hmore \{ align-self:flex-start; \}/.test(CSS), 'each side folds on its own, the button its own width');
+
 ok(F({ props: {} }, esc2, nick, nick, () => '', () => '', () => '', () => '', String, () => null, rfHeadReal, rfChipReal, { nba: {} }, () => [], () => [], (t) => t).rfHotHtml() === '', 'nothing hot and no cold list: no section');
 ok(/case 'hot-side': \{[\s\S]{0,300}state\.rfHotSide = side; renderPicks\(\);[\s\S]{0,80}state\.nbHotSide = side; renderNba\(\);/.test(APP) && /case 'nba-cold-all': state\.nbaColdAll = !state\.nbaColdAll; renderNba\(\);/.test(APP), 'the switch and the fold are wired, one each a tab');
 const fnOf = (n) => APP.slice(APP.indexOf(`  async function ${n}(`), APP.indexOf('\n  }\n', APP.indexOf(`  async function ${n}(`)));

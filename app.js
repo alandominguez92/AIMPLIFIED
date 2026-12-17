@@ -5010,6 +5010,13 @@
         break;
       }
       case 'nba-cold-all': state.nbaColdAll = !state.nbaColdAll; renderNba(); break;
+      // Picks' Hot and cold, past its first three (2026-12-17, the owner: on desktop "it won't allow to
+      // view more than the 3 shown"): each side folds on its own.
+      case 'rf-hot-all': {
+        const k = target.dataset.side === 'cold' ? 'rfColdAll' : 'rfHotAll';
+        state[k] = !state[k]; renderPicks();
+        break;
+      }
       case 'hot-all': {
         const s = target.dataset.sport;
         state.hotAll = { ...state.hotAll, [s]: !state.hotAll[s] };
@@ -7605,11 +7612,17 @@
     if (!hot.length && !cold.length) return '';
     const side = cold.length && (state.rfHotSide === 'cold' || !hot.length) ? 'cold' : 'hot';
     const sw = cold.length ? hotColdSw('picks', side, hot.length, cold.length) : '';
+    // The first three, the rest behind a button at every width.
+    const RF_HOT_TOP = 3;
+    const more = (k, list, open, what) => (list.length > RF_HOT_TOP
+      ? `<button type="button" class="rf-btn rf-hmore" data-action="rf-hot-all" data-side="${k}" aria-expanded="${open}">${open ? `Show the top ${RF_HOT_TOP} ▴` : `Show every ${what} (${list.length}) ▾`}</button>` : '');
     if (side === 'cold') {
+      const open = !!state.rfColdAll;
       return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', 'Hot and cold', 'cold', 'Cold: five+ games in a row below his own average')}${sw}`
-        + `<div class="rf-hgrid">${cold.slice(0, 3).map(rfColdCardHtml).join('')}</div></section>`;
+        + `<div class="rf-hgrid">${(open ? cold : cold.slice(0, RF_HOT_TOP)).map(rfColdCardHtml).join('')}</div>${more('cold', cold, open, 'cold player')}</section>`;
     }
-    const xs = hot.slice(0, 3);
+    const open = !!state.rfHotAll;
+    const xs = open ? hot : hot.slice(0, RF_HOT_TOP);
     const cards = xs.map((r) => {
       const home = r.p.team === r.g.homeAb;
       const opp = home ? r.g.away : r.g.home;
@@ -7619,7 +7632,7 @@
         + (r.proj != null ? `<span class="rf-hf">Proj ${rfNum(r.proj)} · <span class="${r.c > 0 ? 'rf-on' : 'rf-off'}">${r.c > 0 ? `${rfNum(r.c)} cushion` : r.c < 0 ? `${rfNum(-r.c)} short of the line` : 'right on the line'}</span></span>` : '')
         + '</div>';
     }).join('');
-    return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', cold.length ? 'Hot and cold' : 'Hot players', 'hot', 'Over the line in most of the last 10')}${sw}<div class="rf-hgrid">${cards}</div></section>`;
+    return `<section class="rf-sec rf-hot" aria-labelledby="rfHotH">${rfHead('rfHotH', cold.length ? 'Hot and cold' : 'Hot players', 'hot', 'Over the line in most of the last 10')}${sw}<div class="rf-hgrid">${cards}</div>${more('hot', hot, open, 'hot player')}</section>`;
   }
   // ---- Cold players (2026-12-16, the owner: "go with the hot/cold switch, build it") ----
   // The worker's list (nbaColdBoard): 5+ games in a row below his own average, and those cold against
