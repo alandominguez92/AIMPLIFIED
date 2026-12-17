@@ -17145,6 +17145,9 @@ const NBA_HOTLIST_AFTER_BOX_MS = 30 * 60e3;
 // The key teammates out tonight (pure), from the report as it stands: names, or null. The list
 // keeps who could be (`keys`); a late scratch or a late return shows when the report does
 // (2026-12-17, the owner's yes: it was the list's own report, up to three hours old).
+// His minutes for the card, as the cold cards have them (2026-12-17, the owner: "keep the minutes").
+const nbaHotMins = (games) => { if (!games || games.length < 5) return {}; const m = nbaColdMinutes(games);
+  return { min5: Math.round(m.min5 * 100) / 100, minBefore: m.minBefore == null ? null : Math.round(m.minBefore * 100) / 100 }; };
 const nbaHotOuts = (keys, inj) => { const o = (keys || []).filter((k) => (inj || {})[k.id]).map((k) => k.name); return o.length ? o : null; };
 const NBA_HOTLIST_FLEX_BE = 54.2;                // what a 5-6 flex needs of a leg
 // What last season said of a run like each: 5+ in a row, priced legs, the Under's rate and
@@ -17238,9 +17241,9 @@ function nbaHotList(box, allowed, games, now, priors) {
       for (const c of nbaHotCandidates(box, rankOf, team, opp, null, NBA_HOTLIST_MARKETS)) {
         const markets = Object.entries(c.markets).filter(([, m]) => m.run >= NBA_HOT_RUN).map(([market, m]) => ({ market, run: m.run, rank: m.rank, of: rankOf(market, false).size,
           seasonAvg: m.seasonAvg, last5: m.last5, gp: box.players.get(c.id).games.length, ...hotBoxes(box.players.get(c.id).games.map((b) => nbaStat(b, market)), null, box.players.get(c.id).games.map((b) => b.opp)) }));
-        if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, keys: cause.get(c.id) || null, outs: nbaHotOuts(cause.get(c.id), g.inj), role: null, markets });
+        if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, keys: cause.get(c.id) || null, outs: nbaHotOuts(cause.get(c.id), g.inj), role: null, ...nbaHotMins(box.players.get(c.id).games), markets });
       }
-      for (const c of nbaHotEarlyRuns(box, priors, rankOf, team, opp)) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: null, role: c.role, markets: c.markets });
+      for (const c of nbaHotEarlyRuns(box, priors, rankOf, team, opp)) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: null, role: c.role, ...nbaHotMins((box.players.get(c.id) || {}).games), markets: c.markets });
       // Cold players need ranks on 10 games, as the replay had them.
       if (ranksFrom >= NBA_HOT_OPP_GAMES) for (const c of nbaColdCandidates(box, rankOf, team, opp, null)) cold.push({ ...c, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence });
     }
@@ -17283,6 +17286,10 @@ async function nbaHotBoard(db, legs, injDays, now) {
   const report = injDays.has(day) ? injDays : await nbaInjuryDays(db, [day]).catch(() => new Map());
   const soft = (m) => m.third === 'soft', best = (p) => Math.max(...p.markets.map((m) => m.run));
   const events = await hotFeedEvents(db, HOT_FEED_EVENTS.nba);
+  // Until tonight's number is up, the last one PrizePicks posted, dated, as the cold cards have it
+  // (2026-12-17): the card counts his last ten against it. The chance stays on tonight's alone.
+  const form = await loadFeedCache(db, PP_PROP_FORM + 'nba').catch(() => null);
+  const lastOf = new Map(((form && form.present && form.data && form.data.players) || []).map((x) => [String(x.id), x.last || {}]));
   for (const p of coming) {
     if (p.date !== day) continue;
     const inj = nbaLegInjury({ spec: { sport: 'nba', playerId: p.id, date: p.date, market: p.markets[0].market }, teams: { home: p.home, away: p.away } }, report);
@@ -17294,13 +17301,15 @@ async function nbaHotBoard(db, legs, injDays, now) {
       const r = read.get(`${p.id}|${m.market}`), l = logged.get(`${nbaName(p.name)}|${m.market}`);
       const line = r ? r.pp_line : l ? l.point : null, sharp = r ? r.sharp_under : l ? l.sharp_under : null;
       const cleared = line == null ? null : m.last10.filter((v) => v != null && v > line).length;
+      const last = line == null ? (lastOf.get(String(p.id)) || {})[m.market] : null;
+      const lastLine = Array.isArray(last) && typeof last[0] === 'number' ? { l: last[0], d: last[1] || null, cleared: m.last10.filter((v) => v != null && v > last[0]).length } : null;
       // A stat the replays never ran (NBA_HOTLIST_MARKETS past the log's seven) says neither.
       const tested = NBA_HOT_TESTED.includes(m.market);
       return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, lastSeason: m.lastSeason, last5: m.last5,
-        line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), tested,
+        line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), ...(lastLine ? { lastLine } : {}), tested,
         goesOn: tested ? nbaHotGoesOn(m) : null, read: !tested || early || m.lastSeason != null ? null : nbaHotRead(m.rank, cleared, !!outs) };
     }).sort((a, b) => soft(b) - soft(a) || b.run - a.run);
-    base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs, role: p.role, inj: inj && inj.status ? inj : undefined, markets });
+    base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs, role: p.role, min5: p.min5 == null ? null : round1(p.min5), minBefore: p.minBefore == null ? null : round1(p.minBefore), inj: inj && inj.status ? inj : undefined, markets });
   }
   // A bigger role isn't sorted down: replayed on last season it made no difference (2026-11-03).
   base.players.sort((a, b) => soft(b.markets[0]) - soft(a.markets[0]) || best(b) - best(a) || Date.parse(a.commence) - Date.parse(b.commence));

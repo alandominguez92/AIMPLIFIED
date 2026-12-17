@@ -7601,14 +7601,20 @@
     const { p, m } = x;
     const { untested, r } = nbaHotRead(m), mk = NBA_HOT_MK[m.market] || m.market, home = !!p.isHome;
     const leans = r && !r.even && r.rate >= be;
-    const cells = (m.last10 || []).map((v, i) => `<b class="${Array.isArray(m.up) && m.up[i] === 1 ? 'h' : ''}">${esc(String(v))}</b>`).join('');
-    const pp = m.line != null ? `PP ${m.line} · cleared it ${m.cleared} of ${m.seen} · ` : '';
+    // As the cold cards (2026-12-17, the owner: "keep the amount it's hit out of 10 rather than the
+    // percentage ... along with the over underneath"): his last ten against tonight's number, else
+    // the last one PrizePicks posted, dated; the chance goes to the foot. No number ever: the run.
+    const ln = m.line != null ? { l: m.line, d: null, cleared: m.cleared } : m.lastLine || null;
+    const seen = (m.last10 || []).filter((v) => v != null).length;
+    const cells = (m.last10 || []).map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'h' : ''}">${esc(String(v))}</b>`).join('');
+    const mins = p.minBefore != null && p.min5 != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
+    const pct = (v) => `${Number(v).toFixed(1)}%`;
     return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk} · ${m.run} in a row above avg`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
-      + `<div class="rf-hn"><b>${r ? `~${Math.round(r.rate)}%` : '—'}</b><span>${esc(r ? `${r.side || 'Under'} at PP` : untested ? 'Not tested' : 'Too few')}</span></div></div>`
+      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'above his average'}</span></div></div>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${(m.last10 || []).join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
-      + `<span class="rf-hf">${esc(pp + coldAllows(p, m, nbaNick))}</span>`
-      + (r ? (leans ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${Number(r.n).toLocaleString('en-US')} priced legs over two seasons`)}</span>`
-        : `<span class="rf-hf cd-none">${esc(`About even: short of the ${be}% a flex needs`)}</span>`)
+      + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
+      + (r ? (leans ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
+        : `<span class="rf-hf cd-none">${esc(r.side ? `About even: ${r.side} ${pct(r.rate)}, short of the ${be}% a flex needs` : `No side: the Under landed ${pct(r.rate)} over two seasons`)}</span>`)
         : `<span class="rf-hf cd-none">${esc(untested ? 'Not replayed on this stat: no side' : 'Too few runs to put a % on')}</span>`)
       + '</div>';
   }

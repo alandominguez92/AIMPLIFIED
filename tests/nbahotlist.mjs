@@ -209,6 +209,21 @@ const boxesLong = (x) => { const v = gamesOf(x.id).map(STAT[x.market]), from = M
   return { last10: v.slice(from), up: v.slice(from).map((y, i) => (from + i >= 5 ? (y > v.slice(0, from + i).reduce((a, n) => a + n, 0) / (from + i) ? 1 : 0) : null)) }; };
 ok(flat(hot).every((x) => JSON.stringify({ last10: x.last10, up: x.up }) === JSON.stringify(boxesLong(x))), 'each run has its last ten games, and which beat his average to that point, the long way');
 ok(flat(hot).every((x) => x.up.slice(-x.run).every((u) => u === 1) && (x.run >= x.up.length || x.up[x.up.length - x.run - 1] !== 1)), 'the last filled boxes are the run itself, and the one before it is not');
+// The card's minutes and, until tonight's number is up, the last one PrizePicks posted (2026-12-17,
+// the owner: the hot cards as the cold ones, "n of 10" with the Over under it, minutes kept).
+const r1 = (v) => Math.round(Math.round(v * 100) / 100 * 10) / 10, avgMin = (rs) => rs.reduce((a, r) => a + r.min, 0) / rs.length;
+const minsLong = (id) => { const g = gamesOf(id), before = g.slice(-20, -5); return { min5: r1(avgMin(g.slice(-5))), minBefore: before.length >= 10 ? r1(avgMin(before)) : null }; };
+ok(hot.players.length > 0 && hot.players.every((p) => { const m = minsLong(p.id); return p.min5 === m.min5 && p.minBefore === m.minBefore; }),
+  `each player's minutes, the fifteen games before his last five and those five, the long way (${hot.players.slice(0, 2).map((p) => `${p.name} ${p.minBefore} → ${p.min5}`).join(', ')})`);
+const noLine = flat(hot).find((x) => x.line == null && x.tested !== false);
+ok(noLine && flat(hot).every((x) => !x.lastLine), 'no number tonight and none posted before: no last one');
+S.sq.prepare("INSERT OR REPLACE INTO feed_cache (key, data, updated_at) VALUES ('pp_props_form:nba', ?, ?)").run(JSON.stringify({ players: [{ id: noLine.id, k: noLine.name.toLowerCase(), last: { [noLine.market]: [noLine.seasonAvg + 0.5, '2027-01-13'] } }] }), NOW);
+const dated = of((await get('/api/nba-pp')).hot, noLine.name, noLine.market);
+const datedLong = gamesOf(noLine.id).slice(-10).map(STAT[noLine.market]).filter((v) => v > noLine.seasonAvg + 0.5).length;
+ok(dated.line === null && dated.cleared === null && dated.lastLine && dated.lastLine.l === noLine.seasonAvg + 0.5 && dated.lastLine.d === '2027-01-13' && dated.lastLine.cleared === datedLong,
+  `${noLine.name} ${noLine.market}: the last number posted, Jan 13's ${dated.lastLine && dated.lastLine.l}, his last ten against it (${datedLong}), counted the long way`);
+ok(JSON.stringify(dated.read) === JSON.stringify(noLine.read), 'and the chance unmoved: it stays on tonight\'s number');
+S.sq.prepare("DELETE FROM feed_cache WHERE key = 'pp_props_form:nba'").run();
 
 console.log('\n-- what it reads, and how often --');
 const scans = () => S.sqls.filter((q) => LIST_SCAN.test(q)).length;

@@ -80,11 +80,39 @@ const H = AH.rfHotHtml(), HT = text(H);
 ok(scoot && scoot.m.market === 'reb' && scoot.m.read.rate === 55.9, 'Henderson: rebounds v a soft team, the Under 55.9% over two seasons (the tab\'s own figure)');
 const cards = H.split('<div class="rf-hc">').slice(1);
 ok(/<section class="rf-sec rf-hot"/.test(H) && cards.length === 3 && /Hot players/.test(HT) && /'Hot: five\+ games in a row above his own average'/.test(lift('rfHotHtml')), 'drawn as three cards, "Hot: five+ games in a row above his own average"');
-ok(!/ of 10<\/b>|Over \d/.test(H), 'no "n of 10, Over the line": that read as an Over');
-ok(text(cards[0]).includes('Scoot Henderson') && text(cards[0]).includes('Rebounds · 10 in a row above avg') && text(cards[0]).includes('1,019 priced legs over two seasons') && text(cards[0]).includes('~56% Under at PP') && /class="hr-tag"/.test(cards[0]) && text(cards[0]).includes('Under lean · '),
-  'Henderson: "~56% Under at PP", the Under lean tagged (it clears 54.2)');
-const even = hot.slice(0, 3).find((x) => { const r = x.m.read; return r && r.rate < 54.2; });
-ok(!even || text(cards[hot.indexOf(even)]).includes('About even: short of the 54.2% a flex needs'), 'a chance short of a flex says so, untagged');
+// 01:58 PT: Gafford's rebounds number already up, Henderson's and Flagg's not, and no last one in
+// this payload. With a number: how many of his last ten went over it, the number under it, those
+// boxes lit. Without: the run itself, the boxes lit where he beat his average. No percentage there.
+const corner = (m) => (m.line != null ? `<b>${m.last10.filter((v) => v > m.line).length} of 10</b><span>Over ${m.line}</span>` : `<b>${m.run} in a row</b><span>above his average</span>`);
+const lit = (m) => m.last10.map((v, i) => (m.line != null ? (v > m.line ? 1 : 0) : (m.up[i] === 1 ? 1 : 0))).join();
+ok(cards.every((c, i) => c.includes(corner(hot[i].m))) && !/~\d+%/.test(H) && hot.slice(0, 3).filter((x) => x.m.line != null).length === 1,
+  `the corner: ${cards.map((c) => text(c.match(/<div class="rf-hn">.*?<\/div>/)[0])).join(' · ')}`);
+ok(cards.every((c, i) => [...c.matchAll(/<b class="(h?)">/g)].map((x) => (x[1] ? 1 : 0)).join() === lit(hot[i].m)), 'and the boxes lit to match it');
+ok(text(cards[0]).includes('Scoot Henderson') && text(cards[0]).includes('Rebounds · 10 in a row above avg') && /class="hr-tag"/.test(cards[0]) && text(cards[0]).includes('Under lean · 55.9% over two seasons') && !text(cards[0]).includes('priced legs'),
+  'Henderson: the Under lean at the foot, "55.9% over two seasons" (it clears 54.2)');
+
+// 1:08 PT the same day (the live payload): tonight's numbers up on some (2026-12-17, the owner: "keep
+// the amount it's hit out of 10 rather than the percentage ... along with the over underneath").
+const HOT2 = JSON.parse(read('tests/fixtures/nbapp-hot-20261217-1308.json')).hot;
+const NOW2 = '2026-12-17T21:08:00Z', AH2 = F({ ...state, nbaHotPk: HOT2, rfHotAll: true }, esc, clockAt(NOW2), nick, avatar);
+const hot2 = AH2.rfHotRuns(HOT2, Date.parse(NOW2)), H2 = AH2.rfHotHtml(), cards2 = H2.split('<div class="rf-hc">').slice(1);
+const fi = hot2.findIndex((x) => x.p.name === 'Cooper Flagg'), flagg = hot2[fi];
+const over = flagg.m.last10.filter((v) => v > 6.5).length;
+ok(flagg.m.market === 'reb' && flagg.m.line === 6.5 && over === 7 && cards2[fi].includes('<b>7 of 10</b><span>Over 6.5</span>'), `Flagg: "7 of 10", "Over 6.5" under it, counted here from his last ten (${flagg.m.last10.join(' ')})`);
+ok((cards2[fi].match(/<b class="h">/g) || []).length === 7, 'the seven boxes over the line lit, not the ones over his average');
+ok(flagg.m.read.side === 'Over' && text(cards2[fi]).includes('About even: Over 53.5%, short of the 54.2% a flex needs'), 'P.J. Washington out: the Over 53.5%, about even, at the foot');
+ok(text(cards2[fi]).includes('76ers allow the 6th most rebounds') && /oppRowHtml\(m\.o10, 'nba'\)/.test(lift('rfHotRunCardHtml')), 'the opponent line and the clubs he played kept');
+// The worker's two new fields, as tests/nbahotlist.mjs has them made: his minutes, and the last number
+// PrizePicks posted where tonight's isn't up.
+const HOT3 = JSON.parse(JSON.stringify(HOT2));
+const f3 = HOT3.players.find((p) => p.name === 'Cooper Flagg'); Object.assign(f3, { min5: 34, minBefore: 30.2 });
+const s3 = HOT3.players.find((p) => p.name === 'Scoot Henderson'), sm = s3.markets.find((m) => m.market === 'reb');
+sm.lastLine = { l: 4.5, d: '2026-12-15', cleared: sm.last10.filter((v) => v > 4.5).length };
+const H3 = F({ ...state, nbaHotPk: HOT3, rfHotAll: true }, esc, clockAt(NOW2), nick, avatar).rfHotHtml(), cards3 = H3.split('<div class="rf-hc">').slice(1);
+const c3f = cards3.find((c) => c.includes('Cooper Flagg')), c3s = cards3.find((c) => c.includes('Scoot Henderson'));
+ok(text(c3f).includes('Minutes 30.2 → 34 · 76ers allow the 6th most rebounds'), 'his minutes, fifteen before to the last five, ahead of the opponent line');
+ok(c3s.includes(`<b>${sm.lastLine.cleared} of 10</b><span>Over 4.5 (Dec 15’s)</span>`) && !text(c3s).includes('Minutes'), `no number tonight: his last ten against the last one posted, dated (${sm.lastLine.cleared} of 10); no minutes sent, none shown`);
+ok(text(c3s).includes('Under lean · 55.9% over two seasons'), 'the chance still the one at tonight\'s number: no number, what the opponent says');
 ok(/A lead, not a pick\. By the time a run shows, PrizePicks' number has usually caught up: the Under is the side that leaned/.test(HT), 'and says the Under is the side that leaned');
 ok(/data-action="rf-hot-all" data-side="hot" aria-expanded="false">Show every hot player \(12\) ▾/.test(H), 'the rest behind "Show every hot player (12)"');
 const Ho = F({ ...state, rfHotAll: true }, esc, clockAt('2026-12-17T09:58:00Z'), nick, avatar).rfHotHtml();
