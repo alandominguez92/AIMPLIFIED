@@ -9,6 +9,8 @@
 //   - each run says what last season said of a run like it, by the opponent's third and how
 //     often he cleared the number. The Over only where the streak log's cause is behind it
 //   - on the newest report: out, he leaves the list; day-to-day, he is flagged
+//   - the cause too: a key teammate's late scratch or return shows when the report does, and the
+//     list is rebuilt half an hour after a new box score as well as every three hours (2026-12-17)
 //   - too few games, it says how far off (tests/nbahotearly.mjs has the first weeks); a list it
 //     cannot read costs the section, not the tab
 //   - the page shows soft teams first and the rest behind a tap, and offers no star
@@ -80,6 +82,7 @@ globalThis.fetch = async (u) => {
     return J(j);
   }
   if (/cdn\.espn\.com\/core\/nba\/scoreboard/.test(url)) return J({ content: { sbData: { events: [] } } });
+  if (url === 'https://cdn.espn.com/core/nba/boxscore?xhr=1&gameId=401810437') return J(JSON.parse(fs.readFileSync(path.join(FIX, 'espn-nba-box-401810437.json'), 'utf8')));
   const inj = url.match(/\/nba\/game\?xhr=1&gameId=(\d+)/);
   if (inj) return J(S.report[inj[1]] || feedOf({}));
   const ev = url.match(/\/sports\/basketball_nba\/events\/([^/]+)\/odds\?(.*)$/);
@@ -311,6 +314,49 @@ const noCause = flat(withLine).filter((x) => !x.player.outs && x.cleared != null
 ok(noCause.length > 0 && noCause.every((x) => x.read.side !== 'Over'), 'no cause, no Over: Marshall at 7 of 10 above had the Under, Nurkic at 9 no side');
 const causeLow = flat(withLine).filter((x) => x.player.outs && x.cleared != null && x.cleared < 6 && x.tested !== false);
 ok(causeLow.every((x) => x.read.side === 'Under'), 'the cause with 5 or fewer of 10 stays with the Under, where the numbers have it');
+
+console.log('\n-- the cause on the report as it stands, not the list\'s (2026-12-17) --');
+// The list is built with Morant out, then ESPN takes him off the report: Landale's cause goes
+// with him at once, no rebuild, and so does the Over. Listed again, both come back.
+NOW = TIP[MAGIC] - 7 * 3600e3;
+S = scene({ games: [MAGIC], body: magicBody, key: null, report: { [MAGIC]: feedOf({ 'Memphis Grizzlies': [listed(realOut, '4279888', 'Ja Morant')] }) } });
+await begin(NOW);
+const landaleId = played.find((r) => r.player === 'Jock Landale').player_id;
+logRow(MAGIC_EVENT, 'Jock Landale', 'MEM', landaleId, 'Orlando Magic', 'Memphis Grizzlies', '2027-01-15T19:10:00Z');
+const landale = async () => (await get('/api/nba-pp')).hot.players.find((p) => p.name === 'Jock Landale');
+let lp = await landale();
+ok(lp && lp.outs && lp.outs.includes('Ja Morant') && lp.markets.find((m) => m.market === 'reb').read.side === 'Over', 'built with Morant out: Landale carries the cause and the Over');
+S.sqls.length = 0;
+S.report[MAGIC] = feedOf({});
+NOW += 35 * 60e3;
+await tick();
+lp = await landale();
+ok(scans() === 0, 'the report changed, 35 minutes on: the list not rebuilt');
+ok(lp && lp.outs === null, 'Morant off the report: the cause is gone with him, read from the report as it stands');
+const lr = lp && lp.markets.find((m) => m.market === 'reb').read;
+ok(lr && lr.side === null && lr.rate === 48.4 && lr.n === 507, 'and the Over with it: what two seasons said without a cause, the middle third still clearing it, no side');
+S.report[MAGIC] = feedOf({ 'Memphis Grizzlies': [listed(realOut, '4279888', 'Ja Morant')] });
+NOW += 35 * 60e3;
+await tick();
+lp = await landale();
+ok(scans() === 0 && lp && lp.outs && lp.outs.includes('Ja Morant') && lp.markets.find((m) => m.market === 'reb').read.side === 'Over', 'listed out again: the cause and the Over are back, still no rebuild');
+
+console.log('\n-- rebuilt soon after a box score comes in (2026-12-17) --');
+NOW = TIP[MAVS] - 8 * 3600e3;
+S = scene({ games: [MAVS], key: null });
+await begin(NOW);
+S.sqls.length = 0;
+S.sq.prepare('INSERT INTO nba_box_games (game_id, date, season_type, done) VALUES (?,?,2,0)').run('401810437', '2027-01-14');
+NOW += 10 * 60e3;
+await tick();
+ok(S.sq.prepare("SELECT done FROM nba_box_games WHERE game_id = '401810437'").get().done === 1, 'a finished game\'s box score read (ESPN\'s real Spurs v Bucks)');
+ok(scans() === 0, 'fifteen minutes after the last build: not yet, a night\'s games come in one by one');
+NOW += 25 * 60e3;
+await tick();
+ok(scans() === 1, 'half an hour on, a box score newer than the list: rebuilt, without waiting for three hours');
+NOW += 35 * 60e3;
+await tick();
+ok(scans() === 1, 'no box score since: left until three hours on');
 
 console.log('\n-- too few games --');
 NOW = TIP[MAVS] - 8 * 3600e3;

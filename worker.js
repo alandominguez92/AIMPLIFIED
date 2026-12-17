@@ -16783,8 +16783,10 @@ function nbaCauseState(rows) {
   return { teams, players };
 }
 // Who on this team passes everything but tonight's number (pure): each with the
-// key teammates behind it. `inj` is the game's report, by ESPN id.
-function nbaCauseCandidates(st, team, inj) {
+// key teammates behind it. `inj` is the game's report, by ESPN id. With `anyListed`, a key
+// teammate who has missed his last games counts whether or not the report lists him: the Hot list
+// keeps those and reads tonight's report each time the page asks (nbaHotOuts).
+function nbaCauseCandidates(st, team, inj, anyListed = false) {
   const games = st.teams.get(team);
   if (!games) return [];
   const list = [...games.values()], report = inj || {}, tally = new Map();
@@ -16796,8 +16798,8 @@ function nbaCauseCandidates(st, team, inj) {
   const outs = [];
   for (const [id, s] of tally) {
     const missed = list.length - 1 - s.last;
-    if (s.n < NBA_CAUSE_KEY_GAMES || s.sum / s.n < NBA_CAUSE_KEY_MIN || missed < 1 || missed > NBA_CAUSE_OUT_MAX || !report[id]) continue;
-    outs.push({ id, name: (st.players.get(id) || {}).name || null, min: round1(s.sum / s.n), missed, status: report[id].f || report[id].s || null });
+    if (s.n < NBA_CAUSE_KEY_GAMES || s.sum / s.n < NBA_CAUSE_KEY_MIN || missed < 1 || missed > NBA_CAUSE_OUT_MAX || (!anyListed && !report[id])) continue;
+    outs.push({ id, name: (st.players.get(id) || {}).name || null, min: round1(s.sum / s.n), missed, status: report[id] ? report[id].f || report[id].s || null : null });
   }
   if (!outs.length) return [];
   const avg = (rs) => rs.reduce((a, r) => a + r.min, 0) / rs.length;
@@ -17136,6 +17138,14 @@ const NBA_HOTLIST_EARLY = 5;               // games for a player to be listed an
 const NBA_HOTLIST_PRIOR_GP = 20;           // last season's games, for its average to mean anything
 const NBA_HOTLIST_ROLE_MIN = 5;            // minutes a game above last season: a bigger role
 const NBA_HOTLIST_EVERY_MS = 3 * 3600e3;    // box scores come in overnight; this is for the report
+// Rebuilt soon after new box scores land too (2026-12-17, the owner's yes), not on the clock alone:
+// at most every half hour, while a night's games finish one by one.
+const NBA_BOX_READ_KEY = 'nba_box_read';    // feed_cache: { at } when a box score last came in
+const NBA_HOTLIST_AFTER_BOX_MS = 30 * 60e3;
+// The key teammates out tonight (pure), from the report as it stands: names, or null. The list
+// keeps who could be (`keys`); a late scratch or a late return shows when the report does
+// (2026-12-17, the owner's yes: it was the list's own report, up to three hours old).
+const nbaHotOuts = (keys, inj) => { const o = (keys || []).filter((k) => (inj || {})[k.id]).map((k) => k.name); return o.length ? o : null; };
 const NBA_HOTLIST_FLEX_BE = 54.2;                // what a 5-6 flex needs of a leg
 // What last season said of a run like each: 5+ in a row, priced legs, the Under's rate and
 // the sharp books' chance at that line, [rate, sharp, legs]. The live functions replayed over
@@ -17223,12 +17233,12 @@ function nbaHotList(box, allowed, games, now, priors) {
     const date = ptDateOf(Date.parse(g.commence));
     if (!rankers.has(date)) rankers.set(date, nbaHotRanker(allowed, date, ranksFrom));
     const rankOf = rankers.get(date);
-    const cause = new Map([g.homeAb, g.awayAb].flatMap((t) => nbaCauseCandidates(box, t, g.inj)).map((c) => [c.id, c.outs.map((o) => o.name).filter(Boolean)]));
+    const cause = new Map([g.homeAb, g.awayAb].flatMap((t) => nbaCauseCandidates(box, t, g.inj, true)).map((c) => [c.id, c.outs.filter((o) => o.name).map((o) => ({ id: o.id, name: o.name }))]));
     for (const [team, opp, oppName, isHome] of [[g.homeAb, g.awayAb, g.away, true], [g.awayAb, g.homeAb, g.home, false]]) {
       for (const c of nbaHotCandidates(box, rankOf, team, opp, null, NBA_HOTLIST_MARKETS)) {
         const markets = Object.entries(c.markets).filter(([, m]) => m.run >= NBA_HOT_RUN).map(([market, m]) => ({ market, run: m.run, rank: m.rank, of: rankOf(market, false).size,
           seasonAvg: m.seasonAvg, last5: m.last5, gp: box.players.get(c.id).games.length, ...hotBoxes(box.players.get(c.id).games.map((b) => nbaStat(b, market)), null, box.players.get(c.id).games.map((b) => b.opp)) }));
-        if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: cause.get(c.id) || null, role: null, markets });
+        if (markets.length) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, keys: cause.get(c.id) || null, outs: nbaHotOuts(cause.get(c.id), g.inj), role: null, markets });
       }
       for (const c of nbaHotEarlyRuns(box, priors, rankOf, team, opp)) players.push({ id: c.id, name: c.name, team, oppName, isHome, date, home: g.home, away: g.away, commence: g.commence, outs: null, role: c.role, markets: c.markets });
       // Cold players need ranks on 10 games, as the replay had them.
@@ -17240,7 +17250,14 @@ function nbaHotList(box, allowed, games, now, priors) {
 async function nbaHotListTick(env, now = Date.now()) {
   if (!env || !env.DB) return null;
   const hit = await loadFeedCache(env.DB, NBA_HOTLIST_KEY);
-  if (hit.present && hit.data && now - hit.data.builtAt < NBA_HOTLIST_EVERY_MS) return null;
+  if (hit.present && hit.data) {
+    const age = now - hit.data.builtAt;
+    if (age < NBA_HOTLIST_AFTER_BOX_MS) return null;
+    if (age < NBA_HOTLIST_EVERY_MS) {
+      const box = await loadFeedCache(env.DB, NBA_BOX_READ_KEY);
+      if (!(box.present && box.data && box.data.at > hit.data.builtAt)) return null;
+    }
+  }
   const byDay = await nbaInjuryDays(env.DB, [ptDateOf(now), ptDateOf(now + 86400e3)]);
   const games = [...byDay.values()].flat().filter((g) => Date.parse(g.commence) > now && g.homeAb && g.awayAb);
   if (!games.length) return null;
@@ -17270,6 +17287,9 @@ async function nbaHotBoard(db, legs, injDays, now) {
     if (p.date !== day) continue;
     const inj = nbaLegInjury({ spec: { sport: 'nba', playerId: p.id, date: p.date, market: p.markets[0].market }, teams: { home: p.home, away: p.away } }, report);
     if (inj && inj.out) continue;
+    // Lists built before 2026-12-17 kept only the names, on their own report.
+    const live = p.keys ? (report.get(p.date) || []).find((g) => g.homeAb === p.team || g.awayAb === p.team) : null;
+    const outs = live ? nbaHotOuts(p.keys, live.inj) : p.outs;
     const markets = p.markets.map((m) => {
       const r = read.get(`${p.id}|${m.market}`), l = logged.get(`${nbaName(p.name)}|${m.market}`);
       const line = r ? r.pp_line : l ? l.point : null, sharp = r ? r.sharp_under : l ? l.sharp_under : null;
@@ -17278,9 +17298,9 @@ async function nbaHotBoard(db, legs, injDays, now) {
       const tested = NBA_HOT_TESTED.includes(m.market);
       return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, lastSeason: m.lastSeason, last5: m.last5,
         line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), tested,
-        goesOn: tested ? nbaHotGoesOn(m) : null, read: !tested || early || m.lastSeason != null ? null : nbaHotRead(m.rank, cleared, !!p.outs) };
+        goesOn: tested ? nbaHotGoesOn(m) : null, read: !tested || early || m.lastSeason != null ? null : nbaHotRead(m.rank, cleared, !!outs) };
     }).sort((a, b) => soft(b) - soft(a) || b.run - a.run);
-    base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs: p.outs, role: p.role, inj: inj && inj.status ? inj : undefined, markets });
+    base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs, role: p.role, inj: inj && inj.status ? inj : undefined, markets });
   }
   // A bigger role isn't sorted down: replayed on last season it made no difference (2026-11-03).
   base.players.sort((a, b) => soft(b.markets[0]) - soft(a.markets[0]) || best(b) - best(a) || Date.parse(a.commence) - Date.parse(b.commence));
@@ -18205,6 +18225,7 @@ async function nbaBoxIngest(env, tonight = false) {
       read++;
     } catch (e) { /* next tick */ }
   }
+  if (read) await saveFeedCache(env.DB, NBA_BOX_READ_KEY, { at: Date.now() });
   const graded = await gradeNbaPp(env.DB, tonight);
   await gradePpProps(env.DB, 'nba', tonight).catch(() => null);
   return { read, graded };
