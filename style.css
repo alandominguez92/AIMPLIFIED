@@ -4684,6 +4684,10 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-hct > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .nb-hct h3 { margin:0; font-size:16px; font-weight:800; color:var(--textStrong); }
 .nb-hct span { font-size:13px; color:var(--text3); }
+/* A long one-word surname at 320px (2026-12-17: "Shayne Gostisbehere" ran 5px past his box on the
+   NHL tab): a point smaller on the narrowest phones, and a break inside the word only if still too long. */
+.nb-hct h3, .nb-cw h3 { overflow-wrap:anywhere; }
+@media (max-width:340px) { .nb-hct h3 { font-size:15px; } .nb-cw h3 { font-size:16px; } }
 .nb-pink { font-size:13px; font-weight:800; padding:4px 10px; border-radius:999px; background:color-mix(in srgb, var(--secHot) 20%, var(--card)); color:var(--secHot); }
 .nb-hc .rf-chip.rf-n { font-size:13px; font-weight:400; padding:4px 10px; color:var(--text); }
 .nb-h5 { margin:0; font-size:14px; color:var(--text); }
