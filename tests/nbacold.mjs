@@ -229,6 +229,10 @@ for (const team of Object.keys(OPP)) for (const id of new Set(played.filter((r) 
   for (const mk of COLD_MK) if (PP.has(`${id}|${mk}`) && leadOf(id, team, mk, PP.get(`${id}|${mk}`)) === 'under') underLong.push(`${gs[gs.length - 1].player} ${mk}`);
 }
 ok(want.some((x) => x.lead === 'over') && underLong.length >= 1, `the Over lead on this real slate; the Under would have been ${underLong.length} (${underLong.slice(0, 3).join(', ')}...)`);
+const clubsIn = new Map();
+for (const r of HISTORY) if (r.team) (clubsIn.get(r.game_id) || clubsIn.set(r.game_id, new Set()).get(r.game_id)).add(r.team);
+const opp10 = (id) => gamesOf(id).slice(-10).map((r) => [...clubsIn.get(r.game_id)].find((t) => t !== r.team) || null);
+ok(got.every((x) => JSON.stringify(x.o10) === JSON.stringify(opp10(x.id)) && x.o10.length === 10 && x.o10.every(Boolean)), `each cold run's last ten opponents, worked out here: ${got[0].name} ${got[0].o10.join(' ')}`);
 ok(got.every((x) => x.cleared === gamesOf(x.id).slice(-10).filter((r) => STAT[x.market](r) > x.line).length && x.last10.length === 10), 'each one\'s last ten against tonight\'s number, counted here');
 ok(cold.players.every((p) => { const m = minsOf(p.id); return p.min5 === round1(m.min5) && p.minBefore === (m.before == null ? null : round1(m.before)); }), 'his minutes, last five and the fifteen before, as worked out here');
 const hach = got.find((x) => x.name === 'Rui Hachimura' && x.lead === 'over');
@@ -334,7 +338,7 @@ let F;
 try {
   F = new Function('state', 'esc', 'nbNick', 'nbaNick', 'nbTime', 'avatarHtml', 'nbaCardInjTag', 'oppRowHtml', 'rfNum', 'nbGameOfTeam', 'rfHead', 'rfChip', 'PROP_STATS', 'propVals', 'propGames', 'ptDayOf',
     ['COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'nbColdHtml', 'nbColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'NBA_HOT_TOP',
-      'rfHotList', 'rfHotWhen', 'rfHotHtml'].map(lift).join('\n')
+      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml'].map(lift).join('\n')
     + '\nreturn { coldPlayers, nbColdHtml, rfHotHtml, hotColdSw };');
 } catch (e) { console.log(`  FAIL  the cold cards lift out of app.js (${e.message})`); fail++; }
 const rfHeadReal = new Function(`${lift('rfHead')}\nreturn rfHead;`)();

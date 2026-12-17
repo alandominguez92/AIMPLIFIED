@@ -1,7 +1,7 @@
 // The Picks refresh (2026-12-12, the owner's approved "Picks refresh" board, design/picks-*): the
 // page in the board's order, its tokens, and the parts it computes itself.
-//   - Hot players: today's PrizePicks lines on the NBA props read whose Over beat the line in the most
-//     of his last ten, six or more, one stat a player, the top three
+//   - Hot players (2026-12-17, the owner: match the NBA tab): the NBA tab's runs, five+ games in a row
+//     above his own average, soft teams first, with the chance at PrizePicks' number; the top three
 //   - Last night: the PrizePicks entry, the moneyline entry and the edge bets, a card each, every leg
 //     marked, each entry's units
 //   - a row's Chance where a sharp book prices the line, else its Edge (the cushion as a share of
@@ -20,6 +20,8 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g,
 const src = read('app.js'), css = read('style.css'), html = read('index.html');
 const PROPS = JSON.parse(read('tests/fixtures/nbaprops-20261212.json'));
 const PICKS = JSON.parse(read('tests/fixtures/picks-20261212.json'));
+// /api/nba-pp at 09:58 UTC Dec 17, 2026 (01:58 Pacific): its `hot`, the NBA tab's runs.
+const HOT = JSON.parse(read('tests/fixtures/nbapp-hot-20261217.json')).hot;
 let fail = 0;
 const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) fail++; };
 function closeFrom(text, at, isConst) {
@@ -50,53 +52,58 @@ const clockAt = (iso) => { const t = Date.parse(iso), D = Date; return class ext
 let F;
 try {
   F = new Function('state', 'esc', 'Date', 'nbaNick', 'avatarHtml',
-    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotList', 'rfHotWhen', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
+    ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'rfHotWhen', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
       'rfAm', 'rfUnits', 'AM', 'rfLastNightHtml', 'rfCushion', 'PP_BREAK_EVEN', 'pct0', 'pickIsTeam', 'rfMeasure',
       // The Hot/Cold switch (2026-12-16, tests/nbacold.mjs): no cold list here, so Hot as it was.
       'COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd'].map(lift).join('\n')
-    + '\nreturn { rfHotList, rfHotWhen, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
+    + '\nreturn { rfHotRuns, rfHotWhen, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
 } catch (e) { console.log(`  FAIL  the refresh lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
-const state = { props: { nba: PROPS }, entrySize: 2 };
+const state = { props: { nba: PROPS }, nbaHotPk: HOT, entrySize: 2 };
 const nick = (n) => String(n).split(' ').pop();
 // A logo or a face as a mark with the name (the faces' own checks are tests/faces.mjs).
 const avatar = (o) => `<span class="hs">${esc(o && (o.name || o.team) || '')}</span>`;
 const at = (iso) => F(state, esc, clockAt(iso), nick, avatar);
 
 console.log('\n-- 1. Hot players --');
-const A = at('2026-12-12T09:00:00Z');
-const hot = A.rfHotList(PROPS, Date.parse('2026-12-12T09:00:00Z'));
-console.log('        ' + hot.map((r) => `${r.p.name} ${r.s} Over ${r.line}: ${r.over} of 10 (${r.vals.join(' ')})`).join(' · '));
-// Counted again here, apart from the page's own loop: every line on the read, its last ten.
-const cols = PROPS.cols, count = [];
-for (const p of PROPS.players) {
-  const g = PROPS.games[p.g];
-  if (!g || Date.parse(g.commence) <= Date.parse('2026-12-12T09:00:00Z')) continue;
-  for (const [s, ln] of Object.entries(p.lines || {})) {
-    if (!ln || typeof ln.l !== 'number' || cols.indexOf(s) < 0) continue;
-    const v = p.log.map((r) => r[cols.indexOf(s)]).filter((x) => x != null).slice(-10);
-    if (v.length === 10) count.push({ k: p.k, over: v.filter((x) => x > ln.l).length });
-  }
-}
-const most = Math.max(...count.map((c) => c.over));
-ok(hot.length === 3, 'three players');
-ok(hot.every((r) => r.over === most && most === 8), `each the most any line on the read reached: ${most} of 10`);
-ok(new Set(hot.map((r) => r.p.k)).size === 3, 'one stat a player');
-ok(hot.every((r) => A.propVals(PROPS, r.p, r.s).slice(-10).filter((v) => v > r.line).length === r.over && r.vals.length === 10), 'each count is his last ten against today\'s PrizePicks line');
-ok(hot.every((r, i) => i === 0 || (hot[i - 1].c || 0) >= (r.c || 0)), 'a tie goes to the bigger cushion over the line');
-const H = A.rfHotHtml();
-ok(/<section class="rf-sec rf-hot"/.test(H) && (H.match(/class="rf-hc"/g) || []).length === 3 && /8 of 10/.test(text(H)), 'drawn as three cards, "8 of 10"');
+const A = at('2026-12-12T09:00:00Z'), AH = at('2026-12-17T09:58:00Z');
+const NOWH = Date.parse('2026-12-17T09:58:00Z');
+const hot = AH.rfHotRuns(HOT, NOWH);
+console.log('        ' + hot.slice(0, 5).map((x) => `${x.p.name} ${x.m.market} ${x.m.run} in a row v a ${x.m.third} team`).join(' · '));
+// Worked out here apart from the page's loop: soft and replayed first, then soft, then the rest, the tab's order within each.
+const softOf = (p) => p.markets.filter((m) => m.third === 'soft');
+const want = HOT.players.filter((p) => Date.parse(p.commence) > NOWH).map((p, i) => ({ p, i, k: softOf(p).some((m) => m.tested !== false) ? 0 : softOf(p).length ? 1 : 2 }))
+  .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.p.name);
+ok(hot.length === HOT.players.length && JSON.stringify(hot.map((x) => x.p.name)) === JSON.stringify(want), `every run the NBA tab lists (${hot.length}), soft teams first: ${want.slice(0, 3).join(', ')}`);
+ok(hot.every((x) => x.m.run >= 5 && (softOf(x.p).length ? x.m.third === 'soft' : true)), 'each card his run against a soft team where he has one');
+const scoot = hot.find((x) => x.p.name === 'Scoot Henderson');
+const H = AH.rfHotHtml(), HT = text(H);
+ok(scoot && scoot.m.market === 'reb' && scoot.m.read.rate === 55.9, 'Henderson: rebounds v a soft team, the Under 55.9% over two seasons (the tab\'s own figure)');
+const cards = H.split('<div class="rf-hc">').slice(1);
+ok(/<section class="rf-sec rf-hot"/.test(H) && cards.length === 3 && /Hot players/.test(HT) && /'Hot: five\+ games in a row above his own average'/.test(lift('rfHotHtml')), 'drawn as three cards, "Hot: five+ games in a row above his own average"');
+ok(!/ of 10<\/b>|Over \d/.test(H), 'no "n of 10, Over the line": that read as an Over');
+ok(text(cards[0]).includes('Scoot Henderson') && text(cards[0]).includes('Rebounds · 10 in a row above avg') && text(cards[0]).includes('1,019 priced legs over two seasons') && text(cards[0]).includes('~56% Under at PP') && /class="hr-tag"/.test(cards[0]) && text(cards[0]).includes('Under lean · '),
+  'Henderson: "~56% Under at PP", the Under lean tagged (it clears 54.2)');
+const even = hot.slice(0, 3).find((x) => { const r = x.m.read; return r && r.rate < 54.2; });
+ok(!even || text(cards[hot.indexOf(even)]).includes('About even: short of the 54.2% a flex needs'), 'a chance short of a flex says so, untagged');
+ok(/A lead, not a pick\. By the time a run shows, PrizePicks' number has usually caught up: the Under is the side that leaned/.test(HT), 'and says the Under is the side that leaned');
+ok(/data-action="rf-hot-all" data-side="hot" aria-expanded="false">Show every hot player \(12\) ▾/.test(H), 'the rest behind "Show every hot player (12)"');
+const Ho = F({ ...state, rfHotAll: true }, esc, clockAt('2026-12-17T09:58:00Z'), nick, avatar).rfHotHtml();
+const untested = hot.find((x) => x.m.tested === false && !softOf(x.p).some((m) => m.tested !== false));
+ok(Ho.split('<div class="rf-hc">').length - 1 === 12 && untested && text(Ho).includes('Not replayed on this stat: no side'), `opened: all twelve, an untested stat (${untested && untested.p.name}) with no side`);
 ok(!/data-action="leg-add"/.test(H), 'a look, not a pick: no star');
+ok(/oppRowHtml\(m\.o10, 'nba'\)/.test(lift('rfHotRunCardHtml')), 'the clubs he played under his last ten');
 // The day he plays (2026-12-14, the owner's "add the day they are playing"): each card under his team line.
 const T = '(?:1[0-2]|[1-9]):[0-5]\\d\\s?[AP]M';
 const whens = [...H.matchAll(/<span class="rf-hw">([^<]*)<\/span>/g)].map((m) => m[1]);
-ok(whens.length === 3 && whens.every((w, i) => w === A.rfHotWhen(hot[i].g.commence) && new RegExp(`^Today ${T}$`).test(w)), `each card says when he plays: ${whens.join(' · ')}`);
-const g0 = hot[0].g.commence, d = (h) => new Date(Date.parse(g0) + h * 3600e3).toISOString();
-ok(new RegExp(`^Tomorrow ${T}$`).test(A.rfHotWhen(d(24))) && new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${T}$`).test(A.rfHotWhen(d(48))) && !/^(Today|Tomorrow)/.test(A.rfHotWhen(d(48))),
-  `a later day by name: ${A.rfHotWhen(d(24))} · ${A.rfHotWhen(d(48))}`);
+ok(whens.length === 3 && whens.every((w, i) => w === AH.rfHotWhen(hot[i].p.commence) && new RegExp(`^Today ${T}$`).test(w)), `each card says when he plays: ${whens.join(' · ')}`);
+const g0 = hot[0].p.commence, d = (h) => new Date(Date.parse(g0) + h * 3600e3).toISOString();
+ok(new RegExp(`^Tomorrow ${T}$`).test(AH.rfHotWhen(d(24))) && new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${T}$`).test(AH.rfHotWhen(d(48))) && !/^(Today|Tomorrow)/.test(AH.rfHotWhen(d(48))),
+  `a later day by name: ${AH.rfHotWhen(d(24))} · ${AH.rfHotWhen(d(48))}`);
 ok(A.rfHotWhen('') === '' && A.rfHotWhen(null) === '', 'no start, nothing said');
 ok(/\.rf-hh > div:first-child \.rf-hw \{[^}]*color:var\(--text2\)[^}]*white-space:nowrap/.test(css), 'set apart from the team line, kept on one line');
-ok(at('2026-12-13T08:00:00Z').rfHotList(PROPS, Date.parse('2026-12-13T08:00:00Z')).length === 0, 'once the games have started, nobody');
-ok(at('2026-12-12T09:00:00Z').rfHotHtml.call(null) !== '' && F({ props: {} }, esc, clockAt('2026-12-12T09:00:00Z'), nick, avatar).rfHotHtml() === '', 'and no section before the read is in');
+ok(AH.rfHotRuns(HOT, Date.parse('2026-12-18T03:00:00Z')).length === 0, 'once the games have started, nobody');
+ok(AH.rfHotRuns({ ...HOT, ready: false }, NOWH).length === 0 && F({ props: {} }, esc, clockAt('2026-12-17T09:58:00Z'), nick, avatar).rfHotHtml() === '', 'and no section before the runs are in');
+ok(/const nbaHot = state\.sport === 'picks' && \(!state\.nbaHotPkAt \|\| Date\.now\(\) - state\.nbaHotPkAt > 300e3\) \? fetchJson\('\/api\/nba-pp'\)/.test(src) && /if \(pp && pp\.hot\) \{ state\.nbaHotPk = pp\.hot;/.test(src), 'Picks reads /api/nba-pp every five minutes, the NBA tab\'s read fills the same copy');
 
 console.log('\n-- 2. Last night --');
 const ln = A.rfLastNightHtml(PICKS.record.history, PICKS.edgeRecord, false), lt = text(ln);

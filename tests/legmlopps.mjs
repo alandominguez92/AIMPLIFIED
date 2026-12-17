@@ -88,7 +88,7 @@ ok(/\+ legMlHtml\(x\);/.test(liftFrom(src, 'rfRowHtml', '  ')) && /rfL10Opps\(l,
 ok(/\$\{rfDkHtml\(x\)\}\$\{legMlHtml\(x\)\}/.test(liftFrom(src, 'rfBestHtml', '  ')), "Today's best leg: beside DraftKings' price");
 ok(/const dk = rfDkHtml\(x\) \+ legMlHtml\(x\);/.test(liftFrom(src, 'nbCardHtml', '  ')), 'the NBA, NHL and NFL Top legs cards: beside DraftKings\' price');
 ok(/oppRowHtml\(trendOppsOf\(t\), sport, 'tb'\)/.test(liftFrom(src, 'trendBarsHtml', '  ')), 'the Squares setting\'s boxes');
-ok(/oppRowHtml\(r\.opps, 'nba'\)/.test(liftFrom(src, 'rfHotHtml', '  ')) && /opps: propGames\(d, p, s\)\.slice\(-10\)/.test(liftFrom(src, 'rfHotList', '  ')), "Picks' Hot players");
+ok(/oppRowHtml\(m\.o10, 'nba'\)/.test(liftFrom(src, 'rfHotRunCardHtml', '  ')) && /oppRowHtml\(m\.o10, 'nba'\)/.test(liftFrom(src, 'rfColdCardHtml', '  ')), "Picks' Hot and Cold players (the runs' o10, 2026-12-17)");
 ok(/oppRowHtml\(m\.o10, nbSp\)/.test(liftFrom(src, 'nbHotCardHtml', '  ')) && /oppRowHtml\(m\.o10, sport, 'tb'\)/.test(liftFrom(src, 'hotBoxesHtml', '  ')), 'the tabs\' Hot cards');
 ok(/\.opp-row \{ --opp-n:10; display:grid; grid-template-columns:repeat\(var\(--opp-n\)/.test(css), 'a column a game, as the row above it');
 

@@ -160,6 +160,12 @@ ok(hot && hot.ready === true && hot.teamsReady === 30, `ready: ${hot && hot.team
 const wantMavs = expectedFor(MAVS, { DAL: 'UTAH', UTAH: 'DAL' });
 console.log(`  ${flat(hot).map((x) => `${x.name} ${x.market} ${x.run} in a row, ${x.pos} of ${x.of} (${x.third})`).join(' | ')}`);
 ok(wantMavs.length >= 8 && JSON.stringify(flat(hot).map(key).sort()) === JSON.stringify(wantMavs.map(key).sort()), `every run of 5+ in Jazz @ Mavericks, its rank, worked out the long way: ${wantMavs.length} of them`);
+const clubsIn = new Map();
+for (const r of HISTORY) if (r.team) (clubsIn.get(r.game_id) || clubsIn.set(r.game_id, new Set()).get(r.game_id)).add(r.team);
+const opp10 = (id) => gamesOf(id).slice(-10).map((r) => [...clubsIn.get(r.game_id)].find((t) => t !== r.team) || null);
+// The clubs he played, under the boxes (2026-12-17, the owner: "show the teams they played against").
+ok(flat(hot).length >= 8 && flat(hot).every((x) => JSON.stringify(x.o10) === JSON.stringify(opp10(x.id))) && flat(hot).every((x) => x.o10.length === x.last10.length && x.o10.every(Boolean)),
+  `each run's last ten opponents, the other club in each box score: ${flat(hot)[0].name} ${flat(hot)[0].o10.join(' ')}`);
 const marshall = of(hot, 'Naji Marshall', 'pts');
 ok(marshall.pos === 1 && marshall.third === 'soft' && marshall.run === 5 && marshall.last5 === 18.4 && marshall.seasonAvg === 13.8, 'Marshall: 5 in a row, 18.4 over five against 13.8, and Utah allows the most points');
 const player = hot.players.find((p) => p.name === 'Naji Marshall');

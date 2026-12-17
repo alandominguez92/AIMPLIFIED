@@ -4716,6 +4716,8 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .cd-rc .rf-hn b { color:var(--secCold); }
 .cd-rc .cd-tag { margin-top:6px; }
 .cd-none { color:var(--text3); }
+/* Picks' hot run that clears a flex's bar (2026-12-17): the cold tag's shape, in the hot pink. */
+.hr-tag { align-self:flex-start; margin-top:6px; font-size:13px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--secHot); color:var(--textStrong); }
 /* The NHL board (2026-12-12): the record line under the title, and a run with no side. */
 .nb-rec { font-size:14px; color:var(--text2); }
 .nb-rec > * { margin:0; }

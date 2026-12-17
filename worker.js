@@ -16979,8 +16979,16 @@ async function gradeNbaLog(env, now, table) {
   return graded;
 }
 // The log's four stats; the Hot card asks for every one (`all`, 2026-11-18). Same rows either way.
-const nbaSeasonBoxRows = async (db, all = false) => (await db.prepare(`SELECT game_id, date, player_id, player, team, min, ${all ? NBA_BOX_STATS.join(', ') : 'pts, reb, ast, threes'} FROM nba_box WHERE season_type IN (2,3) AND dnp = 0 AND date >= ? ORDER BY date, game_id`)
-  .bind(NBA_SEASON_FROM).all()).results;
+const nbaSeasonBoxRows = async (db, all = false) => nbaRowsWithOpp((await db.prepare(`SELECT game_id, date, player_id, player, team, min, ${all ? NBA_BOX_STATS.join(', ') : 'pts, reb, ast, threes'} FROM nba_box WHERE season_type IN (2,3) AND dnp = 0 AND date >= ? ORDER BY date, game_id`)
+  .bind(NBA_SEASON_FROM).all()).results);
+// Each row's opponent (2026-12-17, the owner: the hot and cold cards "show the teams they played
+// against"): nba_box keeps none, so the other club in the same game, from the rows already read.
+function nbaRowsWithOpp(rows) {
+  const clubs = new Map();
+  for (const r of rows || []) if (r.team) (clubs.get(r.game_id) || clubs.set(r.game_id, new Set()).get(r.game_id)).add(r.team);
+  for (const r of rows || []) r.opp = [...(clubs.get(r.game_id) || [])].find((t) => t !== r.team) || null;
+  return rows;
+}
 async function nbaCauseTick(env, now = Date.now()) {
   if (!env || !env.DB) return null;
   await ensureNbaCauseSchema(env.DB);
