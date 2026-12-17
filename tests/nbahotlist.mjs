@@ -173,7 +173,7 @@ ok(atFeed && atFeed.commence === '2027-01-16T01:40:00Z' && FEED_EVENTS.events.so
   `with the feed's events list kept, its 5:40 tip, as the tables beside the card show (${atFeed && atFeed.commence})`);
 S.sq.prepare("DELETE FROM feed_cache WHERE key = 'nba_pp_events:reg'").run();
 ok(marshall.line === null && marshall.cleared === null && marshall.sharp === null, 'no number read yet, and none made up');
-ok(marshall.read.side === 'Under' && marshall.read.rate === 57 && marshall.read.sharp === 50.5 && marshall.read.n === 741 && marshall.read.clears === true, 'until there is one: what soft teams went, the Under 57.0% to the sharp books 50.5');
+ok(marshall.read.side === 'Under' && marshall.read.rate === 55.9 && marshall.read.sharp === 50.4 && marshall.read.n === 1019 && marshall.read.clears === true, 'until there is one: what soft teams went over two seasons, the Under 55.9% to the sharp books 50.4');
 // A chance on each run (2026-11-03): the table typed out here, each run's games counted here.
 const floor5 = (v) => Math.floor(v / 5) * 5;
 const goesLong = (x) => {
@@ -191,7 +191,7 @@ ok([[15, 12], [15, 16], [25, 12], [25, 14], [25, 16], [50, 12], [50, 14], [50, 1
 ok(goesOnOf({ market: 'pts', last5: 20, seasonAvg: 10 }) === null, 'a list built before this has no games to go by: no percentage, not a wrong one');
 ok(goesOnOf({ market: 'pts', gp: 8, last5: 20, seasonAvg: 10 }) === null && goesOnOf({ market: 'threes', last5: 1, lastSeason: 0 }) === null, 'nor under 10 games on his own average, nor against an average of nothing');
 const williams = of(hot, 'Cody Williams', 'pts_ast');
-ok(williams.third === 'middle' && williams.read.rate === 53.5 && williams.read.clears === false, 'Williams against the middle third: the Under 53.5%, short of what a flex needs');
+ok(williams.third === 'middle' && williams.read.rate === 53.2 && williams.read.clears === false, 'Williams against the middle third: the Under 53.2%, short of what a flex needs');
 const softFirst = hot.players.map((p) => p.markets[0].third === 'soft');
 ok(softFirst[0] && softFirst.every((x, i) => !i || softFirst[i - 1] >= x), 'soft teams first');
 ok(hot.players[0].name === 'Cody Williams' && hot.players[0].markets[0].run === 8, 'the longest run leads: Williams, 8 in a row');
@@ -237,12 +237,12 @@ const onHot = logged.map((r) => ({ r, x: of(hot, r.player, r.market) }));
 ok(logged.length >= 8 && onHot.every(({ r, x }) => x && x.line === r.pp_line && x.sharp === r.sharp_under && x.cleared === clearedOf(r.player, r.market, r.pp_line)), `each run the read found: the number, the sharp chance, and how often he cleared it, counted the long way (${logged.length})`);
 const mPts = of(hot, 'Naji Marshall', 'pts'), mPra = of(hot, 'Naji Marshall', 'pra');
 console.log(`  Marshall pts ${mPts.line}: ${mPts.cleared} of 10, read ${JSON.stringify(mPts.read)} | pra ${mPra.line}: ${mPra.cleared} of 10, ${JSON.stringify(mPra.read)}`);
-ok(mPts.line === 13 && mPts.cleared === 7 && mPts.read.side === 'Under' && mPts.read.rate === 53.5 && mPts.read.sharp === 50.6 && mPts.read.clears === false, 'Marshall at 13 points, cleared 7 of 10: a soft team, still clearing it: Under 53.5%, short of a flex');
-ok(mPra.cleared === 3 && mPra.read.rate === 59.3 && mPra.read.sharp === 50.4 && mPra.read.clears === true, 'Marshall at his PRA number, 3 of 10: the number has caught up: Under 59.3% to 50.4');
+ok(mPts.line === 13 && mPts.cleared === 7 && mPts.read.side === 'Under' && mPts.read.rate === 52 && mPts.read.sharp === 50.4 && mPts.read.clears === false, 'Marshall at 13 points, cleared 7 of 10: a soft team, still clearing it: Under 52.0%, short of a flex');
+ok(mPra.cleared === 3 && mPra.read.rate === 58.7 && mPra.read.sharp === 50.4 && mPra.read.clears === true, 'Marshall at his PRA number, 3 of 10: the number has caught up: Under 58.7% to 50.4');
 const wPts = of(hot, 'Cody Williams', 'pts');
-ok(wPts.cleared === 0 && wPts.third === 'middle' && wPts.read.rate === 58.5 && wPts.read.sharp === 50.8, 'Williams 0 of 10 against the middle: Under 58.5% to 50.8');
+ok(wPts.cleared === 0 && wPts.third === 'middle' && wPts.read.rate === 57.9 && wPts.read.sharp === 50.6, 'Williams 0 of 10 against the middle: Under 57.9% to 50.6');
 const nPts = of(hot, 'Jusuf Nurkic', 'pts');
-ok(nPts.third === 'middle' && nPts.cleared === 9 && nPts.read.side === null && nPts.read.rate === 48.5 && nPts.read.sharp === 50.3, 'Nurkic 9 of 10 against the middle: no side at all, the Under 48.5% to 50.3');
+ok(nPts.third === 'middle' && nPts.cleared === 9 && nPts.read.side === null && nPts.read.rate === 48.4 && nPts.read.sharp === 50.3, 'Nurkic 9 of 10 against the middle: no side at all, the Under 48.4% to 50.3');
 ok(!/hotRun/.test(fs.readFileSync(BOARD + '/app.js', 'utf8')), 'the log\'s record stays off the page');
 
 console.log('\n-- tonight\'s number: the PrizePicks log, hours earlier, on rebounds --');
@@ -258,7 +258,7 @@ const logRow = (eventId, name, team, id, home, away, commence) => S.sq.prepare(`
 logRow(MAVS_EVENT, 'Daniel Gafford', 'DAL', gafford.id, 'Dallas Mavericks', 'Utah Jazz', '2027-01-16T01:40:00Z');
 const gReb = of((await get('/api/nba-pp')).hot, 'Daniel Gafford', 'reb');
 ok(gReb.line === ppRow.first.line && gReb.cleared === clearedOf('Daniel Gafford', 'reb', ppRow.first.line), `his rebounds number from the log, ${gReb.line}, cleared ${gReb.cleared} of 10, counted the long way`);
-ok(gReb.third === 'soft' && gReb.cleared >= 6 && gReb.read.rate === 53.5, 'and what last season said of that: a soft team, still clearing it');
+ok(gReb.third === 'soft' && gReb.cleared >= 6 && gReb.read.rate === 52, 'and what two seasons said of that: a soft team, still clearing it');
 ok(S.oddsCalls === 0, 'still no odds call');
 
 console.log('\n-- on the newest report --');
@@ -299,7 +299,7 @@ const withLine = (await get('/api/nba-pp')).hot;
 const lReb = of(withLine, 'Jock Landale', 'reb');
 console.log(`  Landale reb ${lReb.line}: ${lReb.cleared} of 10, ${lReb.third}, ${JSON.stringify(lReb.read)}`);
 ok(lReb.cleared === clearedOf('Jock Landale', 'reb', ppRow.first.line) && lReb.cleared >= 6, `a number he has been clearing, ${lReb.cleared} of 10, counted the long way`);
-ok(lReb.read.side === 'Over' && lReb.read.rate === 56.5 && lReb.read.sharp === 49.8 && lReb.read.n === 168 && lReb.read.clears === true, 'with the cause behind him, the Over: 56.5% to 49.8');
+ok(lReb.read.side === 'Over' && lReb.read.rate === 53.5 && lReb.read.sharp === 49.7 && lReb.read.n === 213 && lReb.read.clears === false, 'with the cause behind him, the Over over two seasons: 53.5% to 49.7, short of a flex (2024-25 went 42.2)');
 const overPayload = withLine;
 const noCause = flat(withLine).filter((x) => !x.player.outs && x.cleared != null && x.tested !== false);
 ok(noCause.length > 0 && noCause.every((x) => x.read.side !== 'Over'), 'no cause, no Over: Marshall at 7 of 10 above had the Under, Nurkic at 9 no side');
@@ -376,12 +376,12 @@ ok(/Naji Marshall/.test(html) && /<b class="tc-team">DAL<\/b> · v Jazz · 5:40 
 ok(/<b>Points<\/b> · 5 in a row · 18\.4 last five, 13\.8 season/.test(html), 'the run, against his season');
 ok(/Jazz allow the most points/.test(html) && /soft team/.test(html), 'the opponent in plain words');
 ok(/PP 13 · cleared it 7 of his last 10/.test(html), 'the number and how often he cleared it');
-ok(/Chance at PrizePicks' number: Under about 54%<\/span>/.test(html) && /tick: a flex needs <b>54\.2%<\/b> · sharp books 50\.6/.test(html), 'a side short of break-even says so');
+ok(/Chance at PrizePicks' number: Under about 52%<\/span>/.test(html) && /tick: a flex needs <b>54\.2%<\/b> · sharp books 50\.4/.test(html), 'a side short of break-even says so');
 ok(/Chance at PrizePicks' number: <b>Under about 59%<\/b><\/span>/.test(html) && /tick: a flex needs <b>54\.2%<\/b> · sharp books 50\.4/.test(html), 'and one past it leans');
 // A bar on the chance (2026-11-03, the owner's call): the fill the chance, the tick what a flex needs.
 const barAfter = (h, said) => { const i = h.indexOf(said); return i < 0 ? '' : (h.slice(i).match(/<span class="uz" style="width:[\d.]+%"><\/span><span class="tick" style="left:[\d.]+%">/) || [''])[0]; };
-ok(barAfter(html, '<b>Under about 59%</b>').includes('width:59.3%') && barAfter(html, '<b>Under about 59%</b>').includes('left:54.2%'), 'the bar fills past the tick when the chance clears it');
-ok(barAfter(html, 'Under about 54%</span>').includes('width:53.5%') && barAfter(html, 'Under about 54%</span>').includes('left:54.2%'), 'and stops short when it does not');
+ok(barAfter(html, '<b>Under about 59%</b>').includes('width:58.7%') && barAfter(html, '<b>Under about 59%</b>').includes('left:54.2%'), 'the bar fills past the tick when the chance clears it');
+ok(barAfter(html, 'Under about 52%</span>').includes('width:52%') && barAfter(html, 'Under about 52%</span>').includes('left:54.2%'), 'and stops short when it does not');
 ok((html.match(/class="bmini"/g) || []).length === (html.match(/class="hot-mk"/g) || []).length, 'a bar on every run shown');
 ok(/With 10\+ games, last season's November and December landed about 4 points under the chance shown/.test(html), 'and it says those months ran lower');
 ok(/Run goes on: about <b>\d+%<\/b>/.test(html) && (html.match(/Run goes on:/g) || []).length === (html.match(/class="hot-mk"/g) || []).length, 'each run shown says how often runs like it went on');
@@ -396,9 +396,9 @@ state.nbaHotAll = true;
 html = card();
 ok(liCount(html) === payload.players.length, `the tap: all ${payload.players.length}`);
 ok(/<b>Points<\/b>/.test(liOf(html, 'Cody Williams')) && /Soft teams only/.test(html), 'his every run, and the way back');
-ok(/Chance at PrizePicks' number: about even, the Under about 49%<\/span>/.test(liOf(html, 'Jusuf Nurkic')) && /width:48\.5%/.test(liOf(html, 'Jusuf Nurkic')) && /sharp books 50\.3/.test(liOf(html, 'Jusuf Nurkic')), 'no side says so');
+ok(/Chance at PrizePicks' number: about even, the Under about 48%<\/span>/.test(liOf(html, 'Jusuf Nurkic')) && /width:48\.4%/.test(liOf(html, 'Jusuf Nurkic')) && /sharp books 50\.3/.test(liOf(html, 'Jusuf Nurkic')), 'no side says so');
 state.nbaPp.hot = overPayload;
-ok(/Chance at PrizePicks' number: <b>Over about 57%<\/b><\/span>/.test(liOf(card(), 'Jock Landale')) && /sharp books 49\.8 · minutes up, Ja Morant out/.test(liOf(card(), 'Jock Landale')), 'the Over names who is behind it');
+ok(/Chance at PrizePicks' number: Over about 54%<\/span>/.test(liOf(card(), 'Jock Landale')) && /sharp books 49\.7 · minutes up, Ja Morant out/.test(liOf(card(), 'Jock Landale')), 'the Over names who is behind it');
 ok(/Memphis|<b class="tc-team">MEM<\/b> · @ Magic/.test(liOf(card(), 'Jock Landale')), 'and an away game reads @');
 state.nbaHotAll = false;
 state.nbaPp.hot = { ...payload, ready: false, early: true, gamesNeeded: 5, teamsReady: 12, players: [] };

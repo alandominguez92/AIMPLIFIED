@@ -176,8 +176,10 @@ function expectCold(lines, last = new Map(), teams = Object.keys(OPP), outIds = 
       for (const mk of COLD_MK) {
         const line = lines.has(`${id}|${mk}`) ? lines.get(`${id}|${mk}`) : null;
         if (line == null && !last.has(`${id}|${mk}`)) continue;
-        const run = coldRunOf(id, mk), lead = leadOf(id, team, mk, line);
-        if (run < 5 && lead !== 'under') continue;
+        // Since 2026-12-17 the Under lead (it failed on 2024-25) is logged, never shown: the card lists
+        // runs of 5+ and tags the Over alone.
+        const run = coldRunOf(id, mk), lead = leadOf(id, team, mk, line) === 'over' ? 'over' : null;
+        if (run < 5) continue;
         out.push({ id, name: gs[gs.length - 1].player, mk, run, lead, line, ...posOf(OPP[team], mk) });
       }
     }
@@ -221,20 +223,23 @@ cold = (await get('/api/nba-pp')).cold;
 const want = expectCold(PP), got = flatC(cold);
 console.log(`  ${got.filter((x) => x.lead).map((x) => `${x.name} ${x.market} ${x.lead} (run ${x.run}, ${x.cleared} of 10 v ${x.line}, ${x.pos}/${x.of})`).join(' | ')}`);
 ok(want.length >= 15 && same(got, want), `every listed run and lead, worked out the long way: ${want.length} (${want.filter((x) => x.lead === 'over').length} Over, ${want.filter((x) => x.lead === 'under').length} Under)${same(got, want) ? '' : ' -- ' + diff(got, want)}`);
-ok(want.some((x) => x.lead === 'over') && want.some((x) => x.lead === 'under'), 'both leads on this real slate');
+const underLong = [];
+for (const team of Object.keys(OPP)) for (const id of new Set(played.filter((r) => r.team === team).map((r) => r.player_id))) {
+  const gs = gamesOf(id); if (gs[gs.length - 1].team !== team || gs.length < 10 || minsOf(id).min5 < 20) continue;
+  for (const mk of COLD_MK) if (PP.has(`${id}|${mk}`) && leadOf(id, team, mk, PP.get(`${id}|${mk}`)) === 'under') underLong.push(`${gs[gs.length - 1].player} ${mk}`);
+}
+ok(want.some((x) => x.lead === 'over') && underLong.length >= 1, `the Over lead on this real slate; the Under would have been ${underLong.length} (${underLong.slice(0, 3).join(', ')}...)`);
 ok(got.every((x) => x.cleared === gamesOf(x.id).slice(-10).filter((r) => STAT[x.market](r) > x.line).length && x.last10.length === 10), 'each one\'s last ten against tonight\'s number, counted here');
 ok(cold.players.every((p) => { const m = minsOf(p.id); return p.min5 === round1(m.min5) && p.minBefore === (m.before == null ? null : round1(m.before)); }), 'his minutes, last five and the fifteen before, as worked out here');
 const hach = got.find((x) => x.name === 'Rui Hachimura' && x.lead === 'over');
 ok(hach && hach.player.minBefore === 31.5 && hach.player.min5 === 27.2, `Hachimura: 6 below his average, minutes 31.5 to 27.2: the Over lead (${hach && hach.market})`);
-const underOnly = got.filter((x) => x.lead === 'under' && x.run < 5);
-ok(got.filter((x) => x.lead === 'under').every((x) => x.third === 'tough' && x.cleared <= 2 && x.line > x.seasonAvg - 0.05), 'every Under lead: the tough third, 0-2 of ten, the number above his average');
-ok(underOnly.length >= 1, `the Under lead needs no run: ${underOnly.map((x) => `${x.name} ${x.market} (${x.run} in a row)`).join(', ')}`);
+ok(!got.some((x) => x.lead === 'under') && got.every((x) => x.run >= 5), 'no Under tag, and no one listed for it alone: every one a run of 5+');
 const leadFirst = cold.players.map((p) => !!p.markets[0].lead);
 ok(leadFirst[0] && leadFirst.every((x, i) => !i || leadFirst[i - 1] >= x), 'players with a lead first');
 ok(cold.players.every((p) => p.markets.every((m, i, a) => !i || !!a[i - 1].lead >= !!m.lead)), 'and each player\'s lead ahead of his other runs');
 const alone = await get('/api/nba-cold');
 ok(JSON.stringify(alone.players) === JSON.stringify(cold.players), 'Picks\' own route answers the same list');
-ok(cold.rates.over.join() === '57.5,49.6,351' && cold.rates.under.join() === '60.9,50.6,606' && cold.rates.none.join() === '52,50.4,1451', 'last season\'s three rates, as the replay found them');
+ok(cold.rates.over.join() === '57,49.7,445' && cold.rates.under === undefined && cold.rates.none.join() === '51,50.3,1897', 'two seasons\' rates: the Over 57.0 v 49.7 (445), a run alone 51.0 v 50.3 (1,897), no Under');
 
 console.log('\n-- 3. before tonight\'s number: his last one, dated --');
 const lastPick = LIST.cold.flatMap((p) => p.markets.filter((m) => m.run >= 5 && !PP.has(`${p.id}|${m.market}`)).map((m) => ({ p, m })))
@@ -243,7 +248,7 @@ S.sq.prepare("INSERT OR REPLACE INTO feed_cache (key, data, updated_at) VALUES (
 cold = (await get('/api/nba-pp')).cold;
 const dated = flatC(cold).find((x) => x.id === lastPick.p.id && x.market === lastPick.m.market);
 ok(dated && dated.line === null && dated.lastLine.l === lastPick.m.seasonAvg + 0.5 && dated.lastLine.d === '2027-01-13'
-  && dated.cleared === gamesOf(dated.id).slice(-10).filter((r) => STAT[dated.market](r) > dated.lastLine.l).length && dated.lead === leadOf(dated.id, dated.team, dated.market, null),
+  && dated.cleared === gamesOf(dated.id).slice(-10).filter((r) => STAT[dated.market](r) > dated.lastLine.l).length && dated.lead === (leadOf(dated.id, dated.team, dated.market, null) === 'over' ? 'over' : null),
   `${lastPick.p.name} ${lastPick.m.market}: listed on Jan 13's number, his last ten held against it, no Under lead without tonight's (${dated && dated.lead})`);
 ok(same(flatC(cold).filter((x) => !(x.id === dated.id && x.market === dated.market)), want), 'no one else moved');
 
@@ -345,13 +350,12 @@ const cards = H.split('<article class="nb-hc cd-hc">').slice(1);
 ok(cards.length === Math.min(5, onList.length) && onList.length > 5 && new RegExp(`Show every cold player \\(${onList.length}\\) ▾`).test(HT), `the top five, the rest behind "Show every cold player (${onList.length})"`);
 const shownP = onList.slice(0, 5);
 ok(cards.every((c, i) => { const m = shownP[i].markets[0], t = txt(c);
-  return (m.lead ? /class="cd-tag"/.test(c) && t.includes(m.lead === 'over' ? 'Over lean · minutes down' : 'Under lean · tough defense') : !/cd-tag/.test(c))
-    && t.includes(m.lead === 'over' ? 'Over at PP number ~58%' : m.lead === 'under' ? 'Under at PP number ~61%' : 'Under at PP number ~52%'); }), 'a lean tag only where a lead applies, its rate beside it, and ~52% where none does');
+  return (m.lead ? /class="cd-tag"/.test(c) && t.includes('Over lean · minutes down') : !/cd-tag/.test(c)) && !t.includes('Under lean')
+    && t.includes(m.lead === 'over' ? 'Over at PP number ~57%' : 'Under at PP number ~51%') && t.includes('over two seasons'); }), 'the Over tag only where it applies, ~57% beside it, ~51% where none does, over two seasons; no Under tag');
 const c0 = txt(cards[0]), p0 = shownP[0], m0 = p0.markets[0];
 ok(c0.includes(`${p0.name}`) && c0.includes(`${m0.run} below his average`) && c0.includes(`Minutes ${p0.minBefore} → ${p0.min5}`) && c0.includes(`Last 10 v the ${m0.line} line: ${m0.cleared} over`), `${p0.name}: the run, his minutes, his last ten against tonight's number`);
-const under0 = onList.find((p) => p.markets[0].lead === 'under' && p.markets[0].run < 5);
 const allH = txt(F({ nbaCold: COLD, props: {}, nbaColdAll: true }, esc2, nick, nick, () => '4:10 PM', (o) => `<span class="hs">${esc2(o.name)}</span>`, () => '', () => '', (v) => String(v), () => null, rfHeadReal, rfChipReal, { nba: {} }, () => [], () => [], (t) => t).nbColdHtml('all', [], null));
-ok(under0 && allH.includes(`${under0.markets[0].cleared} of 10 over the line`) && /Show the top 5 ▴/.test(allH), `opened: all of them, and ${under0 && under0.name} listed for the Under lead alone, "${under0 && under0.markets[0].cleared} of 10 over the line"`);
+ok((allH.match(/\d+ below his average/g) || []).length === onList.length && !/of 10 over the line/.test(allH) && /Show the top 5 ▴/.test(allH) && !/Under lean/.test(allH), `opened: all ${onList.length} of them, each on a run, none listed for the Under alone`);
 const R = PG.rfHotHtml(), RT = txt(R);
 ok(/rf-c-cold/.test(R) && /Hot and cold/.test(RT) && (R.match(/class="rf-hc cd-rc"/g) || []).length === 3 && /data-where="picks" data-side="cold" aria-pressed="true"/.test(R), 'Picks: no hot player read yet, so the cold side: three compact cards and the switch');
 ok(RT.includes(`${onList[0].name}`) && RT.includes(`${onList[0].markets[0].cleared} of 10`) && RT.includes(`Over ${onList[0].markets[0].line}`), 'each "n of 10, Over the line", as the Hot cards say it');

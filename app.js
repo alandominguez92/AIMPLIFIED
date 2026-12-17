@@ -7623,10 +7623,10 @@
   }
   // ---- Cold players (2026-12-16, the owner: "go with the hot/cold switch, build it") ----
   // The worker's list (nbaColdBoard): 5+ games in a row below his own average, and those cold against
-  // tonight's number in the one place last season leaned. Two leads only, each tagged where it applies:
-  // minutes down 4+ (the Over) and 0-2 of ten against a top-ten defense with the number still above his
-  // average (the Under). A look, not a pick: nothing here goes on Picks' list or moves a chance.
-  const COLD_TAG = { over: 'Over lean · minutes down', under: 'Under lean · tough defense' };
+  // tonight's number. One lead, tagged where it applies: minutes down 4+ (the Over), which held the same
+  // way on 2024-25. The tough-defense Under failed there (2026-12-17) and is no longer shown. A look, not
+  // a pick: nothing here goes on Picks' list or moves a chance.
+  const COLD_TAG = { over: 'Over lean · minutes down' };
   function coldPlayers(now = Date.now()) {
     const c = state.nbaCold;
     if (!c || !c.ready || !Array.isArray(c.players)) return [];
@@ -7658,7 +7658,7 @@
       + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'below his average'}</span></div></div>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${m.last10.join(', ')}`)}">${m.last10.map((v) => `<b class="${ln && v > ln.l ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
-      + (m.lead && r ? `<span class="cd-tag">${esc(`${COLD_TAG[m.lead]} · ${r.rate}% last season`)}</span>` : '<span class="rf-hf cd-none">No lean: a cold run alone was about even</span>')
+      + (m.lead && r && COLD_TAG[m.lead] ? `<span class="cd-tag">${esc(`${COLD_TAG[m.lead]} · ${r.rate}% over two seasons`)}</span>` : '<span class="rf-hf cd-none">No lean: a cold run alone was about even</span>')
       + '</div>';
   }
 
@@ -9605,7 +9605,7 @@
     const r = m.read || NBA_HOT_EARLY_LAND, chance = `about ${Math.round(r.rate)}%`;
     const said = r.even || !r.side ? `about even, the ${r.side || 'Under'} ${chance}` : r.clears ? `<b>${r.side} ${chance}</b>` : `${r.side} ${chance}`;
     const why = r.side === 'Over' && p.outs && p.outs.length ? ` · minutes up, ${esc(p.outs.join(', '))} out` : '';
-    return `<span class="pp-projbar" title="${r.n} priced legs last season"><span class="hot-line hot-read${r.clears ? ' up' : ''}">${NBA_HOT_LAND}: ${said}</span>`
+    return `<span class="pp-projbar" title="${r.n} priced legs ${m.read ? 'over two seasons' : 'last season'}"><span class="hot-line hot-read${r.clears ? ' up' : ''}">${NBA_HOT_LAND}: ${said}</span>`
       + `${miniBar(r.rate, be, (v) => v)}<span class="bw-cush">tick: a flex needs <b>${be}%</b> · sharp books ${r.sharp.toFixed(1)}${why}</span></span>`;
   }
   // The average a run is measured by, to one decimal like the NBA's (2026-11-19: the NHL and soccer
@@ -10080,7 +10080,7 @@
       : '')
       + (soc ? '' : nbSp === 'nfl' ? (typeof p.role === 'string' && p.role ? `<span class="nb-cap">${esc(p.role)}</span>` : '') + '<p class="nb-noside">No side shown · too few NFL runs to put a % on them yet</p>'
         : lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
-      + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs last season · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>')
+      + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs ${m.read ? 'over two seasons' : 'last season'} · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>')
       + (soc ? '' : (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
       + (lg ? '' : `<span class="nb-cap">A lead, not a pick · ${foot}</span>`) + '</article>');
   }
@@ -10130,12 +10130,12 @@
     const head = rfHead('nbaHotH', 'Hot and cold', 'cold', `Five+ games in a row below his own average · ${n} player${n === 1 ? '' : 's'}`)
       + hotColdSw('nba', 'cold', h ? (h.players || []).length : 0, n);
     const pct = (k) => (rates[k] ? `${rates[k][0]}% where the sharp books said ${rates[k][1]} (${rates[k][2].toLocaleString('en-US')} priced legs)` : '');
-    const note = '<p class="rf-note">Last season a cold run alone was about even, either way. Two kinds leaned: minutes down (the Over) and a tough defense with the line still above his average (the Under). '
+    const note = '<p class="rf-note">Over two seasons a cold run alone was about even, either way. One kind leaned: his minutes down (the Over). '
       + `<button type="button" class="rf-link" data-action="pr-how" data-sport="nba-cold" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
-      + (how ? `<div class="nb-how"><p>Replayed on last season's PrizePicks lines against the sharp books' chance at the same number. Five+ games in a row below his own average: the Under landed ${pct('none')}. `
-        + `With his minutes down ${c.minDrop || 4}+ over his last five against the fifteen before, the Over landed ${pct('over')}; that one was set before looking. `
-        + `Over tonight's number in ${c.clearedMax != null ? c.clearedMax : 2} or fewer of his last ten against a top-ten defense in that stat, with the number still above his season average: the Under landed ${pct('under')}. That one was found after looking at about 45 groups, so it is a lead. `
-        + `A cold run went on (his next game below his average) about ${rates.goesOn || 61}% of the time, threes ${rates.goesOnThrees || 72}%. Both leads are logged from Dec 16 and read in mid-January.</p></div>` : '');
+      + (how ? `<div class="nb-how"><p>Replayed on PrizePicks' lines from 2025-26 and 2024-25 against the sharp books' chance at the same number. Five+ games in a row below his own average: the Under landed ${pct('none')}. `
+        + `With his minutes down ${c.minDrop || 4}+ over his last five against the fifteen before, the Over landed ${pct('over')}; set before looking on 2025-26, and the same way on 2024-25. `
+        + `A third, over tonight's number in ${c.clearedMax != null ? c.clearedMax : 2} or fewer of his last ten against a top-ten defense, had the Under at 60.9% on 2025-26, found after looking at about 45 groups, then 47.9% on 2024-25, so it is no longer shown. `
+        + `A cold run went on (his next game below his average) about ${rates.goesOn || 61}% of the time last season, threes ${rates.goesOnThrees || 72}%. The minutes lead is logged from Dec 16 and read in mid-January.</p></div>` : '');
     const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
     const players = all.filter(inGame), open = !!state.nbaColdAll;
     const shown = open ? players : players.slice(0, NBA_HOT_TOP);
@@ -10159,10 +10159,10 @@
       + `<span class="nb-cap">${ln ? esc(`Last 10 v the ${ln.l} line${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}: ${ln.cleared} over`) : 'No PrizePicks number yet'}</span>`
       + (p.minBefore != null ? `<div class="cd-min${p.min5 - p.minBefore <= -(c.minDrop || 4) ? ' dn' : ''}"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '')
       + `<div class="nb-hts">${m.run >= run ? tile('Stays cold', goesOn ? `~${goesOn}%` : '—', '', 'His next game below his average, last season') : tile('Over the line', ln ? `${ln.cleared} of 10` : '—')}`
-      + (r ? tile(`${r.side} at PP number`, `~${r.rate}%`, m.lead ? 'cd-lt' : '', `${r.n} priced legs last season · sharp books ${r.sharp}`) : '') + '</div>'
-      + (m.lead ? `<span class="cd-tag">${esc(COLD_TAG[m.lead])}</span>` : '')
+      + (r ? tile(`${r.side} at PP number`, `~${r.rate}%`, m.lead ? 'cd-lt' : '', `${r.n} priced legs over two seasons · sharp books ${r.sharp}`) : '') + '</div>'
+      + (m.lead && COLD_TAG[m.lead] ? `<span class="cd-tag">${esc(COLD_TAG[m.lead])}</span>` : '')
       + (rest.length ? `<span class="nb-cap">Also cold: ${esc(rest.map((x) => NBA_HOT_MK[x.market] || x.market).join(', '))}</span>` : '')
-      + `<span class="nb-cap">${m.lead && r ? esc(`A lead, not a pick · ${r.n} priced legs last season, sharp books ${r.sharp}`) : 'No lean: a cold run alone was about even last season'}</span></article>`;
+      + `<span class="nb-cap">${m.lead && r ? esc(`A lead, not a pick · ${r.n} priced legs over two seasons, sharp books ${r.sharp}`) : 'No lean: a cold run alone was about even over two seasons'}</span></article>`;
   }
 
   // ---- The moneyline favorites (2026-12-12, the owner: "show the moneyline favorites on the NBA and NHL

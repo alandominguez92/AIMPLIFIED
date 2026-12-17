@@ -17134,13 +17134,18 @@ const NBA_HOTLIST_FLEX_BE = 54.2;                // what a 5-6 flex needs of a l
 // the season, 2026-11-02. By the opponent's third, then by how often he cleared the number of
 // his last ten (low is 5 or fewer) once the number is known. Found after looking, so a lead:
 // the middle's two sides sit 10 points apart, the tough third's not at all.
+// Two seasons since 2026-12-17 (the owner: "make the changes"): 2025-26's figures above pooled
+// with the same cells on 2024-25 (job nba2425, every other day; scratchpad retest.mjs, which
+// reproduced each 2025-26 cell within a few legs). 2024-25 alone: soft 52.9 v 50.2 (278), low
+// 56.8 (148), high 48.5 (130); middle 52.5 (320); tough 52.8 (303).
 const NBA_HOTLIST_BACKTEST = {
-  soft: { any: [57.0, 50.5, 741], low: [59.3, 50.4, 440], high: [53.5, 50.6, 301] },
-  middle: { any: [53.5, 50.5, 719], low: [58.5, 50.8, 364], high: [48.5, 50.3, 355] },
-  tough: { any: [53.4, 50.5, 723], low: [52.7, 50.5, 283], high: [53.9, 50.5, 440] },
+  soft: { any: [55.9, 50.4, 1019], low: [58.7, 50.4, 588], high: [52.0, 50.4, 431] },
+  middle: { any: [53.2, 50.4, 1039], low: [57.9, 50.6, 532], high: [48.4, 50.3, 507] },
+  tough: { any: [53.2, 50.5, 1026], low: [52.8, 50.6, 400], high: [53.5, 50.5, 626] },
 };
-// The one place the Over held: 6+ of ten with the streak log's cause, its rate and its sharp.
-const NBA_HOTLIST_CAUSE_OVER = [56.5, 49.8, 168];
+// The Over: 6+ of ten with the streak log's cause, its rate and its sharp. 56.5 v 49.8 (168) on
+// 2025-26; 42.2 v 49.4 (45) on 2024-25, so two seasons put it under a flex's bar.
+const NBA_HOTLIST_CAUSE_OVER = [53.5, 49.7, 213];
 const nbaHotThird = (rank) => (rank >= NBA_HOT_SOFT ? 'soft' : rank < 1 / 3 ? 'tough' : 'middle');
 function nbaHotRead(rank, cleared, cause) {
   const said = (side, [rate, sharp, n]) => ({ side: rate > 50 ? side : null, rate, sharp, n, clears: rate >= NBA_HOTLIST_FLEX_BE });
@@ -17295,7 +17300,11 @@ const NBA_COLD_RUN = 5;
 const NBA_COLD_NEAR = 3;                     // logged from here, for the comparison
 const NBA_COLD_MIN_DROP = 4;                 // minutes a game, last five v the fifteen before
 const NBA_COLD_CLEARED_MAX = 2;              // of his last ten, against tonight's number
-const NBA_COLD_RATES = { over: [57.5, 49.6, 351], under: [60.9, 50.6, 606], none: [52.0, 50.4, 1451], goesOn: 61, goesOnThrees: 72 };
+// Two seasons since 2026-12-17 (the owner's call, on the 2024-25 re-test): the minutes Over 57.5 v
+// 49.6 (351) then 55.3 v 49.9 (94); a cold run alone 52.0 v 50.4 then 47.8 v 50.0 (446). The tough-
+// defense Under (60.9 v 50.6, 606, found after looking) went 47.9 v 50.4 (194) on 2024-25: it is
+// no longer shown or tagged, only logged (nbaColdLead still names it for the log).
+const NBA_COLD_RATES = { over: [57.0, 49.7, 445], none: [51.0, 50.3, 1897], goesOn: 61, goesOnThrees: 72 };
 const NBA_COLD_MISSED = 'nba_cold_unread';   // feed_cache: by day, games skipped and their leads
 // Games in a row below his own average up to each one (pure).
 function nbaColdRun(games, market) {
@@ -17432,8 +17441,9 @@ async function nbaColdBoard(db, now = Date.now()) {
       if (line == null && !lastLine) return null;
       const held = line != null ? line : lastLine.l;
       return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, last5: m.last5,
-        last10: m.last10, ...(m.o10 ? { o10: m.o10 } : {}), line, ...(lastLine ? { lastLine } : {}), cleared: m.last10.filter((v) => v != null && v > held).length, lead: nbaColdLead(m, line, p.min5, p.minBefore) };
-    }).filter((m) => m && (m.run >= NBA_COLD_RUN || m.lead === 'under')).sort((a, b) => !!b.lead - !!a.lead || b.run - a.run);
+        last10: m.last10, ...(m.o10 ? { o10: m.o10 } : {}), line, ...(lastLine ? { lastLine } : {}), cleared: m.last10.filter((v) => v != null && v > held).length,
+        lead: nbaColdLead(m, line, p.min5, p.minBefore) === 'over' ? 'over' : null };   // the Under lead: logged, not shown (2026-12-17)
+    }).filter((m) => m && m.run >= NBA_COLD_RUN).sort((a, b) => !!b.lead - !!a.lead || b.run - a.run);
     if (!markets.length) continue;
     base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'),
       min5: round1(p.min5), minBefore: p.minBefore == null ? null : round1(p.minBefore), inj: inj && inj.status ? inj : undefined, markets });
