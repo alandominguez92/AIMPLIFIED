@@ -49,7 +49,8 @@ const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&
 console.log('\n-- 1. the worker: PrizePicks\' last number on the NHL\'s and NFL\'s runs --');
 let W;
 try {
-  W = new Function(`${liftFrom(wsrc, 'HOT_LAST_LINE', '')}\n${liftFrom(wsrc, 'hotWithLastLine', '')}\nreturn { HOT_LAST_LINE, hotWithLastLine };`)();
+  W = new Function(['ptDateOf', 'HOT_LAST_LINE', 'hotWithLastLine', 'HIST_PROP_SHARP', 'PP_PROP_BOOKS', 'histMain', 'ppPropQuotes', 'ppPropDk', 'ppNewest'].map((n) => liftFrom(wsrc, n, '')).join('\n')
+    + '\nreturn { HOT_LAST_LINE, hotWithLastLine, HIST_PROP_SHARP, PP_PROP_BOOKS, ppPropQuotes, ppPropDk, ppNewest };')();
 } catch (e) { console.log(`  FAIL  the worker's pieces lift out (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const lastOf = (s) => new Map(PROPS[s].players.filter((x) => x.last).map((x) => [String(x.id), x.last]));
 const withLines = (s) => ({ ...HOT[s], players: HOT[s].players.map((p) => W.hotWithLastLine(p, lastOf(s), W.HOT_LAST_LINE[s])) });
@@ -66,9 +67,32 @@ const cars = L.nfl.players.flatMap((p) => p.markets).filter((m) => m.market === 
 ok(hits.length && hits.every((m) => !m.lastLine) && cars.length && cars.every((m) => !m.lastLine), 'NHL hits and blocks, NFL carries: PrizePicks posted none, none put on');
 ok(W.hotWithLastLine(HOT.nhl.players[0], null, {}) === HOT.nhl.players[0] && W.hotWithLastLine(HOT.nhl.players[0], new Map(), {}) === HOT.nhl.players[0], 'no form row, the player as he was');
 const route = liftFrom(wsrc, 'hotPlayersRoute', '');
-ok(/const lastOf = HOT_LAST_LINE\[sport\] && coming\.length \? await hotLastLines\(env\.DB, sport\) : null;/.test(route) && /hotWithLastLine\(\{ \.\.\.p, commence: hotFeedStart\(p, events, sport\) \}, lastOf, HOT_LAST_LINE\[sport\]\)/.test(route)
+ok(/const lastOf = HOT_LAST_LINE\[sport\] && coming\.length \? await hotLastLines\(env\.DB, sport\) : null;/.test(route) && /hotWithLastLine\(\{ \.\.\.p, commence: hotFeedStart\(p, events, sport\) \}, lastOf, HOT_LAST_LINE\[sport\], todayOf\)/.test(route)
   && /loadFeedCache\(db, PP_PROP_FORM \+ sport\)/.test(liftFrom(wsrc, 'hotLastLines', '')) && !('nba' in W.HOT_LAST_LINE) && !('soccer' in W.HOT_LAST_LINE),
   '/api/hot-players reads the form row for the NHL and NFL only, a saved row: no credits');
+
+console.log('\n-- 1b. today\'s number first, DraftKings beside it (2026-12-18) --');
+// The owner: Brooks' card said Dec 16's 19.5 while PrizePicks had 22.5. A run whose game the props card
+// has read takes that read, its time and DraftKings' line; the last posted number only where none is.
+const sp0 = HOT.nhl.players.find((p) => p.name === 'Ivar Stenberg'), gday = new Date(Date.parse(sp0.commence) - 8 * 3600e3).toISOString().slice(0, 10);
+const todayNhl = new Map([[`${sp0.id}|pts`, { l: 1.5, at: '2026-12-19T22:10:00.000Z', dk: 1.5, date: gday }]]);
+const st2 = W.hotWithLastLine(sp0, lastOf('nhl'), W.HOT_LAST_LINE.nhl, todayNhl).markets[0];
+ok(st2.line === 1.5 && st2.lineAt === '2026-12-19T22:10:00.000Z' && st2.dk === 1.5 && st2.cleared === sp0.markets[0].last10.filter((v) => v > 1.5).length && !st2.lastLine,
+  `Stenberg read today at 1.5: that number, its time, DK 1.5, ${st2.cleared} of 10, no "Dec 16's"`);
+const st3 = W.hotWithLastLine(sp0, lastOf('nhl'), W.HOT_LAST_LINE.nhl, new Map([[`${sp0.id}|pts`, { l: 1.5, at: null, dk: null, date: '2026-12-01' }]])).markets[0];
+ok(st3.line == null && st3.lastLine && st3.lastLine.l === 0.5, 'a read for another day is not his game\'s: the last posted number as before');
+ok(W.ppNewest({ l: 19.5, at: '2026-12-18T04:00:00Z' }, { l: 22.5, at: '2026-12-18T21:15:26Z' }, null).l === 22.5
+  && W.ppNewest({ l: 22.5, at: '2026-12-18T21:15:26Z' }, { l: 23.5, at: '2026-12-18T23:40:00Z' }).l === 23.5
+  && W.ppNewest({ l: 20.5, at: null }, { l: 22.5, at: '2026-12-18T21:15:26Z' }).l === 22.5 && W.ppNewest({ l: 20.5, at: null }).l === 20.5 && W.ppNewest(null, { l: null }) === null,
+  'the newest read wins; one with a time beats one without; none, none');
+const LEGS = JSON.parse(read('tests/fixtures/nbapp-legs-dk-20261218.json')).legs;
+const dkOf = (l) => W.ppPropDk(W.ppPropQuotes(l.bookUnders));
+ok(LEGS.filter((l) => Array.isArray(l.dk_ou)).every((l) => dkOf(l) === l.dk_ou[0]) && LEGS.some((l) => l.dk_ou == null && dkOf(l) == null),
+  `DraftKings' line out of the log's real quotes, as the log's own dk_ou has it (${LEGS.map((l) => `${l.player.split(' ').pop()} ${l.market} ${dkOf(l)}`).join(', ')})`);
+ok(W.PP_PROP_BOOKS.includes('draftkings') && W.PP_PROP_BOOKS.length <= 10 && !W.HIST_PROP_SHARP.includes('draftkings'),
+  `the props read asks ${W.PP_PROP_BOOKS.length} named books, ten or fewer: one region, the same credits; DraftKings in no sharp chance`);
+ok(/dk: ppPropDk\(l\.q\)/.test(wsrc) && /dk_point = COALESCE\(excluded\.dk_point, dk_point\)/.test(wsrc) && /addColumns\(db, 'pp_props', \[\['dk_point', 'REAL'\]\]\)/.test(wsrc), 'kept on the props card\'s row as dk_point');
+ok(/const GRADE_CRON = '4-59\/5 \* \* \* \*';/.test(wsrc) && /"4-59\/5 \* \* \* \*"/.test(read('wrangler.toml')) && !/4-59\/10/.test(read('wrangler.toml')), 'today\'s games graded every five minutes (free score feeds)');
 
 console.log('\n-- 2. the NHL and NFL tabs --');
 let F;
@@ -77,7 +101,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'nbNick', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'NBA_HOT_TOP',
       'SOC_HOT_REPLAYED', 'injOut', 'outLast', 'rfHead', 'hotColdSw', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbHotHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN',
-      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { nbHotHtml, setSp: (s) => { nbSp = s; } };');
 } catch (e) { console.log(`  FAIL  the tab's Hot section lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const RealDate = Date;
@@ -112,6 +136,12 @@ const fb = fc0.find((c) => nameOf(c) === 'Pat Bryant');
 ok(fb && text(fb).includes("7 straight above his last-season average (25.2) · PP's 36.5 sits 11.3 higher"), 'Bryant\'s run is against last season\'s average, so the line says so');
 const F1 = cardsOf(tab('nfl', { rfHotSort: 'count' }));
 ok(nameOf(F1[0]) === 'Kyle Pitts Sr.' && countOf(F1[0]) === 0.9, 'Most over: Pitts, 9 of 10, first');
+
+const withToday = { ...L.nhl, players: L.nhl.players.map((p) => (p.id === sp0.id ? W.hotWithLastLine(p, lastOf('nhl'), W.HOT_LAST_LINE.nhl, todayNhl) : p)) };
+const T0 = cardsOf(F({ hot: { nhl: withToday } }, esc, () => '', () => '4:10 PM', () => '', () => '', () => null, () => [], () => '').nbHotHtml('all', [])), t0 = T0.find((c) => nameOf(c) === 'Ivar Stenberg');
+ok(t0 && new RegExp(`<b>${st2.cleared} of 10</b><span>Over 1\\.5</span><i class="nb-hdk">DK 1\\.5 · read \\d{1,2}:\\d{2}\\s?[AP]M</i>`).test(t0) && !/Dec 16/.test(t0),
+  `read today: "Over 1.5", "DK 1.5 · read …" under it, no date (${(t0.match(/nb-hdk">([^<]*)/) || [])[1]})`);
+ok(/\.rf-hdk, \.nb-hdk \{[^}]*white-space:nowrap/.test(css) && /rf-hdk">\$\{esc\(also\)\}/.test(lift('rfHotRunCardHtml')), 'Picks\' corner the same, kept on one line');
 
 console.log('\n-- 3. soccer, the NBA tab, the wiring --');
 const soc = { ...L.nhl, players: [] };

@@ -300,7 +300,7 @@ sq.prepare("INSERT INTO nhl_box_games (game_id, date, done) VALUES ('2026020999'
 boxDown.add('2026020998');
 NOW = TIP + 4 * 3600e3;
 await tick();
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 const g = (p, m) => { const r = row(p, m); return r && `${r.result}|${r.actual}`; };
 ok(g('Tage Thompson', 'sog') === 'under|3', `Thompson's 3 shots against the 3.5 set: ${g('Tage Thompson', 'sog')}`);
 ok(g('Tage Thompson', 'goals') === 'over|3', `his 3 goals against the 0.5 set: ${g('Tage Thompson', 'goals')}`);
@@ -321,7 +321,7 @@ for (const r of finished) {
   if ((under ? u : 100 - u) >= 54) { n54++; if ((r.result === 'under') === under) h54++; }
 }
 ok(rec1.at54.n === n54 && rec1.at54.hit === h54 && n54 > 0, `54%+ on the side the sharp books took, by hand: ${h54} of ${n54} (${rec1.at54.hit} of ${rec1.at54.n})`);
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 ok((await hit('/api/nhl-props')).record.graded === rec1.graded, 'grading again counts nothing twice');
 
 console.log('\n-- an entry\'s legs --');

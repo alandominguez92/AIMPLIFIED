@@ -4468,7 +4468,8 @@ const MOVED_FIXTURE_MS = 21 * 864e5;
 // game over at 7 PM read pending until midnight Pacific. This pass takes today's
 // rows, each once its game could be over; the graders' own passes keep the rest
 // and whatever waits on the day being over: a void by absence, a moved fixture.
-const GRADE_CRON = '4-59/10 * * * *';
+// Every five minutes from 2026-12-18 (the owner's OK; was ten): free score feeds only, no odds credits.
+const GRADE_CRON = '4-59/5 * * * *';
 const GAME_OVER_MS = 2 * 3600e3;
 const gameOverCut = () => new Date(Date.now() - GAME_OVER_MS).toISOString();
 async function gradeTonight(env) {
@@ -17280,9 +17281,10 @@ async function nbaHotBoard(db, legs, injDays, now) {
   const coming = list.players.filter((p) => Date.parse(p.commence) > now);
   if (!coming.length) return base;
   const day = coming.map((p) => p.date).sort()[0];
-  const stored = (await db.prepare('SELECT player_id, market, pp_line, sharp_under FROM nbahot WHERE date = ?').bind(day).all().catch(() => ({ results: [] }))).results || [];
+  const stored = (await db.prepare('SELECT player_id, market, pp_line, sharp_under, read_at FROM nbahot WHERE date = ?').bind(day).all().catch(() => ({ results: [] }))).results || [];
   const read = new Map(stored.map((r) => [`${r.player_id}|${r.market}`, r]));
   const logged = new Map(legs.map((l) => [`${nbaName(l.player)}|${l.market}`, l]));
+  const today = await ppTodayLines(db, 'nba', day);
   const report = injDays.has(day) ? injDays : await nbaInjuryDays(db, [day]).catch(() => new Map());
   const soft = (m) => m.third === 'soft', best = (p) => Math.max(...p.markets.map((m) => m.run));
   const events = await hotFeedEvents(db, HOT_FEED_EVENTS.nba);
@@ -17299,14 +17301,20 @@ async function nbaHotBoard(db, legs, injDays, now) {
     const outs = live ? nbaHotOuts(p.keys, live.inj) : p.outs;
     const markets = p.markets.map((m) => {
       const r = read.get(`${p.id}|${m.market}`), l = logged.get(`${nbaName(p.name)}|${m.market}`);
-      const line = r ? r.pp_line : l ? l.point : null, sharp = r ? r.sharp_under : l ? l.sharp_under : null;
+      // Tonight's number: the newest read of it -- this list's own (an hour before tip, kept as first
+      // seen), the unders log's (re-read to the start), the props card's (2026-12-18). DraftKings' main
+      // line beside it, from the props read or the unders log's quotes.
+      const pr = today.get(`${p.id}|${m.market}`) || today.get(`${nbaName(p.name)}|${m.market}`) || null;
+      const fresh = ppNewest(r && { l: r.pp_line, at: r.read_at }, l && { l: l.point, at: l.close_at || l.first_at || null }, pr && { l: pr.l, at: pr.at });
+      const line = fresh ? fresh.l : null, sharp = r ? r.sharp_under : l ? l.sharp_under : null;
+      const dk = pr && pr.dk != null ? pr.dk : l && Array.isArray(l.dk_ou) && typeof l.dk_ou[0] === 'number' ? l.dk_ou[0] : null;
       const cleared = line == null ? null : m.last10.filter((v) => v != null && v > line).length;
       const last = line == null ? (lastOf.get(String(p.id)) || {})[m.market] : null;
       const lastLine = Array.isArray(last) && typeof last[0] === 'number' ? { l: last[0], d: last[1] || null, cleared: m.last10.filter((v) => v != null && v > last[0]).length } : null;
       // A stat the replays never ran (NBA_HOTLIST_MARKETS past the log's seven) says neither.
       const tested = NBA_HOT_TESTED.includes(m.market);
       return { market: m.market, run: m.run, pos: Math.round((1 - m.rank) * (m.of - 1)) + 1, of: m.of, third: nbaHotThird(m.rank), seasonAvg: m.seasonAvg, lastSeason: m.lastSeason, last5: m.last5,
-        line, sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), ...(lastLine ? { lastLine } : {}), tested,
+        line, ...(fresh && fresh.at ? { lineAt: fresh.at } : {}), ...(dk != null ? { dk } : {}), sharp: sharp == null ? null : sharp, cleared, seen: m.last10.length, last10: m.last10, up: m.up, ...(m.o10 ? { o10: m.o10 } : {}), ...(lastLine ? { lastLine } : {}), tested,
         goesOn: tested ? nbaHotGoesOn(m) : null, read: !tested || early || m.lastSeason != null ? null : nbaHotRead(m.rank, cleared, !!outs) };
     }).sort((a, b) => soft(b) - soft(a) || b.run - a.run);
     base.players.push({ id: p.id, name: p.name, team: p.team, oppName: p.oppName, isHome: p.isHome, commence: hotFeedStart(p, events, 'nba'), outs, role: p.role, min5: p.min5 == null ? null : round1(p.min5), minBefore: p.minBefore == null ? null : round1(p.minBefore), inj: inj && inj.status ? inj : undefined, markets });
@@ -17639,8 +17647,9 @@ async function hotPlayersRoute(env, url) {
   const coming = l.players.filter((p) => Date.parse(p.commence) > now);
   const events = HOT_FEED_EVENTS[sport] && coming.length ? await hotFeedEvents(env.DB, HOT_FEED_EVENTS[sport]) : [];
   const lastOf = HOT_LAST_LINE[sport] && coming.length ? await hotLastLines(env.DB, sport) : null;
+  const todayOf = HOT_LAST_LINE[sport] && coming.length ? await ppTodayLines(env.DB, sport, ptDateOf(now)).catch(() => null) : null;
   return { hot: { ready: l.teamsReady >= l.teamsNeeded, early: l.ranksFrom < NBA_HOT_OPP_GAMES, teamsReady: l.teamsReady, teamsNeeded: l.teamsNeeded, gamesNeeded: l.ranksFrom,
-    players: coming.map((p) => hotWithLastLine({ ...p, commence: hotFeedStart(p, events, sport) }, lastOf, HOT_LAST_LINE[sport])) }, ingest };
+    players: coming.map((p) => hotWithLastLine({ ...p, commence: hotFeedStart(p, events, sport) }, lastOf, HOT_LAST_LINE[sport], todayOf)) }, ingest };
 }
 // The NHL's and NFL's runs against PrizePicks' last number (2026-12-18, the owner: the "Leans first /
 // Most over" order on every tab with Hot players). The props cards' form row (PP_PROP_FORM) keeps each
@@ -17651,12 +17660,19 @@ async function hotLastLines(db, sport) {
   const form = await loadFeedCache(db, PP_PROP_FORM + sport).catch(() => null);
   return new Map(((form && form.present && form.data && form.data.players) || []).filter((x) => x.last).map((x) => [String(x.id), x.last]));
 }
-// One player with `lastLine` { l, d, cleared } on each run PrizePicks posted a number for (pure).
-function hotWithLastLine(p, lastOf, alias) {
+// One player with `lastLine` { l, d, cleared } on each run PrizePicks posted a number for (pure). His
+// game's own number where the props card has read it (`today`, ppTodayLines, 2026-12-18) instead, as
+// the NBA's: `line`, `lineAt`, `cleared`, and DraftKings' as `dk`.
+function hotWithLastLine(p, lastOf, alias, today) {
   const mine = lastOf && lastOf.get(String(p.id));
-  if (!mine || !Array.isArray(p.markets)) return p;
+  if ((!mine && !today) || !Array.isArray(p.markets)) return p;
+  const day = p.commence ? ptDateOf(Date.parse(p.commence)) : null;
   return { ...p, markets: p.markets.map((m) => {
-    const x = mine[(alias && alias[m.market]) || m.market];
+    const st = (alias && alias[m.market]) || m.market, t = today && today.get(`${p.id}|${st}`);
+    if (t && t.l != null && (!day || t.date === day) && Array.isArray(m.last10)) {
+      return { ...m, line: t.l, ...(t.at ? { lineAt: t.at } : {}), ...(t.dk != null ? { dk: t.dk } : {}), cleared: m.last10.filter((v) => v != null && v > t.l).length };
+    }
+    const x = mine && mine[st];
     if (!Array.isArray(x) || typeof x[0] !== 'number' || !Array.isArray(m.last10)) return m;
     return { ...m, lastLine: { l: x[0], d: x[1] || null, cleared: m.last10.filter((v) => v != null && v > x[0]).length } };
   }) };
@@ -22257,7 +22273,10 @@ const PP_PROP_REC = 'pp_props_rec:';        // feed_cache: the record, added to 
 const PP_PROP_RAW = 'pp_props_raw:';        // feed_cache: the last read as it came (?raw=1)
 const PP_PROP_FORM_EVERY_MS = 2 * 3600e3;
 const PP_PROP_FORM_STALE_MS = 12 * 3600e3;
-const PP_PROP_BOOKS = ['prizepicks', ...HIST_PROP_SHARP];   // ten or fewer named books bill as one region
+// DraftKings from 2026-12-18 (the owner: "the stats being projected on PrizePicks and DraftKings"): an
+// eighth named book, still one region a market, so a read costs what it did. Its quotes reach no chance:
+// histPropRead and ppPropFairs read HIST_PROP_SHARP alone. Its main line is kept as dk_point.
+const PP_PROP_BOOKS = ['prizepicks', ...HIST_PROP_SHARP, 'draftkings'];   // ten or fewer named books bill as one region
 const PP_PROP_BANDS = [[50, 52, '50-52'], [52, 54, '52-54'], [54, 56, '54-56'], [56, 101, '56+']];
 // The clean reads (2026-11-24, the owner's call): from e80d6f3, live at 00:35 UTC Nov 21 (4:35 PM
 // Pacific Nov 20), a card leaves out prices no one could bet, Novig's and ProphetX's one-sided
@@ -22298,6 +22317,7 @@ async function ensurePpPropSchema(db) {
     PRIMARY KEY (sport, date, pkey, market)
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS pp_props_open ON pp_props (sport, date) WHERE result IS NULL').run();
+  await addColumns(db, 'pp_props', [['dk_point', 'REAL']]);
 }
 
 // The sharp chance at every number the sharp books quote him at (pure): how a line set on the
@@ -22399,7 +22419,7 @@ async function ppPropsLog(env, sport, g, legs, now, only = []) {
   const db = env.DB, c = PP_PROP_CFG[sport], day = ptDateOf(Date.parse(g.commence)), at = new Date(now).toISOString();
   const form = await loadFeedCache(db, PP_PROP_FORM + sport);
   const byKey = new Map(((form.present && form.data && form.data.players) || []).map((p) => [p.k, p]));
-  const rows = legs.map((l) => ({ player: l.p, market: l.mk, point: l.pp, read: histPropRead(l), fairs: ppPropFairs(l) }));
+  const rows = legs.map((l) => ({ player: l.p, market: l.mk, point: l.pp, read: histPropRead(l), fairs: ppPropFairs(l), dk: ppPropDk(l.q) }));
   if (c.logTable) rows.push(...await ppPropsLogged(db, c, day, g.id));
   rows.push(...only);
   const typed = new Map(((await db.prepare('SELECT pkey, market, typed_line FROM pp_props WHERE sport = ? AND date = ? AND typed_at IS NOT NULL').bind(sport, day).all()).results || [])
@@ -22408,16 +22428,16 @@ async function ppPropsLog(env, sport, g, legs, now, only = []) {
     const k = c.name(x.player), p = byKey.get(k), ty = typed.get(`${k}|${x.market}`);
     const proj = p && p.proj && p.proj[x.market] != null ? p.proj[x.market] : null;
     return db.prepare(`INSERT INTO pp_props (sport, date, pkey, market, player, player_id, team, game_id, home, away, commence,
-        read_point, read_sharp, sharp_src, sharp_n, gap, fairs, read_at, typed_sharp, proj, n_recent)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        read_point, read_sharp, sharp_src, sharp_n, gap, fairs, read_at, typed_sharp, proj, n_recent, dk_point)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(sport, date, pkey, market) DO UPDATE SET player = excluded.player, player_id = excluded.player_id, team = excluded.team,
         game_id = excluded.game_id, home = excluded.home, away = excluded.away, commence = excluded.commence,
         read_point = excluded.read_point, read_sharp = excluded.read_sharp, sharp_src = excluded.sharp_src, sharp_n = excluded.sharp_n,
         gap = excluded.gap, fairs = excluded.fairs, read_at = excluded.read_at, typed_sharp = excluded.typed_sharp,
-        proj = excluded.proj, n_recent = excluded.n_recent`)
+        proj = excluded.proj, n_recent = excluded.n_recent, dk_point = COALESCE(excluded.dk_point, dk_point)`)
       .bind(sport, day, k, x.market, x.player, p ? String(p.id) : null, p ? p.team : null, g.id, g.home, g.away, g.commence,
         x.point, x.read.under, x.read.under == null ? null : x.read.src, x.read.n || 0, x.read.gap, x.fairs.length ? JSON.stringify(x.fairs) : null, at,
-        ty == null ? null : ppPropFairAt(x.fairs, ty), proj, p ? p.log.length : null);
+        ty == null ? null : ppPropFairAt(x.fairs, ty), proj, p ? p.log.length : null, x.dk == null ? null : x.dk);
   });
   for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
   return stmts.length;
@@ -22429,8 +22449,38 @@ async function ppPropsLogged(db, c, day, gameId) {
   const rows = (await db.prepare(`SELECT * FROM ${c.logTable} WHERE date = ? AND game_id = ?`).bind(day, gameId).all()).results || [];
   return ppStanding(rows).map(ppCurrent).map((r) => {
     const q = ppPropQuotes(r.book_unders), l = { pp: r.point, q };
-    return { player: r.player, market: r.market, point: r.point, read: histPropRead(l), fairs: ppPropFairs(l) };
+    return { player: r.player, market: r.market, point: r.point, read: histPropRead(l), fairs: ppPropFairs(l), dk: ppPropDk(q) };
   });
+}
+// DraftKings' main line in a leg's quotes (pure): the number it prices nearest even, or null.
+const ppPropDk = (q) => { const m = histMain(q && q.draftkings); return m ? m[0] : null; };
+// Today's PrizePicks numbers as the props cards hold them (2026-12-18, the owner: Dillon Brooks' Hot
+// card said Dec 16's 19.5 while PrizePicks had 22.5): each { l, at, dk } by `<id>|<market>` and
+// `<name key>|<market>`, a number typed on the card where it is newer than the read.
+async function ppTodayLines(db, sport, from) {
+  const m = new Map();
+  const rows = (await db.prepare('SELECT pkey, player_id, market, date, read_point, read_at, typed_line, typed_at, dk_point FROM pp_props WHERE sport = ? AND date >= ? AND (read_point IS NOT NULL OR typed_line IS NOT NULL)')
+    .bind(sport, from).all().catch(() => ({ results: [] }))).results || [];
+  for (const r of rows) {
+    const typed = r.typed_line != null && (r.read_point == null || Date.parse(r.typed_at || 0) > Date.parse(r.read_at || 0));
+    const x = { l: typed ? r.typed_line : r.read_point, at: (typed ? r.typed_at : r.read_at) || null, dk: r.dk_point == null ? null : r.dk_point, date: r.date };
+    if (r.player_id) m.set(`${r.player_id}|${r.market}`, x);
+    if (r.pkey) m.set(`${r.pkey}|${r.market}`, x);
+  }
+  return m;
+}
+// The newest of several reads of one number (pure): each { l, at }, at an ISO time or null; a read
+// with a time beats one without.
+function ppNewest(...xs) {
+  let best = null;
+  for (const x of xs) {
+    if (!x || x.l == null) continue;
+    const t = x.at ? Date.parse(x.at) : -Infinity;
+    if (!best || t > best.t) best = { ...x, t };
+  }
+  if (!best) return null;
+  const { t, ...out } = best;
+  return out;
 }
 // A market PrizePicks isn't on in the feed (the NHL's shots on goal, by the Jan 15 probe): the
 // sharp books' numbers, kept for a line set by hand. histPropLegs reads each book by PrizePicks'

@@ -338,7 +338,7 @@ let F;
 try {
   F = new Function('state', 'esc', 'nbNick', 'nbaNick', 'nbTime', 'avatarHtml', 'nbaCardInjTag', 'oppRowHtml', 'rfNum', 'nbGameOfTeam', 'rfHead', 'rfChip', 'PROP_STATS', 'propVals', 'propGames', 'ptDayOf',
     ['COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'nbColdHtml', 'nbColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'NBA_HOT_TOP',
-      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml', 'hcWhy', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml', 'hcWhy', 'hcAlso', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { coldPlayers, nbColdHtml, rfHotHtml, hotColdSw };');
 } catch (e) { console.log(`  FAIL  the cold cards lift out of app.js (${e.message})`); fail++; }
 const rfHeadReal = new Function(`${lift('rfHead')}\nreturn rfHead;`)();

@@ -77,7 +77,7 @@ const KEY = 'k'.repeat(24);
 const line = async (boutId, l) => { const r = await call('/api/ufc-lines', { method: 'POST', headers: { 'content-type': 'application/json', 'x-entry-key': KEY }, body: JSON.stringify({ boutId, line: l }) });
   return { status: r.status, body: await r.json() }; };
 const fire = async (cron) => { const jobs = []; await mod.default.scheduled({ cron, scheduledTime: NOW }, env, { waitUntil: (p) => jobs.push(p) }); await Promise.allSettled(jobs); };
-const MAIN_CRON = '*/5 * * * *', GRADE_CRON = '4-59/10 * * * *';
+const MAIN_CRON = '*/5 * * * *', GRADE_CRON = '4-59/5 * * * *';
 let fail = 0;
 const ok = (c, m) => { console.log((c ? '  PASS  ' : '  FAIL  ') + m); if (!c) fail++; };
 const oddsMma = () => asked.filter((a) => a.url.includes('mma_mixed_martial_arts'));

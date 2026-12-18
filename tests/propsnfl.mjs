@@ -171,7 +171,8 @@ const usage = sq.prepare('SELECT route, credits FROM odds_route').all();
 ok(usage.every((x) => !/props$/.test(x.route) || x.route === 'nfl:props') && usage.filter((x) => x.route === 'nfl:props')[0].credits === 3, `billed to the capture's line and no other: ${usage.map((x) => `${x.route} ${x.credits}`).join(', ')}`);
 const raw = cache(`nfl_props_raw:${EVENT.id}`);
 const keptBooks = raw.body.bookmakers.map((x) => x.key).sort().join();
-ok(keptBooks === 'betonlineag,fanduel,novig,pinnacle,prizepicks,prophetx', `PrizePicks and the sharp books kept, no others: ${keptBooks}`);
+// DraftKings kept too from 2026-12-18 (its line shown beside PrizePicks'; in no sharp chance).
+ok(keptBooks === 'betonlineag,draftkings,fanduel,novig,pinnacle,prizepicks,prophetx', `PrizePicks, the sharp books and DraftKings kept, no others: ${keptBooks}`);
 ok(!/"link"|last_update/.test(JSON.stringify(raw)), 'prices alone');
 ok(!sq.prepare('SELECT 1 FROM pp_props').get(), 'and nothing logged yet: the capture isn\'t made longer');
 await tick();
@@ -262,7 +263,7 @@ sq.prepare('UPDATE pp_props SET player_id = NULL WHERE player = ?').run('Malik W
 sq.prepare("INSERT INTO nfl_box_games (game_id, date, done) VALUES ('401772631', ?, 0), ('401772632', ?, 0)").run(DAY, DAY);
 NOW = TIP + 5 * 3600e3;
 await tick();
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 const g = (p, m) => { const r = row(p, m); return r && `${r.result}|${r.actual}`; };
 ok(g('Deebo Samuel Sr.', 'rec') === 'over|7', `Samuel's 7 catches against the 5 set: ${g('Deebo Samuel Sr.', 'rec')}`);
 const boxOf = sq.prepare("SELECT * FROM nfl_box WHERE game_id = '401772631' AND player = ?");
@@ -283,7 +284,7 @@ ok(row('No Such Back', 'rush_yds').result == null, 'a player not in the box, wit
 const rec1 = (await hit('/api/nfl-props')).record;
 const finished = sq.prepare("SELECT result, read_sharp, typed_line, typed_sharp FROM pp_props WHERE sport = 'nfl' AND result IN ('under','over')").all();
 ok(rec1.graded === finished.length && finished.length >= 10, `the record: ${rec1.graded} decided`);
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 ok((await hit('/api/nfl-props')).record.graded === rec1.graded, 'grading again counts nothing twice');
 
 console.log('\n-- an entry\'s legs --');

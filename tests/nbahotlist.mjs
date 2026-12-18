@@ -285,6 +285,26 @@ ok(gReb.line === ppRow.first.line && gReb.cleared === clearedOf('Daniel Gafford'
 ok(gReb.third === 'soft' && gReb.cleared >= 6 && gReb.read.rate === 52, 'and what two seasons said of that: a soft team, still clearing it');
 ok(S.oddsCalls === 0, 'still no odds call');
 
+// The newest read of tonight's number wherever it was read (2026-12-18, the owner: Dillon Brooks' card
+// said Dec 16's 19.5 while PrizePicks had 22.5, which the props card had read at 1:15 PM). The props
+// card's table as the worker makes it, then a read of Gafford's rebounds there.
+console.log('\n-- tonight\'s number: the newest read of it, the props card\'s too, with DraftKings\' line --');
+const wsrc = fs.readFileSync(BOARD + '/worker.js', 'utf8').replace(/\r\n/g, '\n');
+S.sq.exec(wsrc.match(/CREATE TABLE IF NOT EXISTS pp_props \([\s\S]*?\n  \)/)[0]);
+try { S.sq.exec('ALTER TABLE pp_props ADD COLUMN dk_point REAL'); } catch (e) { /* the worker made it */ }
+const propsRow = (point, at, dk) => S.sq.prepare(`INSERT OR REPLACE INTO pp_props (sport, date, pkey, market, player, player_id, team, game_id, read_point, read_at, dk_point)
+  VALUES ('nba','2027-01-15','daniel gafford','reb','Daniel Gafford',?,'DAL',?,?,?,?)`).run(gafford.id, MAVS_EVENT, point, at, dk);
+const later = ppRow.first.line + 1;
+propsRow(later, new RealDate(NOW + 30 * 60e3).toISOString(), later + 0.5);
+const g2 = of((await get('/api/nba-pp')).hot, 'Daniel Gafford', 'reb');
+ok(g2.line === later && g2.lineAt === new RealDate(NOW + 30 * 60e3).toISOString() && g2.cleared === clearedOf('Daniel Gafford', 'reb', later),
+  `the props card read him half an hour after the log, at ${later}: that number, its time, cleared ${g2.cleared} of 10 counted again`);
+ok(g2.dk === later + 0.5, `DraftKings' main line beside it, ${g2.dk}, from the same read`);
+propsRow(later, new RealDate(NOW - 2 * 3600e3).toISOString(), later + 0.5);
+const g3 = of((await get('/api/nba-pp')).hot, 'Daniel Gafford', 'reb');
+ok(g3.line === ppRow.first.line && g3.cleared === clearedOf('Daniel Gafford', 'reb', ppRow.first.line), `an older props read loses to the log's: back to ${g3.line}`);
+ok(S.oddsCalls === 0, 'no odds call for any of it: reads already made');
+
 console.log('\n-- on the newest report --');
 NOW = TIP[MAVS] - 8 * 3600e3;
 const nurkicId = played.find((r) => r.player === 'Jusuf Nurkic').player_id, marshallId = played.find((r) => r.player === 'Naji Marshall').player_id;

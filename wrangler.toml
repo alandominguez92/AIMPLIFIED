@@ -27,7 +27,7 @@ binding = "ASSETS"
 # 2026-11-04), on its own request budget: the five-minute invocation has none
 # to spare.
 [triggers]
-crons = ["*/5 * * * *", "2-59/5 * * * *", "1-59/2 * * * *", "4-59/10 * * * *"]
+crons = ["*/5 * * * *", "2-59/5 * * * *", "1-59/2 * * * *", "4-59/5 * * * *"]
 
 # Track record storage (Cloudflare D1). With this binding active, env.DB is
 # defined, so the Worker logs each night's priced picks, grades them from the

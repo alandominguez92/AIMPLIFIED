@@ -51,7 +51,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['ptDayOf', 'nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit',
       'NB_SPORTS', 'nbCfg', 'nbNick', 'nbCode', 'nbGames', 'legBooksOf', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN',
-      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN', 'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN', 'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { nbGames, legBooksOf, nbHotCardHtml, setSp: (s) => { nbSp = s; } };');
   A = F({ props: { nhl: PROPS }, nhl: BOARD }, () => null, esc, (k, t) => `<span class="rf-chip rf-${k}">${esc(t)}</span>`,
     () => '4:10 PM', () => '', () => '');

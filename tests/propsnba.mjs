@@ -377,7 +377,7 @@ boxed('Franz Wagner', { pts: 0, reb: 0, ast: 0, threes: 0, stl: 0, blk: 0, tov: 
 sq.prepare("INSERT OR REPLACE INTO nba_box_games (game_id, date, season_type, done) VALUES ('401900001', ?, 2, 1)").run(DAY);
 sq.prepare("INSERT OR REPLACE INTO nba_box_games (game_id, date, season_type, done) VALUES ('401900002', ?, 2, 0)").run(DAY);
 NOW = TIP + 4 * 3600e3;
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 const g = (p, m) => { const r = row(p, m); return r && `${r.result}|${r.actual}`; };
 ok(g('Paolo Banchero', 'pra') === 'over|45', `Banchero's PRA, 45 against 36.5: ${g('Paolo Banchero', 'pra')}`);
 ok(g('Paolo Banchero', 'tov') === 'over|4', `his turnovers at the 3.5 set on the card: ${g('Paolo Banchero', 'tov')}`);
@@ -395,11 +395,11 @@ for (const r of finished) {
   if ((under ? u : 100 - u) >= 54) { n54++; if ((r.result === 'under') === under) h54++; }
 }
 ok(rec1.at54.n === n54 && rec1.at54.hit === h54, `54%+ on the side the sharp books took, by hand: ${h54} of ${n54} (${rec1.at54.hit} of ${rec1.at54.n})`);
-await tick('4-59/10 * * * *');
+await tick('4-59/5 * * * *');
 ok((await hit('/api/nba-props')).record.graded === rec1.graded, 'grading again counts nothing twice');
 sq.prepare("UPDATE nba_box_games SET done = 1 WHERE game_id = '401900002'").run();
 NOW = TIP + 24 * 3600e3;
-await mod.default.scheduled({ cron: '4-59/10 * * * *' }, env, { waitUntil: () => {} });
+await mod.default.scheduled({ cron: '4-59/5 * * * *' }, env, { waitUntil: () => {} });
 const held = [];
 await mod.default.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (p) => held.push(p) });
 await Promise.allSettled(held);
