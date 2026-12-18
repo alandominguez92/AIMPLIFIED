@@ -17638,8 +17638,28 @@ async function hotPlayersRoute(env, url) {
   }
   const coming = l.players.filter((p) => Date.parse(p.commence) > now);
   const events = HOT_FEED_EVENTS[sport] && coming.length ? await hotFeedEvents(env.DB, HOT_FEED_EVENTS[sport]) : [];
+  const lastOf = HOT_LAST_LINE[sport] && coming.length ? await hotLastLines(env.DB, sport) : null;
   return { hot: { ready: l.teamsReady >= l.teamsNeeded, early: l.ranksFrom < NBA_HOT_OPP_GAMES, teamsReady: l.teamsReady, teamsNeeded: l.teamsNeeded, gamesNeeded: l.ranksFrom,
-    players: coming.map((p) => ({ ...p, commence: hotFeedStart(p, events, sport) })) }, ingest };
+    players: coming.map((p) => hotWithLastLine({ ...p, commence: hotFeedStart(p, events, sport) }, lastOf, HOT_LAST_LINE[sport])) }, ingest };
+}
+// The NHL's and NFL's runs against PrizePicks' last number (2026-12-18, the owner: the "Leans first /
+// Most over" order on every tab with Hot players). The props cards' form row (PP_PROP_FORM) keeps each
+// player's last posted number by stat, from their logs, 21 days back; a run's stat by the card's name
+// for it. No credits: rows already saved. A stat PrizePicks hasn't posted (NHL hits, NFL carries) none.
+const HOT_LAST_LINE = { nhl: {}, nfl: { rush_rec_yds: 'rush_rec' } };
+async function hotLastLines(db, sport) {
+  const form = await loadFeedCache(db, PP_PROP_FORM + sport).catch(() => null);
+  return new Map(((form && form.present && form.data && form.data.players) || []).filter((x) => x.last).map((x) => [String(x.id), x.last]));
+}
+// One player with `lastLine` { l, d, cleared } on each run PrizePicks posted a number for (pure).
+function hotWithLastLine(p, lastOf, alias) {
+  const mine = lastOf && lastOf.get(String(p.id));
+  if (!mine || !Array.isArray(p.markets)) return p;
+  return { ...p, markets: p.markets.map((m) => {
+    const x = mine[(alias && alias[m.market]) || m.market];
+    if (!Array.isArray(x) || typeof x[0] !== 'number' || !Array.isArray(m.last10)) return m;
+    return { ...m, lastLine: { l: x[0], d: x[1] || null, cleared: m.last10.filter((v) => v != null && v > x[0]).length } };
+  }) };
 }
 // The odds feed's start for a Hot player's game, where it has the game (2026-11-13, the owner's
 // "do all three"). ESPN and the NHL's schedule list the hour (Bucks @ Magic 4:00 PM), the feed and

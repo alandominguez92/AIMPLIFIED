@@ -4715,6 +4715,7 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .cd-sw .pk-sz { padding:0 14px; white-space:nowrap; }
 .cd-sws { display:flex; flex-wrap:wrap; gap:8px 10px; margin:0 0 12px; }
 .cd-sws .cd-sw { margin:0; }
+.cd-sort .pk-sz { flex:0 0 auto; }   /* each label its own width: "Soft teams first" was clipped sharing half */
 .rf-why { display:block; margin:6px 0 2px; font-size:13px; font-weight:700; color:var(--text); }
 .cd-rc { border-left-color:var(--secCold); gap:4px; }
 .cd-rc .rf-hn b { color:var(--secCold); }

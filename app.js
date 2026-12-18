@@ -5015,7 +5015,7 @@
       case 'hot-sort': {
         state.rfHotSort = target.dataset.by === 'count' ? 'count' : 'lean';
         try { localStorage.setItem('aimplified_hot_sort', state.rfHotSort); } catch (err) { /* private mode */ }
-        renderPicks();
+        if (state.sport === 'picks') renderPicks(); else if (state.sport === 'nba') renderNba(); else if (state.sport === 'nhl') renderNhl(); else if (state.sport === 'nfl') renderNfl();
         break;
       }
       // Picks' Hot and cold, past its first three (2026-12-17, the owner: on desktop "it won't allow to
@@ -7631,7 +7631,8 @@
   // players?"): the run is against his own average going into each game, the count against
   // PrizePicks' number. "8 straight above his average (22 now) · PP's 27.5 sits 5.5 higher".
   function hcWhy(dir, m, ln) {
-    const avg = Number(m.seasonAvg), head = `${m.run} straight ${dir} his average (${rfNum(avg)} now)`;
+    const ls = m.lastSeason != null, avg = Number(ls ? m.lastSeason : m.seasonAvg);
+    const head = ls ? `${m.run} straight ${dir} his last-season average (${rfNum(avg)})` : `${m.run} straight ${dir} his average (${rfNum(avg)} now)`;
     if (!ln || !Number.isFinite(avg)) return head;
     const d = Math.round((ln.l - avg) * 10) / 10;
     return `${head} · PP's ${ln.l} sits ${Math.abs(d) < 0.05 ? 'right at it' : `${rfNum(Math.abs(d))} ${d > 0 ? 'higher' : 'lower'}`}`;
@@ -7643,10 +7644,12 @@
     const f = (x) => { const c = cardOf(x); return c ? c.cleared / Math.max(1, c.seen) : null; };
     return list.map((x, i) => ({ x, i, v: f(x) })).sort((a, b) => (a.v == null) - (b.v == null) || (a.v == null ? 0 : dir * (b.v - a.v)) || a.i - b.i).map((o) => o.x);
   }
-  function hcSortSw(side) {
+  // One choice for every tab (2026-12-18, the owner: "add the lean first/Most over to NBA, NHL, NFL"):
+  // the NHL and NFL have no tested lean, so theirs reads "Soft teams first", the order they have.
+  function hcSortSw(side, first = 'Leans first') {
     const by = state.rfHotSort === 'count' ? 'count' : 'lean';
     const b = (k, label) => `<button type="button" class="pk-sz${by === k ? ' on' : ''}" data-action="hot-sort" data-by="${k}" aria-pressed="${by === k}">${label}</button>`;
-    return `<div class="rf-seg cd-sw cd-sort" role="group" aria-label="Order">${b('lean', 'Leans first')}${b('count', side === 'cold' ? 'Fewest over' : 'Most over')}</div>`;
+    return `<div class="rf-seg cd-sw cd-sort" role="group" aria-label="Order">${b('lean', first)}${b('count', side === 'cold' ? 'Fewest over' : 'Most over')}</div>`;
   }
   // The runs Picks reads: its own fetch, else the NBA tab's copy.
   const rfHotData = () => state.nbaHotPk || (state.nbaPp && state.nbaPp.hot) || null;
@@ -10129,12 +10132,13 @@
     // The NBA's as Picks' (2026-12-17, the owner: "switch the NBA tab hot cards to match"): how many of
     // his last ten went over tonight's number, else the last one posted, dated, with the Over under it,
     // those boxes lit; his minutes; the chance at the foot. No number ever: the run, boxes over his average.
-    const nba = !lg && !soc;
-    const ln = nba ? (m.line != null ? { l: m.line, d: null, cleared: m.cleared } : m.lastLine || null) : null;
+    // The NHL's and NFL's the same way from PrizePicks' last number (2026-12-18), where it posted one.
+    const nba = !lg && !soc, counted = nba || (!!lg && !soc);
+    const ln = counted ? (m.line != null ? { l: m.line, d: null, cleared: m.cleared } : m.lastLine || null) : null;
     const cells = Array.isArray(m.last10) ? m.last10.map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'u' : ''}">${esc(String(v))}</b>`).join('') : '';
     const be = (state.nbaPp && state.nbaPp.hot && state.nbaPp.hot.flexBreakEven) || PP_BREAK_EVEN[6][1];
     const pct = (v) => `${Number(v).toFixed(1)}%`;
-    const hit = !nba ? '' : `<div class="nb-ht nb-hit"><b>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
+    const hit = !counted || (!nba && !ln) ? '' : `<div class="nb-ht nb-hit"><b>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
       + `<span>${esc(ln ? `Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}` : 'above his average')}</span></div>`;
     const mins = nba && p.minBefore != null && p.min5 != null ? `<div class="cd-min"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '';
     const chance = !nba ? '' : r ? (!r.even && r.rate >= be ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
@@ -10146,11 +10150,13 @@
       + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${opp} · ${nbTime(p.commence)}`)}${lg ? '' : nbaCardInjTag(p)}</span></div></div>`
       + `<div class="rf-chips"><span class="nb-pink">${esc(`${nbHotMk(m.market)} · ${m.run} in a row`)}</span>${rfChip('n', allows)}</div>`
       + `<p class="nb-h5">${esc(String(m.last5))} last five · ${esc(hotAvg(m))} ${m.lastSeason != null ? 'last season' : 'season'}</p>`
+      + (counted ? `<span class="rf-why">${esc(hcWhy('above', m, ln))}</span>` : '')
       + (cells ? `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, nbSp)}<span class="nb-cap">${soc ? 'Last starts' : nbSp === 'nfl' ? 'Last games' : `Last ${m.last10.length}`}, oldest → latest</span>` : '')
       + (soc ? (() => { const g = lg.goesOn(m); return g ? `<div class="nb-hts sc-hts">${tile('Next start above his average', `~${g.pct}%`, g.of)}</div>` : ''; })()
         + (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
         + '<span class="nb-cap">No side vs PrizePicks\' line (no soccer line history yet)</span></article>'
       : '')
+      + (!nba && hit ? `<div class="nb-hts">${hit}</div>` : '')
       + (soc ? '' : nbSp === 'nfl' ? (typeof p.role === 'string' && p.role ? `<span class="nb-cap">${esc(p.role)}</span>` : '') + '<p class="nb-noside">No side shown · too few NFL runs to put a % on them yet</p>'
         : lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `${mins}<div class="nb-hts">${hit}${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}</div>${chance}`)
       + (soc ? '' : (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
@@ -10166,7 +10172,7 @@
     const n = (h.players || []).length;
     const how = !!(state.prHow && state.prHow[nhl ? 'nhl-hot' : soc ? 'soccer-hot' : nfl ? 'nfl-hot' : 'nba-hot']);
     const head = rfHead(nbSp + 'HotH', coldN ? 'Hot and cold' : 'Hot players', 'hot', `Five+ ${soc ? 'starts' : 'games'} in a row above his own average · ${n} player${n === 1 ? '' : 's'} on a run`)
-      + (coldN ? hotColdSw('nba', 'hot', n, coldN) : '');
+      + (soc ? (coldN ? hotColdSw('nba', 'hot', n, coldN) : '') : `<div class="cd-sws">${coldN ? hotColdSw('nba', 'hot', n, coldN) : ''}${hcSortSw('hot', nhl || nfl ? 'Soft teams first' : 'Leans first')}</div>`);
     const note = soc ? `<p class="rf-note">A lead, not a pick. ‘Run goes on’ means his next start beats his own average, not PrizePicks' number. <button type="button" class="rf-link" data-action="pr-how" data-sport="soccer-hot" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
       + (how ? `<div class="nb-how"><p>${esc(HOT_LEAGUE.soccer.rated)}</p></div>` : '')
       : nfl ? `<p class="rf-note">A lead, not a pick. NFL runs haven't been tested yet, so no side is shown. <button type="button" class="rf-link" data-action="pr-how" data-sport="nfl-hot" aria-expanded="${how}">More ${how ? '▾' : '▸'}</button></p>`
@@ -10181,17 +10187,24 @@
     const isSoft = (m) => m.third === 'soft', replayed = (m) => (soc ? SOC_HOT_REPLAYED.has(m.market) : m.tested !== false);
     const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
     const players = outLast(h.players || []).filter(inGame);
+    // "Most over" (2026-12-18): every run, the card's count first, a card with no number last; the
+    // first five, the rest behind the button. Not soccer: no number on its cards.
+    const byCount = !soc && state.rfHotSort === 'count';
+    const hasNum = (m) => m.line != null || ((nhl || nfl) && !!m.lastLine);
+    const topOf = (p, wide) => {
+      const runs = wide ? p.markets : p.markets.filter(isSoft);
+      const lead = runs.filter(replayed);
+      const top = lead.find(hasNum) || lead[0] || runs.find(hasNum) || runs[0] || p.markets[0];
+      return { top, rest: runs.filter((m) => m !== top) };
+    };
+    const countOf = (p) => { const m = topOf(p, true).top, ln = m.line != null ? { cleared: m.cleared } : m.lastLine; return ln ? { cleared: ln.cleared, seen: (m.last10 || []).filter((v) => v != null).length } : null; };
     const soft = players.filter((p) => p.markets.some(isSoft))
       .sort((a, b) => injOut(a) - injOut(b) || b.markets.some((m) => isSoft(m) && replayed(m)) - a.markets.some((m) => isSoft(m) && replayed(m)));
-    const shown = all ? players : soft.slice(0, NBA_HOT_TOP);
-    const card = (p) => {
-      const runs = all ? p.markets : p.markets.filter(isSoft);
-      const lead = runs.filter(replayed);
-      const top = lead.find((m) => m.line != null) || lead[0] || runs.find((m) => m.line != null) || runs[0] || p.markets[0];
-      return nbHotCardHtml(p, top, runs.filter((m) => m !== top));
-    };
+    const ranked = byCount ? hcByCount(players, countOf, 1) : null;
+    const shown = byCount ? (all ? ranked : ranked.slice(0, NBA_HOT_TOP)) : all ? players : soft.slice(0, NBA_HOT_TOP);
+    const card = (p) => { const { top, rest } = topOf(p, all || byCount); return nbHotCardHtml(p, top, rest); };
     const more = all || players.length > shown.length
-      ? `<button type="button" class="rf-btn nb-more" data-action="${nhl || soc || nfl ? `hot-all" data-sport="${nbSp}` : 'nba-hot-all'}" aria-expanded="${all}">${all ? 'Soft teams only ▴' : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
+      ? `<button type="button" class="rf-btn nb-more" data-action="${nhl || soc || nfl ? `hot-all" data-sport="${nbSp}` : 'nba-hot-all'}" aria-expanded="${all}">${all ? (byCount ? `Show the top ${NBA_HOT_TOP} ▴` : 'Soft teams only ▴') : `Show every run (${players.length} player${players.length === 1 ? '' : 's'}) ▾`}</button>` : '';
     return `<section class="rf-sec nb-hot" aria-labelledby="${nbSp}HotH">${head}${note}`
       + (shown.length ? `<div class="nb-hgrid">${shown.map(card).join('')}</div>` : `<p class="rf-note">No one is on a run against a soft team${game === 'all' ? ' in the next games' : ' in this game'}.</p>`)
       + more + '</section>';
@@ -10200,7 +10213,7 @@
     const c = state.nbaCold, all = coldPlayers(), n = all.length, rates = c.rates || {};
     const how = !!(state.prHow && state.prHow['nba-cold']);
     const head = rfHead('nbaHotH', 'Hot and cold', 'cold', `Five+ games in a row below his own average · ${n} player${n === 1 ? '' : 's'}`)
-      + hotColdSw('nba', 'cold', h ? (h.players || []).length : 0, n);
+      + `<div class="cd-sws">${hotColdSw('nba', 'cold', h ? (h.players || []).length : 0, n)}${hcSortSw('cold')}</div>`;
     const pct = (k) => (rates[k] ? `${rates[k][0]}% where the sharp books said ${rates[k][1]} (${rates[k][2].toLocaleString('en-US')} priced legs)` : '');
     const note = '<p class="rf-note">Over two seasons a cold run alone was about even, either way. One kind leaned: his minutes down (the Over). '
       + `<button type="button" class="rf-link" data-action="pr-how" data-sport="nba-cold" aria-expanded="${how}">How this was tested ${how ? '▾' : '▸'}</button></p>`
@@ -10209,7 +10222,8 @@
         + `A third, over tonight's number in ${c.clearedMax != null ? c.clearedMax : 2} or fewer of his last ten against a top-ten defense, had the Under at 60.9% on 2025-26, found after looking at about 45 groups, then 47.9% on 2024-25, so it is no longer shown. `
         + `A cold run went on (his next game below his average) about ${rates.goesOn || 61}% of the time last season, threes ${rates.goesOnThrees || 72}%. The minutes lead is logged from Dec 16 and read in mid-January.</p></div>` : '');
     const inGame = (p) => game === 'all' || (nbGameOfTeam(games, p.team, p.commence) || {}).id === game;
-    const players = all.filter(inGame), open = !!state.nbaColdAll;
+    const coldCount = (p) => { const ln = coldLine(p, p.markets[0]); return ln ? { cleared: ln.cleared, seen: 10 } : null; };
+    const players = state.rfHotSort === 'count' ? hcByCount(all.filter(inGame), coldCount, -1) : all.filter(inGame), open = !!state.nbaColdAll;
     const shown = open ? players : players.slice(0, NBA_HOT_TOP);
     const more = players.length > NBA_HOT_TOP
       ? `<button type="button" class="rf-btn nb-more" data-action="nba-cold-all" aria-expanded="${open}">${open ? `Show the top ${NBA_HOT_TOP} ▴` : `Show every cold player (${players.length}) ▾`}</button>` : '';
@@ -10226,7 +10240,7 @@
       + `<div class="nb-hct">${avatarHtml({ sport: 'nba', playerId: p.id, team: p.team, name: p.name, size: 40 })}<div><h3>${esc(p.name)}</h3>`
       + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${nbNick(p.oppName)} · ${nbTime(p.commence)}`)}${nbaCardInjTag(p)}</span></div></div>`
       + `<div class="rf-chips"><span class="cd-pill">${esc(m.run >= run ? `${mk} · ${m.run} below his average` : `${mk} · ${ln ? ln.cleared : '?'} of 10 over the line`)}</span>${rfChip('n', coldAllows(p, m, nbNick))}</div>`
-      + `<p class="nb-h5">${esc(`${m.last5} last five · ${m.seasonAvg} season`)}</p>`
+      + `<p class="nb-h5">${esc(`${m.last5} last five · ${m.seasonAvg} season`)}</p><span class="rf-why">${esc(hcWhy('below', m, ln))}</span>`
       + `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="nb-cap">${ln ? esc(`Last 10 v the ${ln.l} line${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}: ${ln.cleared} over`) : 'No PrizePicks number yet'}</span>`
       + (p.minBefore != null ? `<div class="cd-min${p.min5 - p.minBefore <= -(c.minDrop || 4) ? ' dn' : ''}"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '')
