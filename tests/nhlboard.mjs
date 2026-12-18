@@ -51,7 +51,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['ptDayOf', 'nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit',
       'NB_SPORTS', 'nbCfg', 'nbNick', 'nbCode', 'nbGames', 'legBooksOf', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN',
-      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml'].map(lift).join('\n')
+      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN', 'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml'].map(lift).join('\n')
     + '\nreturn { nbGames, legBooksOf, nbHotCardHtml, setSp: (s) => { nbSp = s; } };');
   A = F({ props: { nhl: PROPS }, nhl: BOARD }, () => null, esc, (k, t) => `<span class="rf-chip rf-${k}">${esc(t)}</span>`,
     () => '4:10 PM', () => '', () => '');
@@ -93,6 +93,28 @@ ok(!/Run goes on|at PP number/.test(card), 'and not the NBA\'s two numbers');
 ok(card.includes(esc(`${p.oppNick} `)) && /nb-pink/.test(card), 'the run in pink, the opponent by its own name');
 A.setSp('nba');
 ok(/Run goes on/.test(A.nbHotCardHtml({ ...p, oppName: 'Boston Celtics' }, { ...p.markets[0], market: 'reb' }, [])), 'the NBA card keeps its two numbers');
+
+console.log('\n-- 3b. the NBA tab\'s hot cards, as Picks\' (2026-12-17) --');
+// The owner: "switch the NBA tab hot cards to match". The live /api/nba-pp of Dec 17, 1:08 PM PT.
+A.setSp('nba');
+const NH = JSON.parse(read('tests/fixtures/nbapp-hot-20261217-1308.json')).hot;
+const card2 = (p, m) => A.nbHotCardHtml(p, m, p.markets.filter((x) => x !== m));
+const lit = (h) => (h.match(/<b class="u">/g) || []).length, words = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const fl = NH.players.find((x) => x.name === 'Cooper Flagg'), flm = fl.markets.find((m) => m.market === 'reb'), fc = card2(fl, flm);
+ok(fc.includes('<div class="nb-ht nb-hit"><b>7 of 10</b><span>Over 6.5</span></div>') && lit(fc) === flm.last10.filter((v) => v > 6.5).length && lit(fc) === 7,
+  `Flagg: "7 of 10" over "Over 6.5", the seven boxes over the line lit (${flm.last10.join(' ')})`);
+ok(!/at PP number/.test(fc) && /Run goes on/.test(fc) && words(fc).includes('About even: Over 53.5%, short of the 54.2% a flex needs') && /allow the 6th most rebounds/.test(fc),
+  'the percentage tile gone, its chance at the foot; "run goes on" and the opponent kept');
+const sh = NH.players.find((x) => x.name === 'Scoot Henderson'), shm = sh.markets.find((m) => m.market === 'reb'), sc = card2(sh, shm);
+ok(sc.includes('<b>10 in a row</b><span>above his average</span>') && lit(sc) === shm.up.filter((u) => u === 1).length && sc.includes('<span class="hr-tag">Under lean · 55.9% over two seasons</span>'),
+  'Henderson, no number posted: the run, the boxes over his average, the Under lean tagged');
+const fl2 = { ...fl, min5: 34, minBefore: 30.2 }, sm2 = { ...shm, lastLine: { l: 4.5, d: '2026-12-15', cleared: shm.last10.filter((v) => v > 4.5).length } };
+ok(card2(fl2, flm).includes('<div class="cd-min"><span>Minutes</span><b>30.2 → 34</b><span>last 5 v the 15 before</span></div>') && !/cd-min/.test(fc),
+  'his minutes as the cold cards have them, none when none are sent');
+ok(card2(sh, sm2).includes(`<b>${sm2.lastLine.cleared} of 10</b><span>Over 4.5 (Dec 15’s)</span>`), 'no number tonight: the last one posted, dated');
+ok(/\.nb-hit b \{[^}]*color:var\(--secHot\)/.test(css), 'the count in the hot colour, on top');
+A.setSp('nhl');
+ok(!/nb-hit|cd-min|hr-tag/.test(A.nbHotCardHtml(p, p.markets[0], p.markets.slice(1))), 'the NHL\'s cards unchanged');
 
 console.log('\n-- 4. the tab --');
 const rn = lift('renderNhl');

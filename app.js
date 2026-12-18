@@ -10092,9 +10092,21 @@
       : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`;
     const { untested, r } = nbaHotRead(m);
     const tile = (k, v, title) => `<div class="nb-ht"${title ? ` title="${esc(title)}"` : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
-    const cells = Array.isArray(m.last10) ? m.last10.map((v, i) => `<b class="${Array.isArray(m.up) && m.up[i] === 1 ? 'u' : ''}">${esc(String(v))}</b>`).join('') : '';
-    const foot = m.line != null ? `PP ${esc(String(m.line))} · cleared it ${m.cleared} of his last ${m.seen}`
-      : m.read && m.third === 'soft' ? 'PP number read about an hour before tip' : 'No PrizePicks number yet';
+    // The NBA's as Picks' (2026-12-17, the owner: "switch the NBA tab hot cards to match"): how many of
+    // his last ten went over tonight's number, else the last one posted, dated, with the Over under it,
+    // those boxes lit; his minutes; the chance at the foot. No number ever: the run, boxes over his average.
+    const nba = !lg && !soc;
+    const ln = nba ? (m.line != null ? { l: m.line, d: null, cleared: m.cleared } : m.lastLine || null) : null;
+    const cells = Array.isArray(m.last10) ? m.last10.map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'u' : ''}">${esc(String(v))}</b>`).join('') : '';
+    const be = (state.nbaPp && state.nbaPp.hot && state.nbaPp.hot.flexBreakEven) || PP_BREAK_EVEN[6][1];
+    const pct = (v) => `${Number(v).toFixed(1)}%`;
+    const hit = !nba ? '' : `<div class="nb-ht nb-hit"><b>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
+      + `<span>${esc(ln ? `Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}` : 'above his average')}</span></div>`;
+    const mins = nba && p.minBefore != null && p.min5 != null ? `<div class="cd-min"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '';
+    const chance = !nba ? '' : r ? (!r.even && r.rate >= be ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
+      : `<span class="nb-cap">${esc(r.side ? `About even: ${r.side} ${pct(r.rate)}, short of the ${be}% a flex needs` : `No side: the Under landed ${pct(r.rate)} over two seasons`)}</span>`)
+      : `<span class="nb-cap">${esc(untested ? 'Not replayed on this stat: no side' : 'Too few runs to put a % on')}</span>`;
+    const foot = m.line == null && m.read && m.third === 'soft' ? " · tonight's PP number read about an hour before tip" : '';
     return `<article class="nb-hc">`
       + `<div class="nb-hct">${avatarHtml({ sport: nbSp, playerId: p.id, team: p.team, name: p.name, size: 40 })}<div><h3>${esc(p.name)}</h3>`
       + `<span>${esc(`${p.team} · ${p.isHome ? 'v' : '@'} ${opp} · ${nbTime(p.commence)}`)}${lg ? '' : nbaCardInjTag(p)}</span></div></div>`
@@ -10106,10 +10118,9 @@
         + '<span class="nb-cap">No side vs PrizePicks\' line (no soccer line history yet)</span></article>'
       : '')
       + (soc ? '' : nbSp === 'nfl' ? (typeof p.role === 'string' && p.role ? `<span class="nb-cap">${esc(p.role)}</span>` : '') + '<p class="nb-noside">No side shown · too few NFL runs to put a % on them yet</p>'
-        : lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `<div class="nb-hts">${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}`
-      + tile(r ? `${r.side || 'Under'} at PP number` : 'At PP number', r ? `~${Math.round(r.rate)}%` : untested ? 'Not tested' : 'Too few', r ? `${r.n} priced legs ${m.read ? 'over two seasons' : 'last season'} · sharp books ${r.sharp.toFixed(1)}` : '') + '</div>')
+        : lg ? '<p class="nb-noside">No side shown · not tested in the NHL</p>' : `${mins}<div class="nb-hts">${hit}${tile('Run goes on', m.goesOn ? `~${m.goesOn.pct}%` : '—', m.goesOn ? `${m.goesOn.n} runs like it last season` : 'Not replayed on this stat')}</div>${chance}`)
       + (soc ? '' : (rest.length ? `<span class="nb-cap">Also on a run: ${esc(rest.map((x) => nbHotMk(x.market)).join(', '))}</span>` : '')
-      + (lg ? '' : `<span class="nb-cap">A lead, not a pick · ${foot}</span>`) + '</article>');
+      + (lg ? '' : `<span class="nb-cap">A lead, not a pick${foot}</span>`) + '</article>');
   }
   function nbHotHtml(game, games) {
     const nhl = nbSp === 'nhl', soc = nbSp === 'soccer', nfl = nbSp === 'nfl';

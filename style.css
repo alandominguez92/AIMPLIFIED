@@ -4699,6 +4699,7 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .nb-ht { background:var(--well); border-radius:8px; padding:8px 10px; min-width:0; }
 .nb-ht span { display:block; font-size:var(--fsXs); font-weight:700; text-transform:uppercase; color:var(--text3); }
 .nb-ht b { display:block; margin-top:2px; font-size:18px; font-weight:800; color:var(--textStrong); }
+.nb-hit b { margin:0 0 2px; color:var(--secHot); }
 .nb-more { align-self:flex-start; }
 /* Picks' Hot and cold past its first three (2026-12-17). */
 .rf-hmore { align-self:flex-start; }
