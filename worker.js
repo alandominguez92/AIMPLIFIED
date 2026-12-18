@@ -22459,6 +22459,8 @@ const ppPropDk = (q) => { const m = histMain(q && q.draftkings); return m ? m[0]
 // `<name key>|<market>`, a number typed on the card where it is newer than the read.
 async function ppTodayLines(db, sport, from) {
   const m = new Map();
+  // Its column comes with the props read's schema: a table from before it has none until made so.
+  await ensurePpPropSchema(db).catch(() => null);
   const rows = (await db.prepare('SELECT pkey, player_id, market, date, read_point, read_at, typed_line, typed_at, dk_point FROM pp_props WHERE sport = ? AND date >= ? AND (read_point IS NOT NULL OR typed_line IS NOT NULL)')
     .bind(sport, from).all().catch(() => ({ results: [] }))).results || [];
   for (const r of rows) {

@@ -290,8 +290,16 @@ ok(S.oddsCalls === 0, 'still no odds call');
 // card's table as the worker makes it, then a read of Gafford's rebounds there.
 console.log('\n-- tonight\'s number: the newest read of it, the props card\'s too, with DraftKings\' line --');
 const wsrc = fs.readFileSync(BOARD + '/worker.js', 'utf8').replace(/\r\n/g, '\n');
+// The table as production had it before DraftKings (no dk_point), and a worker just deployed: the
+// board must still read it.
+S.sq.exec('DROP TABLE IF EXISTS pp_props');
 S.sq.exec(wsrc.match(/CREATE TABLE IF NOT EXISTS pp_props \([\s\S]*?\n  \)/)[0]);
-try { S.sq.exec('ALTER TABLE pp_props ADD COLUMN dk_point REAL'); } catch (e) { /* the worker made it */ }
+ok(!S.sq.prepare('PRAGMA table_info(pp_props)').all().some((c) => c.name === 'dk_point'), 'the old table: no dk_point');
+await loadWorker();
+S.sq.prepare(`INSERT INTO pp_props (sport, date, pkey, market, player, player_id, team, game_id, read_point, read_at)
+  VALUES ('nba','2027-01-15','daniel gafford','reb','Daniel Gafford',?,'DAL',?,?,?)`).run(gafford.id, MAVS_EVENT, ppRow.first.line + 1, new RealDate(NOW + 30 * 60e3).toISOString());
+const g1 = of((await get('/api/nba-pp')).hot, 'Daniel Gafford', 'reb');
+ok(g1.line === ppRow.first.line + 1 && g1.dk == null, `a table from before DraftKings still read: ${g1.line}, no DK yet (production on Dec 18 showed Brooks nothing)`);
 const propsRow = (point, at, dk) => S.sq.prepare(`INSERT OR REPLACE INTO pp_props (sport, date, pkey, market, player, player_id, team, game_id, read_point, read_at, dk_point)
   VALUES ('nba','2027-01-15','daniel gafford','reb','Daniel Gafford',?,'DAL',?,?,?,?)`).run(gafford.id, MAVS_EVENT, point, at, dk);
 const later = ppRow.first.line + 1;
