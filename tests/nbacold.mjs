@@ -338,7 +338,7 @@ let F;
 try {
   F = new Function('state', 'esc', 'nbNick', 'nbaNick', 'nbTime', 'avatarHtml', 'nbaCardInjTag', 'oppRowHtml', 'rfNum', 'nbGameOfTeam', 'rfHead', 'rfChip', 'PROP_STATS', 'propVals', 'propGames', 'ptDayOf',
     ['COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'nbColdHtml', 'nbColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'NBA_HOT_TOP',
-      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml'].map(lift).join('\n')
+      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml', 'hcWhy', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { coldPlayers, nbColdHtml, rfHotHtml, hotColdSw };');
 } catch (e) { console.log(`  FAIL  the cold cards lift out of app.js (${e.message})`); fail++; }
 const rfHeadReal = new Function(`${lift('rfHead')}\nreturn rfHead;`)();
@@ -364,6 +364,14 @@ const R = PG.rfHotHtml(), RT = txt(R);
 ok(/rf-c-cold/.test(R) && /Hot and cold/.test(RT) && (R.match(/class="rf-hc cd-rc"/g) || []).length === 3 && /data-where="picks" data-side="cold" aria-pressed="true"/.test(R), 'Picks: no hot player read yet, so the cold side: three compact cards and the switch');
 ok(RT.includes(`${onList[0].name}`) && RT.includes(`${onList[0].markets[0].cleared} of 10`) && RT.includes(`Over ${onList[0].markets[0].line}`), 'each "n of 10, Over the line", as the Hot cards say it');
 ok(!/data-action="leg-add"/.test(H + R), 'a look, not a pick: no star on either');
+// The reason line and "Fewest over" (2026-12-18, the owner: cold "starts off showing some that are 5 for 10").
+const m00 = onList[0].markets[0], ln00 = typeof m00.line === 'number' ? m00.line : m00.lastLine.l, dd = Math.round((ln00 - m00.seasonAvg) * 10) / 10;
+ok(RT.includes(`${m00.run} straight below his average (${Math.round(m00.seasonAvg * 10) / 10} now) · PP's ${ln00} sits`) && !/\d+ below avg/.test(RT), `each Cold card says why: "${m00.run} straight below his average … PP's ${ln00} sits ${Math.abs(dd)} ${dd > 0 ? 'higher' : 'lower'}"`);
+const RF = F({ ...pst, rfColdAll: true, rfHotSort: 'count' }, esc2, nick, nick, () => '4:10 PM', (o) => `<span class="hs">${esc2(o.name)}</span>`, () => '', () => '', (v) => String(v), () => null, rfHeadReal, rfChipReal,
+  { nba: {} }, () => [], () => [], (t) => new RealDate(t).toISOString().slice(0, 10)).rfHotHtml();
+const fc = RF.split('<div class="rf-hc cd-rc">').slice(1).map((c) => +(c.match(/<div class="rf-hn"><b>(\d+) of 10<\/b>/) || [])[1]);
+ok(fc.length === onList.length && fc.every((v, i) => i === 0 || v >= fc[i - 1]) && fc[0] < onList[0].markets[0].cleared && /data-by="count" aria-pressed="true">Fewest over/.test(RF),
+  `Fewest over: the coldest against the number first (${fc.slice(0, 6).join(', ')} … of 10), every card kept`);
 // Past the first three on Picks (2026-12-17, the owner: on desktop "it won't allow to view more than the 3 shown").
 ok(onList.length > 3 && new RegExp(`data-action="rf-hot-all" data-side="cold" aria-expanded="false">Show every cold player \\(${onList.length}\\) ▾`).test(R), `Picks: "Show every cold player (${onList.length})" under the three`);
 const PGo = F({ ...pst, rfColdAll: true }, esc2, nick, nick, () => '4:10 PM', (o) => `<span class="hs">${esc2(o.name)}</span>`, () => '', () => '', (v) => String(v), () => null, rfHeadReal, rfChipReal,

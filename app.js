@@ -304,6 +304,8 @@
     const v = localStorage.getItem('aimplified_leg_view');
     if (v === 'simple' || v === 'detailed') state.legView = v;
   } catch (e) {}
+  // Picks' Hot and cold order (2026-12-18): "Leans first" or by the count, the reader's choice, kept.
+  try { if (localStorage.getItem('aimplified_hot_sort') === 'count') state.rfHotSort = 'count'; } catch (e) {}
   // A leg's last games as bars with their hit rates (2026-11-30, the design review's step 3), or
   // the squares from before: the reader's choice, kept. Unset reads as bars.
   try {
@@ -5010,6 +5012,12 @@
         break;
       }
       case 'nba-cold-all': state.nbaColdAll = !state.nbaColdAll; renderNba(); break;
+      case 'hot-sort': {
+        state.rfHotSort = target.dataset.by === 'count' ? 'count' : 'lean';
+        try { localStorage.setItem('aimplified_hot_sort', state.rfHotSort); } catch (err) { /* private mode */ }
+        renderPicks();
+        break;
+      }
       // Picks' Hot and cold, past its first three (2026-12-17, the owner: on desktop "it won't allow to
       // view more than the 3 shown"): each side folds on its own.
       case 'rf-hot-all': {
@@ -7609,14 +7617,36 @@
     const cells = (m.last10 || []).map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'h' : ''}">${esc(String(v))}</b>`).join('');
     const mins = p.minBefore != null && p.min5 != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
     const pct = (v) => `${Number(v).toFixed(1)}%`;
-    return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk} · ${m.run} in a row above avg`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
+    return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
       + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'above his average'}</span></div></div>`
+      + `<span class="rf-why">${esc(hcWhy('above', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${(m.last10 || []).join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
       + (r ? (leans ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
         : `<span class="rf-hf cd-none">${esc(r.side ? `About even: ${r.side} ${pct(r.rate)}, short of the ${be}% a flex needs` : `No side: the Under landed ${pct(r.rate)} over two seasons`)}</span>`)
         : `<span class="rf-hf cd-none">${esc(untested ? 'Not replayed on this stat: no side' : 'Too few runs to put a % on')}</span>`)
       + '</div>';
+  }
+  // Why a card's count can be low (2026-12-18, the owner: "why are we not showing the hottest
+  // players?"): the run is against his own average going into each game, the count against
+  // PrizePicks' number. "8 straight above his average (22 now) · PP's 27.5 sits 5.5 higher".
+  function hcWhy(dir, m, ln) {
+    const avg = Number(m.seasonAvg), head = `${m.run} straight ${dir} his average (${rfNum(avg)} now)`;
+    if (!ln || !Number.isFinite(avg)) return head;
+    const d = Math.round((ln.l - avg) * 10) / 10;
+    return `${head} · PP's ${ln.l} sits ${Math.abs(d) < 0.05 ? 'right at it' : `${rfNum(Math.abs(d))} ${d > 0 ? 'higher' : 'lower'}`}`;
+  }
+  // The order (the same day): "Leans first" is the lists as the worker sorts them (soft teams, then the
+  // longest run; Cold's minutes-down Over first); "Most over" / "Fewest over" by the card's count, a
+  // card with no number last. The reader's choice, kept.
+  function hcByCount(list, cardOf, dir) {
+    const f = (x) => { const c = cardOf(x); return c ? c.cleared / Math.max(1, c.seen) : null; };
+    return list.map((x, i) => ({ x, i, v: f(x) })).sort((a, b) => (a.v == null) - (b.v == null) || (a.v == null ? 0 : dir * (b.v - a.v)) || a.i - b.i).map((o) => o.x);
+  }
+  function hcSortSw(side) {
+    const by = state.rfHotSort === 'count' ? 'count' : 'lean';
+    const b = (k, label) => `<button type="button" class="pk-sz${by === k ? ' on' : ''}" data-action="hot-sort" data-by="${k}" aria-pressed="${by === k}">${label}</button>`;
+    return `<div class="rf-seg cd-sw cd-sort" role="group" aria-label="Order">${b('lean', 'Leans first')}${b('count', side === 'cold' ? 'Fewest over' : 'Most over')}</div>`;
   }
   // The runs Picks reads: its own fetch, else the NBA tab's copy.
   const rfHotData = () => state.nbaHotPk || (state.nbaPp && state.nbaPp.hot) || null;
@@ -7631,10 +7661,13 @@
     return `${name} ${time}`;
   }
   function rfHotHtml() {
-    const h = rfHotData(), hot = rfHotRuns(h), cold = coldPlayers(), be = (h && h.flexBreakEven) || PP_BREAK_EVEN[6][1];
+    const byCount = state.rfHotSort === 'count', h = rfHotData();
+    const hotCard = (x) => { const m = x.m, ln = m.line != null ? { cleared: m.cleared } : m.lastLine; return ln ? { cleared: ln.cleared, seen: (m.last10 || []).filter((v) => v != null).length } : null; };
+    const coldCard = (p) => { const m = p.markets[0], ln = coldLine(p, m); return ln ? { cleared: ln.cleared, seen: 10 } : null; };
+    const hot = byCount ? hcByCount(rfHotRuns(h), hotCard, 1) : rfHotRuns(h), cold = byCount ? hcByCount(coldPlayers(), coldCard, -1) : coldPlayers(), be = (h && h.flexBreakEven) || PP_BREAK_EVEN[6][1];
     if (!hot.length && !cold.length) return '';
     const side = cold.length && (state.rfHotSide === 'cold' || !hot.length) ? 'cold' : 'hot';
-    const sw = cold.length ? hotColdSw('picks', side, hot.length, cold.length) : '';
+    const sw = `<div class="cd-sws">${cold.length ? hotColdSw('picks', side, hot.length, cold.length) : ''}${hcSortSw(side)}</div>`;
     // The first three, the rest behind a button at every width.
     const RF_HOT_TOP = 3;
     const more = (k, list, open, what) => (list.length > RF_HOT_TOP
@@ -7682,8 +7715,9 @@
     const m = p.markets[0], ln = coldLine(p, m), rates = (state.nbaCold || {}).rates, r = coldRate(m, rates);
     const home = !!p.isHome, mk = NBA_HOT_MK[m.market] || m.market, run = (state.nbaCold || {}).run || 5;
     const mins = p.minBefore != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
-    return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk} · ${m.run >= run ? `${m.run} below avg` : 'cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
+    return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}${m.run >= run ? '' : ' · cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
       + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'below his average'}</span></div></div>`
+      + `<span class="rf-why">${esc(hcWhy('below', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${m.last10.join(', ')}`)}">${m.last10.map((v) => `<b class="${ln && v > ln.l ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
       + (m.lead && r && COLD_TAG[m.lead] ? `<span class="cd-tag">${esc(`${COLD_TAG[m.lead]} · ${r.rate}% over two seasons`)}</span>` : '<span class="rf-hf cd-none">No lean: a cold run alone was about even</span>')

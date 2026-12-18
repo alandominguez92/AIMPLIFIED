@@ -4713,6 +4713,9 @@ footer { border-top-color:var(--headerRule); margin-top:56px; font-size:13px; li
 .cd-tag { align-self:flex-start; font-size:13px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--secCold); color:var(--textStrong); }
 .cd-sw { align-self:flex-start; width:max-content; max-width:100%; margin:0 0 12px; }
 .cd-sw .pk-sz { padding:0 14px; white-space:nowrap; }
+.cd-sws { display:flex; flex-wrap:wrap; gap:8px 10px; margin:0 0 12px; }
+.cd-sws .cd-sw { margin:0; }
+.rf-why { display:block; margin:6px 0 2px; font-size:13px; font-weight:700; color:var(--text); }
 .cd-rc { border-left-color:var(--secCold); gap:4px; }
 .cd-rc .rf-hn b { color:var(--secCold); }
 .cd-rc .cd-tag { margin-top:6px; }

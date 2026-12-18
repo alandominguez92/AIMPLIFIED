@@ -55,7 +55,7 @@ try {
     ['PROP_STATS', 'propGames', 'propVals', 'rfNum', 'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'rfHotWhen', 'rfHotHtml', 'oppRowHtml', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'rfHead', 'ptDayOf', 'shortDay', 'shortLeg', 'faceHtml', 'RECAP_ENTRY_MAX',
       'rfAm', 'rfUnits', 'AM', 'rfLastNightHtml', 'rfCushion', 'PP_BREAK_EVEN', 'pct0', 'pickIsTeam', 'rfMeasure',
       // The Hot/Cold switch (2026-12-16, tests/nbacold.mjs): no cold list here, so Hot as it was.
-      'COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd'].map(lift).join('\n')
+      'COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'hcWhy', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { rfHotRuns, rfHotWhen, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
 } catch (e) { console.log(`  FAIL  the refresh lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const state = { props: { nba: PROPS }, nbaHotPk: HOT, entrySize: 2 };
@@ -88,7 +88,7 @@ const lit = (m) => m.last10.map((v, i) => (m.line != null ? (v > m.line ? 1 : 0)
 ok(cards.every((c, i) => c.includes(corner(hot[i].m))) && !/~\d+%/.test(H) && hot.slice(0, 3).filter((x) => x.m.line != null).length === 1,
   `the corner: ${cards.map((c) => text(c.match(/<div class="rf-hn">.*?<\/div>/)[0])).join(' · ')}`);
 ok(cards.every((c, i) => [...c.matchAll(/<b class="(h?)">/g)].map((x) => (x[1] ? 1 : 0)).join() === lit(hot[i].m)), 'and the boxes lit to match it');
-ok(text(cards[0]).includes('Scoot Henderson') && text(cards[0]).includes('Rebounds · 10 in a row above avg') && /class="hr-tag"/.test(cards[0]) && text(cards[0]).includes('Under lean · 55.9% over two seasons') && !text(cards[0]).includes('priced legs'),
+ok(text(cards[0]).includes('Scoot Henderson') && text(cards[0]).includes('Rebounds Today') && text(cards[0]).includes('10 straight above his average (2.7 now)') && !text(cards[0]).includes('in a row above avg') && /class="hr-tag"/.test(cards[0]) && text(cards[0]).includes('Under lean · 55.9% over two seasons') && !text(cards[0]).includes('priced legs'),
   'Henderson: the Under lean at the foot, "55.9% over two seasons" (it clears 54.2)');
 
 // 1:08 PT the same day (the live payload): tonight's numbers up on some (2026-12-17, the owner: "keep
@@ -113,6 +113,23 @@ const c3f = cards3.find((c) => c.includes('Cooper Flagg')), c3s = cards3.find((c
 ok(text(c3f).includes('Minutes 30.2 → 34 · 76ers allow the 6th most rebounds'), 'his minutes, fifteen before to the last five, ahead of the opponent line');
 ok(c3s.includes(`<b>${sm.lastLine.cleared} of 10</b><span>Over 4.5 (Dec 15’s)</span>`) && !text(c3s).includes('Minutes'), `no number tonight: his last ten against the last one posted, dated (${sm.lastLine.cleared} of 10); no minutes sent, none shown`);
 ok(text(c3s).includes('Under lean · 55.9% over two seasons'), 'the chance still the one at tonight\'s number: no number, what the opponent says');
+// Why the count can be low (2026-12-18, the owner: Derrick White "only gone 1 out of 10" topped Hot):
+// the run is against his own average, the count against PrizePicks' number, said on the card.
+ok(c3s.includes('<span class="rf-why">10 straight above his average (2.7 now) · PP&#39;s 4.5 sits 1.8 higher</span>') || text(c3s).includes("10 straight above his average (2.7 now) · PP's 4.5 sits 1.8 higher"),
+  'Henderson: "10 straight above his average (2.7 now) · PP\'s 4.5 sits 1.8 higher", why only some boxes are lit');
+ok(text(c3f).includes("7 straight above his average (6.6 now) · PP's 6.5 sits 0.1 lower"), 'Flagg: tonight\'s 6.5 a shade under his 6.6, so most of his ten cleared it');
+// The order: "Leans first" as the worker sorts them, or "Most over" by the count, no number last; kept.
+const cnt = (c) => { const m = c.match(/<div class="rf-hn"><b>(\d+) of (\d+)<\/b>/); return m ? +m[1] / +m[2] : null; };
+const byLean = H3.split('<div class="rf-hc">').slice(1).map((c) => text(c).split(' ').slice(0, 2).join(' '));
+const runsOrder = F({ ...state, nbaHotPk: HOT3 }, esc, clockAt(NOW2), nick, avatar).rfHotRuns(HOT3, Date.parse(NOW2)).map((x) => x.p.name.split(' ').slice(0, 2).join(' '));
+ok(byLean.join() === runsOrder.join() && /data-action="hot-sort" data-by="lean" aria-pressed="true">Leans first/.test(H3) && /data-by="count" aria-pressed="false">Most over/.test(H3), 'Leans first by default: the worker\'s order, the switch beside Hot and Cold');
+const HC = F({ ...state, nbaHotPk: HOT3, rfHotAll: true, rfHotSort: 'count' }, esc, clockAt(NOW2), nick, avatar).rfHotHtml(), cc = HC.split('<div class="rf-hc">').slice(1).map(cnt);
+const firstNull = cc.indexOf(null), num = firstNull < 0 ? cc : cc.slice(0, firstNull);
+ok(cc.length === byLean.length && num.length >= 3 && num.every((v, i) => i === 0 || v <= num[i - 1]) && (firstNull < 0 || cc.slice(firstNull).every((v) => v === null)) && num[0] > cnt(H3.split('<div class="rf-hc">')[1]),
+  `Most over: the same ${cc.length} players, the count falling (${num.slice(0, 5).map((v) => Math.round(v * 10)).join(', ')} of 10 …), any with no number last`);
+ok(/data-by="count" aria-pressed="true">Most over/.test(HC), 'the choice pressed');
+ok(/case 'hot-sort': \{[\s\S]{0,120}state\.rfHotSort = target\.dataset\.by === 'count' \? 'count' : 'lean';[\s\S]{0,40}localStorage\.setItem\('aimplified_hot_sort', state\.rfHotSort\)[\s\S]{0,80}renderPicks\(\);/.test(src)
+  && /localStorage\.getItem\('aimplified_hot_sort'\) === 'count'\) state\.rfHotSort = 'count';/.test(src), 'wired, and kept on the phone like Simple/Detailed');
 ok(/A lead, not a pick\. By the time a run shows, PrizePicks' number has usually caught up: the Under is the side that leaned/.test(HT), 'and says the Under is the side that leaned');
 ok(/data-action="rf-hot-all" data-side="hot" aria-expanded="false">Show every hot player \(12\) ▾/.test(H), 'the rest behind "Show every hot player (12)"');
 const Ho = F({ ...state, rfHotAll: true }, esc, clockAt('2026-12-17T09:58:00Z'), nick, avatar).rfHotHtml();
