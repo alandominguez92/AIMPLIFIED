@@ -338,7 +338,7 @@ let F;
 try {
   F = new Function('state', 'esc', 'nbNick', 'nbaNick', 'nbTime', 'avatarHtml', 'nbaCardInjTag', 'oppRowHtml', 'rfNum', 'nbGameOfTeam', 'rfHead', 'rfChip', 'PROP_STATS', 'propVals', 'propGames', 'ptDayOf',
     ['COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'nbColdHtml', 'nbColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'NBA_HOT_TOP',
-      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'rfHotRuns', 'nbaHotRead', 'rfHotRunCardHtml', 'rfHotData', 'injOut', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'PP_BREAK_EVEN', 'rfHotWhen', 'rfHotHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcOld', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { coldPlayers, nbColdHtml, rfHotHtml, hotColdSw };');
 } catch (e) { console.log(`  FAIL  the cold cards lift out of app.js (${e.message})`); fail++; }
 const rfHeadReal = new Function(`${lift('rfHead')}\nreturn rfHead;`)();
@@ -369,7 +369,7 @@ const m00 = onList[0].markets[0], ln00 = typeof m00.line === 'number' ? m00.line
 ok(RT.includes(`${m00.run} straight below his average (${Math.round(m00.seasonAvg * 10) / 10} now) · PP's ${ln00} sits`) && !/\d+ below avg/.test(RT), `each Cold card says why: "${m00.run} straight below his average … PP's ${ln00} sits ${Math.abs(dd)} ${dd > 0 ? 'higher' : 'lower'}"`);
 const RF = F({ ...pst, rfColdAll: true, rfHotSort: 'count' }, esc2, nick, nick, () => '4:10 PM', (o) => `<span class="hs">${esc2(o.name)}</span>`, () => '', () => '', (v) => String(v), () => null, rfHeadReal, rfChipReal,
   { nba: {} }, () => [], () => [], (t) => new RealDate(t).toISOString().slice(0, 10)).rfHotHtml();
-const fc = RF.split('<div class="rf-hc cd-rc">').slice(1).map((c) => +(c.match(/<div class="rf-hn"><b>(\d+) of 10<\/b>/) || [])[1]);
+const fc = RF.split('<div class="rf-hc cd-rc">').slice(1).map((c) => +(c.match(/<div class="rf-hn"><b(?: class="old")?>(\d+) of 10<\/b>/) || [])[1]);
 ok(fc.length === onList.length && fc.every((v, i) => i === 0 || v >= fc[i - 1]) && fc[0] < onList[0].markets[0].cleared && /data-by="count" aria-pressed="true">Fewest over/.test(RF),
   `Fewest over: the coldest against the number first (${fc.slice(0, 6).join(', ')} … of 10), every card kept`);
 // Past the first three on Picks (2026-12-17, the owner: on desktop "it won't allow to view more than the 3 shown").

@@ -51,7 +51,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['ptDayOf', 'nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'PROP_GAME_HOURS', 'propData', 'propDay', 'mlDaySplit',
       'NB_SPORTS', 'nbCfg', 'nbNick', 'nbCode', 'nbGames', 'legBooksOf', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN',
-      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN', 'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'NBA_HOT_EARLY_LAND', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN', 'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcOld', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { nbGames, legBooksOf, nbHotCardHtml, setSp: (s) => { nbSp = s; } };');
   A = F({ props: { nhl: PROPS }, nhl: BOARD }, () => null, esc, (k, t) => `<span class="rf-chip rf-${k}">${esc(t)}</span>`,
     () => '4:10 PM', () => '', () => '');
@@ -111,7 +111,7 @@ ok(sc.includes('<b>10 in a row</b><span>above his average</span>') && lit(sc) ==
 const fl2 = { ...fl, min5: 34, minBefore: 30.2 }, sm2 = { ...shm, lastLine: { l: 4.5, d: '2026-12-15', cleared: shm.last10.filter((v) => v > 4.5).length } };
 ok(card2(fl2, flm).includes('<div class="cd-min"><span>Minutes</span><b>30.2 → 34</b><span>last 5 v the 15 before</span></div>') && !/cd-min/.test(fc),
   'his minutes as the cold cards have them, none when none are sent');
-ok(card2(sh, sm2).includes(`<b>${sm2.lastLine.cleared} of 10</b><span>Over 4.5 (Dec 15’s)</span>`), 'no number tonight: the last one posted, dated');
+ok(card2(sh, sm2).includes(`<b class="old">${sm2.lastLine.cleared} of 10</b><span>Over 4.5</span><i class="nb-hdk"><span>Posted Dec 15</span> · <span>not read today yet</span></i>`), 'no number tonight: the last one posted, greyed, "Posted Dec 15 · not read today yet"');
 ok(/\.nb-hit b \{[^}]*color:var\(--secHot\)/.test(css), 'the count in the hot colour, on top');
 A.setSp('nhl');
 ok(!/nb-hit|cd-min|hr-tag/.test(A.nbHotCardHtml(p, p.markets[0], p.markets.slice(1))), 'the NHL\'s cards unchanged');

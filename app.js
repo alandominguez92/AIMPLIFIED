@@ -7613,12 +7613,12 @@
     // percentage ... along with the over underneath"): his last ten against tonight's number, else
     // the last one PrizePicks posted, dated; the chance goes to the foot. No number ever: the run.
     const ln = m.line != null ? { l: m.line, d: null, cleared: m.cleared } : m.lastLine || null;
-    const seen = (m.last10 || []).filter((v) => v != null).length, also = hcAlso(m);
+    const seen = (m.last10 || []).filter((v) => v != null).length, also = hcOld(ln) || hcAlso(m);
     const cells = (m.last10 || []).map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'h' : ''}">${esc(String(v))}</b>`).join('');
     const mins = p.minBefore != null && p.min5 != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
     const pct = (v) => `${Number(v).toFixed(1)}%`;
     return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
-      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'above his average'}</span>${also ? `<span class="rf-hdk">${hcAlsoHtml(also)}</span>` : ''}</div></div>`
+      + `<div class="rf-hn"><b${ln && ln.d ? ' class="old"' : ''}>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}`) : 'above his average'}</span>${also ? `<span class="rf-hdk">${hcAlsoHtml(also)}</span>` : ''}</div></div>`
       + `<span class="rf-why">${esc(hcWhy('above', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${(m.last10 || []).join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
@@ -7640,12 +7640,15 @@
   // Each piece kept whole, the line breaking between them on a narrow tile (2026-12-20: an NFL
   // "DK 233.5 · read 12:00 AM" ran past its tile at 375 and 320).
   const hcAlsoHtml = (s) => s.split(' · ').map((x) => `<span>${esc(x)}</span>`).join(' · ');
+  // A number from an earlier day (2026-12-20, the owner: Kenrich Williams showed Dec 13's 5.5 while
+  // PrizePicks had 7.5): said plainly, the count greyed, until today's read.
+  const hcOld = (ln) => (ln && ln.d ? `Posted ${coldDay(ln.d)} · not read today yet` : '');
   function hcWhy(dir, m, ln) {
     const ls = m.lastSeason != null, avg = Number(ls ? m.lastSeason : m.seasonAvg);
     const head = ls ? `${m.run} straight ${dir} his last-season average (${rfNum(avg)})` : `${m.run} straight ${dir} his average (${rfNum(avg)} now)`;
     if (!ln || !Number.isFinite(avg)) return head;
     const d = Math.round((ln.l - avg) * 10) / 10;
-    return `${head} · PP's ${ln.l} sits ${Math.abs(d) < 0.05 ? 'right at it' : `${rfNum(Math.abs(d))} ${d > 0 ? 'higher' : 'lower'}`}`;
+    return `${head} · PP's ${ln.d ? `last ${ln.l} (${coldDay(ln.d)})` : ln.l} sits ${Math.abs(d) < 0.05 ? 'right at it' : `${rfNum(Math.abs(d))} ${d > 0 ? 'higher' : 'lower'}`}`;
   }
   // The order (the same day): "Leans first" is the lists as the worker sorts them (soft teams, then the
   // longest run; Cold's minutes-down Over first); "Most over" / "Fewest over" by the card's count, a
@@ -7729,7 +7732,7 @@
     const home = !!p.isHome, mk = NBA_HOT_MK[m.market] || m.market, run = (state.nbaCold || {}).run || 5;
     const mins = p.minBefore != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
     return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}${m.run >= run ? '' : ' · cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
-      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'below his average'}</span></div></div>`
+      + `<div class="rf-hn"><b${ln && ln.d ? ' class="old"' : ''}>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}`) : 'below his average'}</span>${hcOld(ln) ? `<span class="rf-hdk">${hcAlsoHtml(hcOld(ln))}</span>` : ''}</div></div>`
       + `<span class="rf-why">${esc(hcWhy('below', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${m.last10.join(', ')}`)}">${m.last10.map((v) => `<b class="${ln && v > ln.l ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
@@ -10148,8 +10151,9 @@
     const cells = Array.isArray(m.last10) ? m.last10.map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'u' : ''}">${esc(String(v))}</b>`).join('') : '';
     const be = (state.nbaPp && state.nbaPp.hot && state.nbaPp.hot.flexBreakEven) || PP_BREAK_EVEN[6][1];
     const pct = (v) => `${Number(v).toFixed(1)}%`;
-    const hit = !counted || (!nba && !ln) ? '' : `<div class="nb-ht nb-hit"><b>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
-      + `<span>${esc(ln ? `Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}` : 'above his average')}</span>${ln && hcAlso(m) ? `<i class="nb-hdk">${hcAlsoHtml(hcAlso(m))}</i>` : ''}</div>`;
+    const note = ln ? hcOld(ln) || hcAlso(m) : '';
+    const hit = !counted || (!nba && !ln) ? '' : `<div class="nb-ht nb-hit"><b${ln && ln.d ? ' class="old"' : ''}>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
+      + `<span>${esc(ln ? `Over ${ln.l}` : 'above his average')}</span>${note ? `<i class="nb-hdk">${hcAlsoHtml(note)}</i>` : ''}</div>`;
     const mins = nba && p.minBefore != null && p.min5 != null ? `<div class="cd-min"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '';
     const chance = !nba ? '' : r ? (!r.even && r.rate >= be ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
       : `<span class="nb-cap">${esc(r.side ? `About even: ${r.side} ${pct(r.rate)}, short of the ${be}% a flex needs` : `No side: the Under landed ${pct(r.rate)} over two seasons`)}</span>`)
@@ -10252,7 +10256,7 @@
       + `<div class="rf-chips"><span class="cd-pill">${esc(m.run >= run ? `${mk} · ${m.run} below his average` : `${mk} · ${ln ? ln.cleared : '?'} of 10 over the line`)}</span>${rfChip('n', coldAllows(p, m, nbNick))}</div>`
       + `<p class="nb-h5">${esc(`${m.last5} last five · ${m.seasonAvg} season`)}</p><span class="rf-why">${esc(hcWhy('below', m, ln))}</span>`
       + `<div class="nb-hcells" role="img" aria-label="${esc(`Last ${m.last10.length}, oldest first: ${m.last10.join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
-      + `<span class="nb-cap">${ln ? esc(`Last 10 v the ${ln.l} line${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}: ${ln.cleared} over`) : 'No PrizePicks number yet'}</span>`
+      + `<span class="nb-cap">${ln ? esc(`Last 10 v the ${ln.l} line${ln.d ? ` posted ${coldDay(ln.d)}, not read today yet` : ''}: ${ln.cleared} over`) : 'No PrizePicks number yet'}</span>`
       + (p.minBefore != null ? `<div class="cd-min${p.min5 - p.minBefore <= -(c.minDrop || 4) ? ' dn' : ''}"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '')
       + `<div class="nb-hts">${m.run >= run ? tile('Stays cold', goesOn ? `~${goesOn}%` : '—', '', 'His next game below his average, last season') : tile('Over the line', ln ? `${ln.cleared} of 10` : '—')}`
       + (r ? tile(`${r.side} at PP number`, `~${r.rate}%`, m.lead ? 'cd-lt' : '', `${r.n} priced legs over two seasons · sharp books ${r.sharp}`) : '') + '</div>'

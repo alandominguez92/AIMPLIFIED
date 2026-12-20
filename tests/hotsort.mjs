@@ -101,7 +101,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'nbNick', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'NBA_HOT_TOP',
       'SOC_HOT_REPLAYED', 'injOut', 'outLast', 'rfHead', 'hotColdSw', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbHotHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN',
-      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcOld', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { nbHotHtml, setSp: (s) => { nbSp = s; } };');
 } catch (e) { console.log(`  FAIL  the tab's Hot section lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const RealDate = Date;
@@ -112,13 +112,14 @@ const tab = (sp, st) => {
 };
 const cardsOf = (h) => h.split('<article class="nb-hc">').slice(1);
 const nameOf = (c) => (c.match(/<h3>([^<]*)<\/h3>/) || [])[1];
-const countOf = (c) => { const m = c.match(/<div class="nb-ht nb-hit"><b>(\d+) of (\d+)<\/b>/); return m ? +m[1] / +m[2] : null; };
+const countOf = (c) => { const m = c.match(/<div class="nb-ht nb-hit"><b(?: class="old")?>(\d+) of (\d+)<\/b>/); return m ? +m[1] / +m[2] : null; };
 
 const N0 = tab('nhl', {}), nc0 = cardsOf(N0);
 ok(/data-action="hot-sort" data-by="lean" aria-pressed="true">Soft teams first<\/button>/.test(N0) && /data-by="count" aria-pressed="false">Most over<\/button>/.test(N0) && !/Leans first/.test(N0),
   'NHL: "Soft teams first" pressed, "Most over" beside it (no lean tested, so no "Leans first")');
-ok(nameOf(nc0[0]) === 'Ivar Stenberg' && nc0[0].includes('<div class="nb-ht nb-hit"><b>10 of 10</b><span>Over 0.5 (Dec 16’s)</span></div>'), 'Stenberg first as before, now "10 of 10 / Over 0.5 (Dec 16’s)"');
-ok(text(nc0[0]).includes("11 straight above his average (0.8 now) · PP's 0.5 sits 0.3 lower"), 'and why: "11 straight above his average (0.8 now) · PP\'s 0.5 sits 0.3 lower"');
+ok(nameOf(nc0[0]) === 'Ivar Stenberg' && nc0[0].includes('<div class="nb-ht nb-hit"><b class="old">10 of 10</b><span>Over 0.5</span><i class="nb-hdk"><span>Posted Dec 16</span> · <span>not read today yet</span></i></div>'),
+  'Stenberg first as before: "10 of 10 / Over 0.5", greyed, "Posted Dec 16 · not read today yet" (2026-12-20)');
+ok(text(nc0[0]).includes("11 straight above his average (0.8 now) · PP's last 0.5 (Dec 16) sits 0.3 lower"), 'and why: "11 straight above his average (0.8 now) · PP\'s last 0.5 (Dec 16) sits 0.3 lower"');
 ok((nc0[0].match(/<b class="u">/g) || []).length === 10 && /No side shown · not tested in the NHL/.test(nc0[0]), 'the ten boxes over 0.5 lit; still no side');
 const noNum = nc0.find((c) => countOf(c) == null);
 ok(noNum && !/nb-hit/.test(noNum) && /straight above his average/.test(text(noNum)) && !/PP's/.test(text(noNum)), `no number posted (${nameOf(noNum)}): no count tile, the run alone`);
@@ -131,9 +132,9 @@ const N2 = tab('nhl', { rfHotSort: 'count', hotAll: { nhl: true } }), v2 = cards
 ok(v2.length === 33 && f2 > 0 && v2.slice(f2).every((v) => v == null) && /Show the top 5 ▴/.test(N2), `opened: all 33, the ${v2.length - f2} with no number last, "Show the top 5"`);
 
 const F0 = tab('nfl', {}), fc0 = cardsOf(F0);
-ok(/Soft teams first/.test(F0) && nameOf(fc0[0]) === 'Rome Odunze' && fc0[0].includes('<b>8 of 10</b><span>Over 3.5 (Dec 13’s)</span>') && /too few NFL runs/.test(fc0[0]), 'NFL: Odunze "8 of 10 / Over 3.5 (Dec 13’s)", still no side');
+ok(/Soft teams first/.test(F0) && nameOf(fc0[0]) === 'Rome Odunze' && fc0[0].includes('<b class="old">8 of 10</b><span>Over 3.5</span><i class="nb-hdk"><span>Posted Dec 13</span>') && /too few NFL runs/.test(fc0[0]), 'NFL: Odunze "8 of 10 / Over 3.5", posted Dec 13, still no side');
 const fb = fc0.find((c) => nameOf(c) === 'Pat Bryant');
-ok(fb && text(fb).includes("7 straight above his last-season average (25.2) · PP's 36.5 sits 11.3 higher"), 'Bryant\'s run is against last season\'s average, so the line says so');
+ok(fb && text(fb).includes("7 straight above his last-season average (25.2) · PP's last 36.5 (Dec 13) sits 11.3 higher"), 'Bryant\'s run is against last season\'s average, so the line says so');
 const F1 = cardsOf(tab('nfl', { rfHotSort: 'count' }));
 ok(nameOf(F1[0]) === 'Kyle Pitts Sr.' && countOf(F1[0]) === 0.9, 'Most over: Pitts, 9 of 10, first');
 

@@ -146,7 +146,7 @@ nbapp('Anthony Black', 'threes', 1.5, JSON.stringify({ pinnacle: [1.5, 50.0] }))
 
 console.log('\n-- one read a game --');
 await tick();
-ok(!oddsReads.length, 'five hours out: no read');
+ok(!oddsReads.length, 'nothing has seen PrizePicks up yet: no read');
 NOW = TIP - 3.9 * 3600e3;
 await tick();
 ok(!oddsReads.length, 'inside four hours, and nothing has seen PrizePicks up: no read, nothing to hold the sharp books against');
@@ -170,12 +170,21 @@ ok(oddsReads.length === 1, 'and never again for that game');
 const usage = sq.prepare("SELECT route, credits FROM odds_route WHERE route LIKE '%props%'").all();
 ok(usage.length === 1 && usage[0].route === 'nba:reg:props' && usage[0].credits === 5, `billed to its own line on the meter (${usage.map((x) => `${x.route} ${x.credits}`).join(', ')})`);
 
-const due = new Function(`const PP_PROP_READ_MS = 4 * 3600e3, PP_PROP_RETRY_MS = 90 * 60e3;\n${fnOf('ppPropReadDue')}\nreturn ppPropReadDue;`)();
-const iso = new RealDate(TIP).toISOString(), seen = { first: 1 };
-ok(!due(iso, { ok: false, tries: 1 }, seen, TIP - 3 * 3600e3), 'a read that found no line waits until near the game');
-ok(due(iso, { ok: false, tries: 1 }, seen, TIP - 3600e3), 'and goes once more there');
-ok(!due(iso, { ok: false, tries: 2 }, seen, TIP - 3600e3), 'and not a third time');
-ok(!due(iso, { ok: true, tries: 1 }, seen, TIP - 3600e3), 'one that found its lines never goes again');
+// Read at sixteen, eight, four and an hour and a half before the start (2026-12-20, the owner: Kenrich
+// Williams' card showed Dec 13's 5.5 at 2 AM while PrizePicks had 7.5).
+const due = new Function(`const PP_PROP_RETRY_MS = 90 * 60e3;\n${lf.match(/const PP_PROP_READ_AT_H = .*;/)[0]}\n${lf.match(/const ppPropSlot = .*;/)[0]}\n${fnOf('ppPropReadDue')}\nreturn ppPropReadDue;`)();
+const iso = new RealDate(TIP).toISOString(), seen = { first: 1 }, H = 3600e3;
+ok(!due(iso, null, seen, TIP - 17 * H) && due(iso, null, seen, TIP - 15.9 * H), 'the first read sixteen hours out, not before');
+ok(!due(iso, null, {}, TIP - 15 * H), 'only once PrizePicks is up');
+const at = (h, ok1 = true, tries = 1) => ({ ok: ok1, tries, at: TIP - h * H });
+ok(!due(iso, at(15.9), seen, TIP - 8.1 * H) && due(iso, at(15.9), seen, TIP - 7.9 * H), 'again at eight');
+ok(!due(iso, at(7.9), seen, TIP - 4.1 * H) && due(iso, at(7.9), seen, TIP - 3.9 * H), 'at four');
+ok(!due(iso, at(3.9), seen, TIP - 1.6 * H) && due(iso, at(3.9), seen, TIP - 1.4 * H), 'and at an hour and a half');
+ok(!due(iso, at(1.4), seen, TIP - 0.2 * H), 'then no more: four a game');
+ok(due(iso, at(10), seen, TIP - 2 * H), 'a mark slept through is read once, not each one missed');
+ok(!due(iso, at(3.9, false, 1), seen, TIP - 3 * H), 'a read that found no line waits until near the game');
+ok(due(iso, at(1.4, false, 1), seen, TIP - 1 * H), 'and goes once more there');
+ok(!due(iso, at(1.2, false, 2), seen, TIP - 1 * H), 'and not a third time');
 ok(!due(iso, null, seen, TIP + 60e3), 'nor once the game has started');
 
 console.log('\n-- the figure is the tested one --');
@@ -363,6 +372,16 @@ await tick();
 ok(oddsReads.length === 2, 'read again in the test');
 const s2 = row('Cam Spencer', 'pts');
 ok(s2.typed_line === 13.5 && s2.typed_sharp === r2.sharp && s2.read_point === 13, 'a later read leaves the line standing, and keeps the figure at it');
+const before = NOW;
+NOW = TIP - 1.4 * 3600e3;
+await tick();
+const s3 = row('Cam Spencer', 'pts');
+ok(oddsReads.length === 3 && s3.read_at === new RealDate(NOW).toISOString() && s3.read_point === 13 && s3.typed_line === 13.5,
+  `an hour and a half out, the last mark: read once more, the row on the newest read and its time (${s3.read_at})`);
+NOW += 10 * 60e3;
+await tick();
+ok(oddsReads.length === 3, 'and not again after it');
+NOW = before;
 NOW = TIP + 60e3;
 ok((await line({ ...orl, line: 2.5 })).status === 409, 'once the game has started: locked');
 NOW = was;

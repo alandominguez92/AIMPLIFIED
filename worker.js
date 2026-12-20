@@ -22258,6 +22258,11 @@ async function oddsUsage(env) {
 // about 50 credits a day across the NBA and NHL, approved by the owner on Nov 5. Anything more
 // needs asking.
 const PP_PROP_READ_MS = 4 * 3600e3;
+// When a game's props are read (2026-12-20, the owner: Kenrich Williams' card showed Dec 13's 5.5 at 2 AM
+// while PrizePicks had 7.5, the one read 4 hours out still to come): sixteen, eight, four and an hour and
+// a half before the start. Each a call of its own (NBA 5 credits, NHL 2); the newest read is the row.
+const PP_PROP_READ_AT_H = [16, 8, 4, 1.5];
+const ppPropSlot = (left) => PP_PROP_READ_AT_H.filter((h) => left <= h * 3600e3).length;
 const PP_PROP_RETRY_MS = 90 * 60e3;         // a read that found no PrizePicks line goes once more, this near the game
 const PP_PROP_PER_TICK = 2;
 const PP_PROP_AHEAD_MS = 48 * 3600e3;       // how far ahead the card lists: two days, as soccer's expected rows
@@ -22363,13 +22368,15 @@ function ppPropClean(body) {
   }) })) };
 }
 
-// Is this game's one read due? PrizePicks must be up, by the log's own reads: the read would bill
-// for the books' quotes with nothing to hold them against.
+// Is a read of this game due? One each time it passes a PP_PROP_READ_AT_H mark since the last read,
+// and a read that found no PrizePicks line goes once more near the start. PrizePicks must be up, by the
+// log's own reads: the read would bill for the books' quotes with nothing to hold them against.
 function ppPropReadDue(commence, read, seen, now) {
   const t = Date.parse(commence);
-  if (!(t > now) || t - now > PP_PROP_READ_MS) return false;
+  if (!(t > now) || t - now > PP_PROP_READ_AT_H[0] * 3600e3) return false;
   if (!(seen && (seen.first || seen.posted))) return false;
   if (!read) return true;
+  if (ppPropSlot(t - now) > ppPropSlot(t - (read.at || 0))) return true;
   return !read.ok && (read.tries || 0) < 2 && t - now <= PP_PROP_RETRY_MS;
 }
 
@@ -22394,7 +22401,9 @@ async function ppPropsTick(env, now = Date.now()) {
   for (const { sport, c, g } of due) {
     if (calls >= PP_PROP_PER_TICK) break;
     calls++;
-    const st = reads[g.id] = { commence: g.commence, at: now, tries: ((reads[g.id] && reads[g.id].tries) || 0) + 1, ok: false };
+    // A new mark's read counts its tries afresh; a retry within one adds to them.
+    const was = reads[g.id], again = !!was && ppPropSlot(Date.parse(g.commence) - now) <= ppPropSlot(Date.parse(g.commence) - (was.at || 0));
+    const st = reads[g.id] = { commence: g.commence, at: now, tries: again ? (was.tries || 0) + 1 : 1, ok: false };
     try {
       const r = await fetch(`https://api.the-odds-api.com/v4/sports/${c.sportKey}/events/${g.id}/odds?apiKey=${env.ODDS_API_KEY}`
         + `&markets=${Object.keys(c.markets).join(',')}&oddsFormat=american&dateFormat=iso&bookmakers=${PP_PROP_BOOKS.join(',')}`,
@@ -22860,7 +22869,7 @@ function ppPropRecordOut(rec) {
 // key); the page lays those over from /api/prop-lines.
 async function ppPropsBoard(env, sport, now = Date.now()) {
   const c = PP_PROP_CFG[sport];
-  const out = { sport, at: new Date(now).toISOString(), cols: c.cols, sums: c.sums, readHours: c.fromCapture ? null : PP_PROP_READ_MS / 3600e3, games: [], underway: [], players: [], record: null };
+  const out = { sport, at: new Date(now).toISOString(), cols: c.cols, sums: c.sums, readHours: c.fromCapture ? null : PP_PROP_READ_AT_H.join(', ').replace(/, ([^,]+)$/, ' and $1'), games: [], underway: [], players: [], record: null };
   if (!env || !env.DB) { out.error = 'no DB binding'; return out; }
   const db = env.DB;
   try {
