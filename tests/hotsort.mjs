@@ -101,7 +101,7 @@ try {
     'let nbSp = "nhl";\n'
     + ['nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'nbNick', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'NBA_HOT_TOP',
       'SOC_HOT_REPLAYED', 'injOut', 'outLast', 'rfHead', 'hotColdSw', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbHotHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN',
-      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+      'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
     + '\nreturn { nbHotHtml, setSp: (s) => { nbSp = s; } };');
 } catch (e) { console.log(`  FAIL  the tab's Hot section lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const RealDate = Date;
@@ -139,9 +139,10 @@ ok(nameOf(F1[0]) === 'Kyle Pitts Sr.' && countOf(F1[0]) === 0.9, 'Most over: Pit
 
 const withToday = { ...L.nhl, players: L.nhl.players.map((p) => (p.id === sp0.id ? W.hotWithLastLine(p, lastOf('nhl'), W.HOT_LAST_LINE.nhl, todayNhl) : p)) };
 const T0 = cardsOf(F({ hot: { nhl: withToday } }, esc, () => '', () => '4:10 PM', () => '', () => '', () => null, () => [], () => '').nbHotHtml('all', [])), t0 = T0.find((c) => nameOf(c) === 'Ivar Stenberg');
-ok(t0 && new RegExp(`<b>${st2.cleared} of 10</b><span>Over 1\\.5</span><i class="nb-hdk">DK 1\\.5 · read \\d{1,2}:\\d{2}\\s?[AP]M</i>`).test(t0) && !/Dec 16/.test(t0),
+ok(t0 && new RegExp(`<b>${st2.cleared} of 10</b><span>Over 1\\.5</span><i class="nb-hdk"><span>DK 1\\.5</span> · <span>read \\d{1,2}:\\d{2}\\s?[AP]M</span></i>`).test(t0) && !/Dec 16/.test(t0),
   `read today: "Over 1.5", "DK 1.5 · read …" under it, no date (${(t0.match(/nb-hdk">([^<]*)/) || [])[1]})`);
-ok(/\.rf-hdk, \.nb-hdk \{[^}]*white-space:nowrap/.test(css) && /rf-hdk">\$\{esc\(also\)\}/.test(lift('rfHotRunCardHtml')), 'Picks\' corner the same, kept on one line');
+ok(/\.rf-hdk span, \.nb-hdk span \{ display:inline; white-space:nowrap; font:inherit; text-transform:none; color:inherit; \}/.test(css) && !/\.rf-hdk, \.nb-hdk \{[^}]*nowrap/.test(css) && /rf-hdk">\$\{hcAlsoHtml\(also\)\}/.test(lift('rfHotRunCardHtml')),
+  'Picks\' corner the same; each piece kept whole, the line free to break between them (2026-12-20: "DK 233.5 · read 12:00 AM" ran past an NFL tile at 375)');
 
 console.log('\n-- 3. soccer, the NBA tab, the wiring --');
 const soc = { ...L.nhl, players: [] };

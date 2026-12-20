@@ -7618,7 +7618,7 @@
     const mins = p.minBefore != null && p.min5 != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
     const pct = (v) => `${Number(v).toFixed(1)}%`;
     return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
-      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'above his average'}</span>${also ? `<span class="rf-hdk">${esc(also)}</span>` : ''}</div></div>`
+      + `<div class="rf-hn"><b>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}`) : 'above his average'}</span>${also ? `<span class="rf-hdk">${hcAlsoHtml(also)}</span>` : ''}</div></div>`
       + `<span class="rf-why">${esc(hcWhy('above', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${(m.last10 || []).join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
       + `<span class="rf-hf">${esc(mins + coldAllows(p, m, nbaNick))}</span>`
@@ -7637,6 +7637,9 @@
     const t = at && !Number.isNaN(at.getTime()) ? `read ${at.toLocaleString([], { hour: 'numeric', minute: '2-digit' })}` : '';
     return [m.dk != null ? `DK ${m.dk}` : '', t].filter(Boolean).join(' · ');
   }
+  // Each piece kept whole, the line breaking between them on a narrow tile (2026-12-20: an NFL
+  // "DK 233.5 · read 12:00 AM" ran past its tile at 375 and 320).
+  const hcAlsoHtml = (s) => s.split(' · ').map((x) => `<span>${esc(x)}</span>`).join(' · ');
   function hcWhy(dir, m, ln) {
     const ls = m.lastSeason != null, avg = Number(ls ? m.lastSeason : m.seasonAvg);
     const head = ls ? `${m.run} straight ${dir} his last-season average (${rfNum(avg)})` : `${m.run} straight ${dir} his average (${rfNum(avg)} now)`;
@@ -10146,7 +10149,7 @@
     const be = (state.nbaPp && state.nbaPp.hot && state.nbaPp.hot.flexBreakEven) || PP_BREAK_EVEN[6][1];
     const pct = (v) => `${Number(v).toFixed(1)}%`;
     const hit = !counted || (!nba && !ln) ? '' : `<div class="nb-ht nb-hit"><b>${esc(ln ? `${ln.cleared} of ${(m.last10 || []).filter((v) => v != null).length}` : `${m.run} in a row`)}</b>`
-      + `<span>${esc(ln ? `Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}` : 'above his average')}</span>${ln && hcAlso(m) ? `<i class="nb-hdk">${esc(hcAlso(m))}</i>` : ''}</div>`;
+      + `<span>${esc(ln ? `Over ${ln.l}${ln.d ? ` (${coldDay(ln.d)}’s)` : ''}` : 'above his average')}</span>${ln && hcAlso(m) ? `<i class="nb-hdk">${hcAlsoHtml(hcAlso(m))}</i>` : ''}</div>`;
     const mins = nba && p.minBefore != null && p.min5 != null ? `<div class="cd-min"><span>Minutes</span><b>${esc(`${rfNum(p.minBefore)} → ${rfNum(p.min5)}`)}</b><span>last 5 v the 15 before</span></div>` : '';
     const chance = !nba ? '' : r ? (!r.even && r.rate >= be ? `<span class="hr-tag">${esc(`${r.side || 'Under'} lean · ${pct(r.rate)} over two seasons`)}</span>`
       : `<span class="nb-cap">${esc(r.side ? `About even: ${r.side} ${pct(r.rate)}, short of the ${be}% a flex needs` : `No side: the Under landed ${pct(r.rate)} over two seasons`)}</span>`)
