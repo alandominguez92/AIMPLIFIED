@@ -1,0 +1,483 @@
+{
+ "note": "/api/picks priced sides and kelly, read 2026-12-25 1:15 AM PT",
+ "asOf": "2026-12-25T09:15:06.218Z",
+ "priced": [
+  {
+   "key": "nba:a6555e8b7252dfb32f1817fc8c59ad83:home",
+   "sport": "nba",
+   "label": "Knicks ML",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 34.5
+  },
+  {
+   "key": "nba:a6555e8b7252dfb32f1817fc8c59ad83:away",
+   "sport": "nba",
+   "label": "Spurs ML",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 65.5
+  },
+  {
+   "key": "nba:d60e7fc0690e4dff121a086395e24de4:home",
+   "sport": "nba",
+   "label": "Celtics ML",
+   "sub": "Heat @ Celtics",
+   "commence": "2026-12-25T19:30:00Z",
+   "fair": 67.1
+  },
+  {
+   "key": "nba:d60e7fc0690e4dff121a086395e24de4:away",
+   "sport": "nba",
+   "label": "Heat ML",
+   "sub": "Heat @ Celtics",
+   "commence": "2026-12-25T19:30:00Z",
+   "fair": 32.9
+  },
+  {
+   "key": "nba:dfd908bad3a3bfcae9e08bf128273b18:home",
+   "sport": "nba",
+   "label": "Lakers ML",
+   "sub": "76ers @ Lakers",
+   "commence": "2026-12-25T22:00:00Z",
+   "fair": 48.8
+  },
+  {
+   "key": "nba:dfd908bad3a3bfcae9e08bf128273b18:away",
+   "sport": "nba",
+   "label": "76ers ML",
+   "sub": "76ers @ Lakers",
+   "commence": "2026-12-25T22:00:00Z",
+   "fair": 51.2
+  },
+  {
+   "key": "nba:2b7218aa25cf98318a40e6f2469a5c5d:home",
+   "sport": "nba",
+   "label": "Timberwolves ML",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 65.1
+  },
+  {
+   "key": "nba:2b7218aa25cf98318a40e6f2469a5c5d:away",
+   "sport": "nba",
+   "label": "Thunder ML",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 34.9
+  },
+  {
+   "key": "nba:85a2379bc49135f2759709e55af0c4c6:home",
+   "sport": "nba",
+   "label": "Warriors ML",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 35.5
+  },
+  {
+   "key": "nba:85a2379bc49135f2759709e55af0c4c6:away",
+   "sport": "nba",
+   "label": "Nuggets ML",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 64.5
+  },
+  {
+   "key": "nfl:2828c07018dfafbe96aba205809cc7ac:CHI",
+   "sport": "nfl",
+   "label": "Bears ML",
+   "sub": "Packers @ Bears",
+   "commence": "2026-12-25T18:00:00Z",
+   "fair": 63.8
+  },
+  {
+   "key": "nfl:126f27c71e8130ef87de0d137e833d9b:BUF",
+   "sport": "nfl",
+   "label": "Bills ML",
+   "sub": "Bills @ Broncos",
+   "commence": "2026-12-25T21:30:00Z",
+   "fair": 62.2
+  },
+  {
+   "key": "nfl:f1af9705dbd2bbe4f1555f080ad06ba2:SEA",
+   "sport": "nfl",
+   "label": "Seahawks ML",
+   "sub": "Rams @ Seahawks",
+   "commence": "2026-12-26T01:15:00Z",
+   "fair": 63.8
+  },
+  {
+   "key": "ptd:2828c07018dfafbe96aba205809cc7ac|Caleb Williams",
+   "sport": "nfl",
+   "label": "Caleb Williams Under 1.5 Pass TDs",
+   "sub": "Packers @ Bears",
+   "commence": "2026-12-25T18:00:00Z",
+   "fair": 46.9,
+   "prop": true
+  },
+  {
+   "key": "ptd:2828c07018dfafbe96aba205809cc7ac|Jordan Love",
+   "sport": "nfl",
+   "label": "Jordan Love Under 1.5 Pass TDs",
+   "sub": "Packers @ Bears",
+   "commence": "2026-12-25T18:00:00Z",
+   "fair": 47.2,
+   "prop": true
+  },
+  {
+   "key": "ptd:126f27c71e8130ef87de0d137e833d9b|Bo Nix",
+   "sport": "nfl",
+   "label": "Bo Nix Under 1.5 Pass TDs",
+   "sub": "Bills @ Broncos",
+   "commence": "2026-12-25T21:30:00Z",
+   "fair": 45.3,
+   "prop": true
+  },
+  {
+   "key": "ptd:126f27c71e8130ef87de0d137e833d9b|Josh Allen",
+   "sport": "nfl",
+   "label": "Josh Allen Under 1.5 Pass TDs",
+   "sub": "Bills @ Broncos",
+   "commence": "2026-12-25T21:30:00Z",
+   "fair": 44.2,
+   "prop": true
+  },
+  {
+   "key": "ptd:f1af9705dbd2bbe4f1555f080ad06ba2|Sam Darnold",
+   "sport": "nfl",
+   "label": "Sam Darnold Under 1.5 Pass TDs",
+   "sub": "Rams @ Seahawks",
+   "commence": "2026-12-26T01:15:00Z",
+   "fair": 54.5,
+   "prop": true
+  },
+  {
+   "key": "ptd:f1af9705dbd2bbe4f1555f080ad06ba2|Matthew Stafford",
+   "sport": "nfl",
+   "label": "Matthew Stafford Under 1.5 Pass TDs",
+   "sub": "Rams @ Seahawks",
+   "commence": "2026-12-26T01:15:00Z",
+   "fair": 66.9,
+   "prop": true
+  },
+  {
+   "key": "soc:9b2b8f1670af8c1e03edf1e9f5e2e2f7:res:Draw",
+   "sport": "soccer",
+   "label": "Draw",
+   "sub": "Leeds United @ Aston Villa · Premier League",
+   "commence": "2026-12-26T12:30:00Z",
+   "fair": 27.2
+  },
+  {
+   "key": "soc:0b8ecdf8f5e3a8d2aed9fb8c890c0f25:res:Bournemouth",
+   "sport": "soccer",
+   "label": "Bournemouth ML",
+   "sub": "Bournemouth @ Tottenham Hotspur · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 29.7
+  },
+  {
+   "key": "soc:a9308d139486c3c9767c76add61aada4:res:Ipswich Town",
+   "sport": "soccer",
+   "label": "Ipswich Town ML",
+   "sub": "Brentford @ Ipswich Town · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 20.5
+  },
+  {
+   "key": "soc:e2a2fa09d2bd02cdc67c863c701b4d39:res:Fulham",
+   "sport": "soccer",
+   "label": "Fulham ML",
+   "sub": "Brighton and Hove Albion @ Fulham · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 23
+  },
+  {
+   "key": "soc:7064340b123ba9c9621fc6e531258efa:res:Sunderland",
+   "sport": "soccer",
+   "label": "Sunderland ML",
+   "sub": "Sunderland @ Everton · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 21.3
+  },
+  {
+   "key": "soc:680ffa7384c1137e4ff2049506e55af2:res:Hull City",
+   "sport": "soccer",
+   "label": "Hull City ML",
+   "sub": "Liverpool @ Hull City · Premier League",
+   "commence": "2026-12-26T17:30:00Z",
+   "fair": 16.1
+  },
+  {
+   "key": "soc:ea74062cacb8d0c5b9267b578f2c63db:res:Newcastle United",
+   "sport": "soccer",
+   "label": "Newcastle United ML",
+   "sub": "Manchester City @ Newcastle United · Premier League",
+   "commence": "2026-12-26T20:00:00Z",
+   "fair": 25.2
+  },
+  {
+   "key": "soc:9b2b8f1670af8c1e03edf1e9f5e2e2f7:res:Aston Villa",
+   "sport": "soccer",
+   "label": "Aston Villa ML",
+   "sub": "Leeds United @ Aston Villa · Premier League",
+   "commence": "2026-12-26T12:30:00Z",
+   "fair": 43.7
+  },
+  {
+   "key": "soc:0b8ecdf8f5e3a8d2aed9fb8c890c0f25:res:Tottenham Hotspur",
+   "sport": "soccer",
+   "label": "Tottenham Hotspur ML",
+   "sub": "Bournemouth @ Tottenham Hotspur · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 43.1
+  },
+  {
+   "key": "soc:a9308d139486c3c9767c76add61aada4:res:Brentford",
+   "sport": "soccer",
+   "label": "Brentford ML",
+   "sub": "Brentford @ Ipswich Town · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 57.2
+  },
+  {
+   "key": "soc:e2a2fa09d2bd02cdc67c863c701b4d39:res:Brighton and Hove Albion",
+   "sport": "soccer",
+   "label": "Brighton and Hove Albion ML",
+   "sub": "Brighton and Hove Albion @ Fulham · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 51.1
+  },
+  {
+   "key": "soc:7064340b123ba9c9621fc6e531258efa:res:Everton",
+   "sport": "soccer",
+   "label": "Everton ML",
+   "sub": "Sunderland @ Everton · Premier League",
+   "commence": "2026-12-26T15:00:00Z",
+   "fair": 50.9
+  },
+  {
+   "key": "soc:680ffa7384c1137e4ff2049506e55af2:res:Liverpool",
+   "sport": "soccer",
+   "label": "Liverpool ML",
+   "sub": "Liverpool @ Hull City · Premier League",
+   "commence": "2026-12-26T17:30:00Z",
+   "fair": 62.8
+  },
+  {
+   "key": "soc:ea74062cacb8d0c5b9267b578f2c63db:res:Manchester City",
+   "sport": "soccer",
+   "label": "Manchester City ML",
+   "sub": "Manchester City @ Newcastle United · Premier League",
+   "commence": "2026-12-26T20:00:00Z",
+   "fair": 51.2
+  },
+  {
+   "key": "nbapp:a6555e8b7252dfb32f1817fc8c59ad83:Karl-Anthony Towns:ast",
+   "sport": "nba",
+   "label": "Karl-Anthony Towns Under 3.5 AST",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 49.2,
+   "prop": true
+  },
+  {
+   "key": "nbapp:a6555e8b7252dfb32f1817fc8c59ad83:Victor Wembanyama:ast",
+   "sport": "nba",
+   "label": "Victor Wembanyama Under 2.5 AST",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 52.3,
+   "prop": true
+  },
+  {
+   "key": "nbapp:a6555e8b7252dfb32f1817fc8c59ad83:Julian Champagnie:threes",
+   "sport": "nba",
+   "label": "Julian Champagnie Under 2.5 3PM",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 50.8,
+   "prop": true
+  },
+  {
+   "key": "nbapp:d60e7fc0690e4dff121a086395e24de4:Davion Mitchell:ast",
+   "sport": "nba",
+   "label": "Davion Mitchell Under 7.5 AST",
+   "sub": "Heat @ Celtics",
+   "commence": "2026-12-25T19:30:00Z",
+   "fair": 49,
+   "prop": true
+  },
+  {
+   "key": "nbapp:d60e7fc0690e4dff121a086395e24de4:Payton Pritchard:threes",
+   "sport": "nba",
+   "label": "Payton Pritchard Under 2.5 3PM",
+   "sub": "Heat @ Celtics",
+   "commence": "2026-12-25T19:30:00Z",
+   "fair": 52.8,
+   "prop": true
+  },
+  {
+   "key": "nbapp:d60e7fc0690e4dff121a086395e24de4:Davion Mitchell:threes",
+   "sport": "nba",
+   "label": "Davion Mitchell Under 1.5 3PM",
+   "sub": "Heat @ Celtics",
+   "commence": "2026-12-25T19:30:00Z",
+   "fair": 49.1,
+   "prop": true
+  },
+  {
+   "key": "nbapp:dfd908bad3a3bfcae9e08bf128273b18:Luka Doncic:ast",
+   "sport": "nba",
+   "label": "Luka Doncic Under 7.5 AST",
+   "sub": "76ers @ Lakers",
+   "commence": "2026-12-25T22:00:00Z",
+   "fair": 54.8,
+   "prop": true
+  },
+  {
+   "key": "nbapp:dfd908bad3a3bfcae9e08bf128273b18:LeBron James:ast",
+   "sport": "nba",
+   "label": "LeBron James Under 6.5 AST",
+   "sub": "76ers @ Lakers",
+   "commence": "2026-12-25T22:00:00Z",
+   "fair": 55.1,
+   "prop": true
+  },
+  {
+   "key": "nbapp:dfd908bad3a3bfcae9e08bf128273b18:LeBron James:threes",
+   "sport": "nba",
+   "label": "LeBron James Under 1.5 3PM",
+   "sub": "76ers @ Lakers",
+   "commence": "2026-12-25T22:00:00Z",
+   "fair": 53.1,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Isaiah Hartenstein:ast",
+   "sport": "nba",
+   "label": "Isaiah Hartenstein Under 3.5 AST",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 53.9,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Ayo Dosunmu:ast",
+   "sport": "nba",
+   "label": "Ayo Dosunmu Under 3.5 AST",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 48.7,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Jared McCain:ast",
+   "sport": "nba",
+   "label": "Jared McCain Under 1.5 AST",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 51.5,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Kenrich Williams:ast",
+   "sport": "nba",
+   "label": "Kenrich Williams Under 1.5 AST",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 48.7,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Jaden McDaniels:threes",
+   "sport": "nba",
+   "label": "Jaden McDaniels Under 1.5 3PM",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 52.7,
+   "prop": true
+  },
+  {
+   "key": "nbapp:2b7218aa25cf98318a40e6f2469a5c5d:Jonathan Kuminga:threes",
+   "sport": "nba",
+   "label": "Jonathan Kuminga Under 1.5 3PM",
+   "sub": "Thunder @ Timberwolves",
+   "commence": "2026-12-26T01:00:00Z",
+   "fair": 52.5,
+   "prop": true
+  },
+  {
+   "key": "nbapp:85a2379bc49135f2759709e55af0c4c6:Draymond Green:ast",
+   "sport": "nba",
+   "label": "Draymond Green Under 6.5 AST",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 56,
+   "prop": true
+  },
+  {
+   "key": "nbapp:85a2379bc49135f2759709e55af0c4c6:Christian Braun:ast",
+   "sport": "nba",
+   "label": "Christian Braun Under 2.5 AST",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 56.1,
+   "prop": true
+  },
+  {
+   "key": "nbapp:85a2379bc49135f2759709e55af0c4c6:Jamal Murray:threes",
+   "sport": "nba",
+   "label": "Jamal Murray Under 2.5 3PM",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 51.4,
+   "prop": true
+  },
+  {
+   "key": "nbapp:85a2379bc49135f2759709e55af0c4c6:Yaxel Lendeborg:threes",
+   "sport": "nba",
+   "label": "Yaxel Lendeborg Under 1.5 3PM",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 47.6,
+   "prop": true
+  },
+  {
+   "key": "nbapp:85a2379bc49135f2759709e55af0c4c6:De'Anthony Melton:threes",
+   "sport": "nba",
+   "label": "De'Anthony Melton Under 1.5 3PM",
+   "sub": "Nuggets @ Warriors",
+   "commence": "2026-12-26T03:30:00Z",
+   "fair": 55.1,
+   "prop": true
+  },
+  {
+   "key": "nbapp:a6555e8b7252dfb32f1817fc8c59ad83:Josh Hart:ast",
+   "sport": "nba",
+   "label": "Josh Hart Under 4.5 AST",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 49.9,
+   "prop": true
+  },
+  {
+   "key": "nbapp:a6555e8b7252dfb32f1817fc8c59ad83:Julian Champagnie:ast",
+   "sport": "nba",
+   "label": "Julian Champagnie Under 1.5 AST",
+   "sub": "Spurs @ Knicks",
+   "commence": "2026-12-25T17:00:00Z",
+   "fair": 52.7,
+   "prop": true
+  }
+ ],
+ "kelly": {
+  "fraction": 0.25,
+  "propCap": 1,
+  "minLine": 1.5,
+  "minProp": 3,
+  "longPrice": 200,
+  "longFactor": 0.5,
+  "offPrice": 300
+ }
+}
