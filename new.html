@@ -1826,7 +1826,7 @@ function dist(ps){let d=[1];for(const p of ps){const e=new Array(d.length+1).fil
 function wilson(k,n){const z=1.96,p=k/n,z2=z*z,d=1+z2/n,c=p+z2/(2*n),m=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n));return [(c-m)/d*100,(c+m)/d*100]}
 
 /* state */
-const S={why:null,wfull:null,kf:"all",acc:"blackout",simple:true,flt:{},fol:[],pk:null,lookOpen:false,chk:{},recsz:"p2",rkf:"all",hcSide:"hot",hcSort:"lean",hcSport:"all",hcAll:null,psport:"all",view:"picks",mode:"list",game:"all",sort:"p",size:2,type:"flex",slip:[],skipped:[],open:null,sheet:null,theme:"dark",rec:"pp",look:"blitz"};
+const S={why:null,wfull:null,kf:"all",acc:"blackout",simple:true,flt:{},fol:[],pk:null,lookOpen:false,chk:{},recsz:"p2",rkf:"all",hcSide:"hot",hcSort:"lean",hcSport:"all",hcAll:null,psport:"all",view:"picks",mode:"list",game:"all",sort:"p",size:2,type:"flex",slip:[],skipped:[],open:null,sheet:null,theme:"dark",rec:"pp",look:"broadcast"};
 const eSize=()=>Math.min(6,Math.max(2,S.size,S.slip.length));
 const eType=()=>eSize()<3?"power":S.type;
 const entryName=()=>eSize()+"-pick "+(eType()==="power"?"Power":"Flex");

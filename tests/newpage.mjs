@@ -186,6 +186,8 @@ ok(/html\[data-look\] \.hero,html\[data-look\] \.ci\{--coral:#9A6200\}/.test(nr)
 ok(!/\.hctag\.tl\{[^}]*--teal/.test(nr) && /\.hctag\.tl\{background:transparent;border:1px solid var\(--hot,var\(--pink\)\)/.test(nr), 'the hot-card lean tag is a pink outline, as on the live page');
 // Today's legs as a list, not swipe cards (the owner, 2026-12-25: "let's use the list for now").
 ok(/view:"picks",mode:"list",/.test(html), 'today\'s legs open as a list');
+// It opens on the Classic look ("broadcast" in the code, "Classic" in the menu), dark (the owner, 2026-12-25).
+ok(/theme:"dark",rec:"pp",look:"broadcast"\}/.test(html) && /LOOKN=\{broadcast:"Classic"\}/.test(html) && /<html lang="en" data-mode="dark">/.test(html), 'it opens on Classic, dark');
 
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
