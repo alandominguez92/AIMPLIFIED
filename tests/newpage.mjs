@@ -189,6 +189,15 @@ ok(/view:"picks",mode:"list",/.test(html), 'today\'s legs open as a list');
 // It opens on the Classic look ("broadcast" in the code, "Classic" in the menu), dark (the owner, 2026-12-25).
 ok(/theme:"dark",rec:"pp",look:"broadcast"\}/.test(html) && /LOOKN=\{broadcast:"Classic"\}/.test(html) && /<html lang="en" data-mode="dark">/.test(html), 'it opens on Classic, dark');
 
+console.log('\n-- Search props on Picks, every sport in one search (the owner, 2026-12-25: option 1) --');
+ok(/const SP_ALL=\["nba","nhl","nfl"\];\nfunction propRows\(k\)\{\n if\(k==="all"\)return SP_ALL\.flatMap\(propRows\);/.test(html), 'the rows for "all" are the NBA, NHL and NFL rows together, each keeping its sport');
+ok(/function spAllHTML\(\)\{if\(!LIVE\)return "";SP_ALL\.forEach\(s=>\{if\(hasBoard\(s\)\)loadExtras\(s\)\}\);return spHTML\("all"\)\}/.test(html), 'Picks loads each sport with a board today and draws one search box');
+ok((html.match(/<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>(?:<\/section>)?\$\{spAllHTML\(\)\}|<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>\$\{spAllHTML\(\)\}<\/section>/g) || []).length === 2, 'on the phone and the desktop Picks, under the legs');
+ok(/if\(id==="sp"\)\{if\(v==="picks"\)return SP_ALL\.some\(hasBoard\)\?\{hash:"picks",sel:"#sp-all"/.test(html), 'the jump bar\'s Search props stays on Picks, at the box');
+ok(/tip\.sp="Search NBA, NHL and NFL props, here on Picks"/.test(html) && /off=id==="sp"&&!p&&!spAll/.test(html), 'and says so, with no sport tag');
+ok(/mkl\(r\.m\)\+" "\+r\.k\);/.test(html), 'typing nba, nhl or nfl narrows the search to that sport');
+ok(/\(S\.view==="picks"&&PROPS_EP\[k\]&&!\(document\.activeElement&&document\.activeElement\.id==="spq"\)\)\)render\(\)/.test(html), 'Picks fills in as each sport\'s props arrive, but not under a search being typed');
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');
