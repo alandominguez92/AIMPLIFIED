@@ -225,5 +225,23 @@ const dog = D.priced.find((x) => x.fair < 30);
 P.PCX.key = dog.key; P.PCX.price = '+300';
 ok(!dog || /\u215B Kelly/.test(P.pcxOut()) || /no bet/.test(P.pcxOut()), '+200 or longer is staked at an eighth');
 
+console.log('\n-- the jump bar and Hot and cold (2026-12-25) --');
+{
+  const at = (view, simple) => new Function('JV', 'SIMPLE', `${lift('jumpOrder')}\nreturn jumpOrder();`)(() => view, () => simple).join();
+  ok(at('picks', true) === 'lv,tl,ml,sp,hc', 'on Picks the shortcuts run in the page\'s order: Live, Top legs, Moneylines, Search props, Hot players');
+  ok(at('sport', true) === 'lv,hc,ml,tl,sp', 'and on a sport tab in that page\'s');
+  for (const fn of ['picksSimpleDesk', 'picksSimplePhone']) {
+    const f = lift(fn), n = ['liveHTML()', 'kfHTML()', 'spAllHTML()', 'hcHTML()'].map((x) => f.indexOf(x));
+    ok(n.every((v, i) => v > (i ? n[i - 1] : -1)), `${fn} draws the sections in that order`);
+  }
+  ok(/\["sp","#sp-all"\]/.test(lift('jspy')), 'Search props lights up while it is on screen');
+  const mins = new Function(`const n1=v=>String(Math.round(v*10)/10);\n${lift('hcMins')}\nreturn hcMins;`)();
+  ok(mins({ minBefore: 29.5, min5: 33.4 }) === 'Minutes 29.5 \u2192 33.4 (up 3.9)', 'minutes: more, and by how much');
+  ok(mins({ minBefore: 31, min5: 27.8 }) === 'Minutes 31 \u2192 27.8 (down 3.2)', 'minutes: less, and by how much');
+  ok(mins({ min5: 30 }) === '' && mins({}) === '', 'no minutes line where the feed has none');
+  ok((lift('hcCardHTML').match(/c\.foot\?/g) || []).length === 2, 'both card layouts show minutes and what the opponent allows');
+  ok(!/hcord"[^>]*hidden/.test(lift('hcHTML')), 'Leans first / Most over is never tucked away');
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

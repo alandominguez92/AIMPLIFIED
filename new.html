@@ -554,7 +554,7 @@ html[data-look=blitz] .phs button[aria-pressed=true]{background:var(--acc);color
 .fltb.on{background:var(--s2)}
 html[data-look=blitz] .fltb{border-radius:3px}
 html[data-look=blitz] .fltb b{background:var(--acc);color:var(--accInk)}
-:is(.hcord,.spchips,.gch,.spsort)[hidden]{display:none!important}
+:is(.spchips,.gch,.spsort)[hidden]{display:none!important}
 html.simple .tabs a[href="#players"]{display:none}
 html.simple .pline{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:14px 0 12px}
 html.simple .pline h1{margin:0;font:800 30px/1 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.02em}
@@ -562,7 +562,6 @@ html[data-look=blitz].simple .pline h1{font-style:italic}
 html.simple .pline span{font-size:13.5px;color:var(--mut)}
 html.simple .pline b{color:var(--ink);font-variant-numeric:tabular-nums}
 html.simple .hcctl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-html.simple .hcctl .hcord{order:3;flex-basis:100%}
 html.simple .hcs .hcln{align-items:flex-end}
 html.simple .hcs .hcln small{font-size:var(--fsXs);font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 html.simple .hcs .hcln b{font-size:26px;color:var(--ink)!important}
@@ -603,7 +602,8 @@ html.simple .sgrid .list{display:flex;flex-direction:column}
  html.simple body.hasslip{padding-bottom:160px}
  html.simple body.hasslip .toast{bottom:156px}
 }
-@media(min-width:900px){html.simple .hcctl{justify-content:flex-start}}
+@media(min-width:700px){html.simple .hcctl{justify-content:flex-start}}
+@media(max-width:699px){html.simple .hcctl .hcord{order:3;flex-basis:100%}html.simple .hcctl .hcord button{flex:1}}
 html.simple .sslip .slot .sc>span:not(.tlg){display:none}
 html.simple .tile .tfoot>span{font-size:12px;line-height:1.25;min-width:0}
 
@@ -2485,6 +2485,22 @@ const whyBody=l=>l.prop?propWhy(l):whyHTML(l);
 /* Hot and cold: the runs your site tracks, both ways */
 const HC_MK={pts:"Points",pra:"Pts+Reb+Ast",pts_reb:"Pts+Reb",pts_ast:"Pts+Ast",reb_ast:"Reb+Ast",reb:"Rebounds",threes:"Threes",ast:"Assists",stl:"Steals",blk:"Blocked shots",blk_stl:"Blks+Stls",fga:"FG attempted",fgm:"FG made",fg3a:"3-PT attempted",ftm:"Free throws made",tov:"Turnovers",oreb:"Offensive rebounds",dreb:"Defensive rebounds",pf:"Personal fouls"};
 const HC_ALLOW={blk_stl:"blocks and steals",fga:"field-goal attempts",fgm:"made field goals",fg3a:"three-point attempts",ftm:"made free throws"};
+/* how "they allow the 5th most ..." reads for the other sports, in the live page's words (app.js HOT_LEAGUE) */
+const HC_ALLOW_SP={
+ nhl:{pts:"points",ast:"assists",goals:"goals",sog:"shots on goal",blocks:"blocked shots",hits:"hits",saves:w=>`give goalies the ${w} saves`},
+ nfl:{pass_yds:"passing yards",pass_td:"passing TDs",rush_yds:"rushing yards",rec:"receptions",rec_yds:"receiving yards",pass_att:"pass attempts",car:"rush attempts",rush_rec_yds:"rushing and receiving yards"},
+ soccer:{shots:"shots",sot:"shots on target",passes:"passes",tackles:"tackles",clear:"clearances",fouls:"fouls",saves:"saves",goal_ast:"goals and assists",fouls_drawn:w=>`commit the ${w} fouls`,conceded:w=>`score the ${w} goals`}};
+function hcAllow(k,m,opp,mk){
+ if(!m.pos||!m.of)return "";
+ const most=m.pos<=m.of/2,pl=most?m.pos:m.of-m.pos+1,w=`${pl>1?ordn(pl)+" ":""}${most?"most":"fewest"}`,a=k==="nba"?HC_ALLOW[m.market]:(HC_ALLOW_SP[k]||{})[m.market];
+ return `${opp} ${typeof a==="function"?a(w):`allow the ${w} ${a||mk.toLowerCase()}`}`;
+}
+/* his last five games against the fifteen before: up or down, and by how much */
+function hcMins(p){
+ if(p.minBefore==null||p.min5==null)return "";
+ const a=n1(p.minBefore),b=n1(p.min5),d=Math.round((b-a)*10)/10;
+ return `Minutes ${a} \u2192 ${b} (${d?`${d>0?"up":"down"} ${n1(Math.abs(d))}`:"no change"})`;
+}
 const HC_LAND={side:"Over",rate:53.1,sharp:49.5,n:452,even:true},HC_THIN=new Set(["reb","threes"]);
 const HC_LG={nba:"the NBA",nhl:"the NHL",nfl:"the NFL",soccer:"soccer"},HC_ORD={nba:0,nfl:1,nhl:2,soccer:3};
 const n1=v=>String(Math.round(v*10)/10);
@@ -2505,7 +2521,7 @@ function hcCard(k,p,m,side,meta){
  let why=isFinite(avg)?(ls?`${m.run} straight ${dir} his last-season average (${n1(avg)})`:`${m.run} straight ${dir} his average (${n1(avg)} now)`):`${m.run} straight ${dir} his average`;
  if(ln&&isFinite(avg)){const d=Math.round((ln.l-avg)*10)/10;why+=` \u00B7 PP's ${ln.d?`last ${ln.l} (${hcDay(ln.d)})`:ln.l} sits ${Math.abs(d)<0.05?"right at it":`${n1(Math.abs(d))} ${d>0?"higher":"lower"}`}`}
  const cells=L10.map((v,i)=>[(side==="hot"?(ln?v!=null&&v>ln.l:(m.up||[])[i]===1):(ln&&v!=null&&v>ln.l))?"w":"l",v==null?"\u2013":v,oppMark(o10[i],k)]);
- const foot=[p.minBefore!=null&&p.min5!=null?`Minutes ${n1(p.minBefore)} \u2192 ${n1(p.min5)}`:"",m.pos&&m.of?(()=>{const most=m.pos<=m.of/2,pl=most?m.pos:m.of-m.pos+1;return `${opp} allow the ${pl>1?ordn(pl)+" ":""}${most?"most":"fewest"} ${HC_ALLOW[m.market]||mk.toLowerCase()}`})():""].filter(Boolean).join(" \u00B7 ");
+ const foot=[hcMins(p),hcAllow(k,m,opp,mk)].filter(Boolean).join(" \u00B7 ");
  let tag;
  if(side==="cold"){const r=(meta.rates||{})[m.lead||"none"];tag=m.lead==="over"&&r?{cls:"tl",t:`Over lean \u00B7 minutes down \u00B7 ${Math.round(r[0])}% over two seasons`}:{cls:"tn",t:"No lean: a cold run alone was about even"}}
  else if(k==="nba"){const untested=!m.read&&(m.lastSeason==null||m.tested===false),thin=!m.read&&!untested&&HC_THIN.has(m.market),r=untested||thin?null:(m.read||HC_LAND),be=meta.be;
@@ -2544,11 +2560,11 @@ function hcHTML(o){
  const list=hcSorted(side==="cold"?coldL:hotL,side,by),where=o.sport||"pk",open=!!o.all||S.hcAll===side+":"+where,V=open?list:list.slice(0,3);
  const first=side==="hot"&&sp!=="all"&&sp!=="nba"?"Soft teams first":"Leans first";
  const sports=o.sport?[]:Object.keys(HC_ORD).filter(k=>(side==="cold"?Ls.cold:Ls.hot).some(x=>x.sport===k));
- const pool=side==="cold"?Ls.cold:Ls.hot,SM=SIMPLE(),fo=!!S.flt.hc,nf=(by!=="lean"?1:0)+(!o.sport&&sp!=="all"?1:0);
+ const pool=side==="cold"?Ls.cold:Ls.hot,SM=SIMPLE(),fo=!!S.flt.hc,nf=!o.sport&&sp!=="all"?1:0;
  return `<section class="hc hc-${side}" aria-label="Hot and cold">${head(side==="cold"?"Cold: five+ games in a row below his own average":"Hot: five+ games in a row above his own average")}
 <div class="hcctl"><div class="tg" role="group" aria-label="Hot or cold players"><button data-act="hcside" data-id="hot" aria-pressed="${side==="hot"}">Hot \u00B7 ${hotL.length}</button><button data-act="hcside" data-id="cold" aria-pressed="${side==="cold"}"${coldL.length?"":` disabled title="Cold runs are tracked for the NBA only"`}>Cold \u00B7 ${coldL.length}</button></div>
-${SM?fltBtn("hc",nf):""}<div class="tg sm hcord" role="group" aria-label="Order"${SM&&!fo?" hidden":""}><button data-act="hcsort" data-id="lean" aria-pressed="${by==="lean"}">${first}</button><button data-act="hcsort" data-id="count" aria-pressed="${by==="count"}">${side==="cold"?"Fewest over":"Most over"}</button></div></div>
-${!o.sport&&sports.length>1?(sp==="all"?`<p class="hcsplit">All sports: ${sports.map(k=>`<button class="lnk" data-act="hcsp" data-id="${k}">${esc(SP3[k]||k)} ${pool.filter(x=>x.sport===k).length}</button>`).join(" · ")}</p>`:`<p class="hcsplit">${esc(SP3[sp]||sp)} only · <button class="lnk" data-act="hcsp" data-id="all">Show all sports</button></p>`):""}${sports.length>1?`<div class="spchips" role="group" aria-label="Sport"${SM&&!fo?" hidden":""}><button class="g${sp==="all"?" on":""}" data-act="hcsp" data-id="all">All <span class="spn">${pool.length}</span></button>${sports.map(k=>`<button class="g${sp===k?" on":""}" data-act="hcsp" data-id="${k}">${esc(SP3[k]||k)} <span class="spn">${pool.filter(x=>x.sport===k).length}</span></button>`).join("")}</div>`:""}
+<div class="tg sm hcord" role="group" aria-label="Order"><button data-act="hcsort" data-id="lean" aria-pressed="${by==="lean"}">${first}</button><button data-act="hcsort" data-id="count" aria-pressed="${by==="count"}">${side==="cold"?"Fewest over":"Most over"}</button></div>${SM&&sports.length>1?fltBtn("hc",nf):""}</div>
+${!o.sport&&sports.length>1&&!(SM&&fo)?(sp==="all"?`<p class="hcsplit">All sports: ${sports.map(k=>`<button class="lnk" data-act="hcsp" data-id="${k}">${esc(SP3[k]||k)} ${pool.filter(x=>x.sport===k).length}</button>`).join(" · ")}</p>`:`<p class="hcsplit">${esc(SP3[sp]||sp)} only · <button class="lnk" data-act="hcsp" data-id="all">Show all sports</button></p>`):""}${sports.length>1?`<div class="spchips" role="group" aria-label="Sport"${SM&&!fo?" hidden":""}><button class="g${sp==="all"?" on":""}" data-act="hcsp" data-id="all">All <span class="spn">${pool.length}</span></button>${sports.map(k=>`<button class="g${sp===k?" on":""}" data-act="hcsp" data-id="${k}">${esc(SP3[k]||k)} <span class="spn">${pool.filter(x=>x.sport===k).length}</span></button>`).join("")}</div>`:""}
 ${side==="hot"?`<p class="fine hcnote">${SM?'<b>Why the Under?</b> After a hot run, PrizePicks usually raises the line, so the Under has been the better side.':'<b>A lead, not a pick.</b> <span class="hcmore">By the time a run shows, PrizePicks\' number has usually caught up: the Under is the side that leaned, most of all against soft teams.</span>'}</p>`:`<p class="fine hcnote"><b>A look, not a pick.</b> <span class="hcmore">Minutes down 4+ is the one lead that held (the Over). Nothing here goes on Picks' list.</span></p>`}
 <div class="hcgrid${open?" all":""}">${V.map(hcCardHTML).join("")}</div>
 ${!o.all&&list.length>3?`<button class="btn sm pmore" data-act="hcall" data-id="${side}:${where}" aria-expanded="${open}">${open?"Show the top 3 \u25B4":`Show every ${side} player (${list.length}) \u25BE`}</button>`:""}</section>`;
@@ -2702,7 +2718,7 @@ function hcCardHTML(c){
 <div class="hcch"><div class="hcid">${lgo(c.sport,c.team,"md")}<div class="hcn"><b>${esc(c.name)}</b><span>${esc(c.team)} \u00B7 ${c.home?"v":"@"} ${esc(c.opp)} \u00B7 ${esc(c.mk)}</span><span class="hcw">${esc(SP3[c.sport]||"")} \u00B7 ${esc(c.when)}</span></div></div>
 <div class="hcnum"><b class="cond${c.ln&&c.ln.d?" old":""}">${c.ln?`${c.ln.cleared} of ${c.seen}`:`${c.run} in a row`}</b><span>${c.ln?`Over ${c.ln.l}`:`${c.side==="hot"?"above":"below"} his average`}</span></div></div>
 <p class="hcwhy">${esc(plain(c.why))}${c.ln?` \u00B7 over the line ${c.ln.cleared} of his last ${c.seen}`:""}</p>
-${c.also?`<p class="hcalso">${esc(plain(c.also))}</p>`:""}${sqHTML("",c.cells,"sm hcsq")}
+${c.also?`<p class="hcalso">${esc(plain(c.also))}</p>`:""}${sqHTML("",c.cells,"sm hcsq")}${c.foot?`<p class="hcf">${esc(c.foot)}</p>`:""}
 <div class="hcft"><span class="hctag ${c.tag.cls}">${esc(leanTxtS(c.tag.t))}</span>${folBtn(folKeyC(c))}</div></article>`}
  return `<article class="hcc hcc-${c.side}${c.lean?" hcl":""}">
 <div class="hcch"><div class="hcid">${lgo(c.sport,c.team,"md")}<div class="hcn"><b>${esc(c.name)}</b><span>${esc(c.team)} \u00B7 ${c.home?"v":"@"} ${esc(c.opp)} \u00B7 ${esc(c.mk)}${c.vline?" \u00B7 cold v the line":""}</span><span class="hcw">${esc(SP3[c.sport]||"")} \u00B7 ${esc(c.when)}</span></div></div>
@@ -2822,6 +2838,8 @@ function mlCount(k){
  const R=twoRows(k,B),L=k==="nfl"&&B.later?twoRows(k,B,B.later,B.laterIds):[];
  return R.concat(L).map(favOf).filter(f=>f&&f.p>=B.bar).length;
 }
+/* the shortcuts in the order their sections sit on the page (2026-12-25, the owner: "make it so that it matches the scroll") */
+function jumpOrder(){return JV()==="sport"?["lv","hc","ml","tl","sp"]:SIMPLE()?["lv","tl","ml","sp","hc"]:["lv","hc","tl","ml","sp"]}
 /* where each shortcut goes from the page you are on */
 function jumpPlan(id){
  const v=JV(),k=v==="sport"?S.sport:null;
@@ -2847,7 +2865,7 @@ function jbarHTML(){
  else if(p){if(k===p){const X=PX[p];n.sp=X&&X.pr&&propRows(p).length?new Set(propRows(p).map(r=>r.pid)).size:null}else tag.sp=SP3[p]||p.toUpperCase();tip.sp="Search "+(SP3[p]||p.toUpperCase())+" props"}
  else tip.sp="No props on today's board";
  n.lv=liveCount()||null;tip.lv="Games in progress";
- return `<span class="jbl">Jump to</span>`+JUMPS.filter(([id])=>id!=="lv"||liveCount()>0).map(([id,t])=>{const c=n[id],g=tag[id],off=id==="sp"&&!p&&!spAll;
+ return `<span class="jbl">Jump to</span>`+jumpOrder().map(id=>JUMPS.find(j=>j[0]===id)).filter(([id])=>id!=="lv"||liveCount()>0).map(([id,t])=>{const c=n[id],g=tag[id],off=id==="sp"&&!p&&!spAll;
   return `<button class="jb jb-${id}" data-act="jump" data-id="${id}" title="${esc(tip[id]||t)}"${off?" disabled":""}>${JICON[id]}<span>${t}</span>${g?`<b class="jt">${esc(g)}</b>`:c!=null?`<b>${c}</b>`:""}</button>`}).join("");
 }
 /* jump, then keep the section in place while the page fills in */
@@ -2891,8 +2909,10 @@ function jspy(){
  const bar=document.getElementById("jbar");if(!bar)return;
  const H=hdrH();document.documentElement.style.scrollPaddingTop=(H+10)+"px";
  const v=JV(),k=v==="sport"?S.sport:null,line=H+24;let on=v==="players"?"hc":null;
- const L=v==="picks"?[["lv","#livebox"],["hc","#app .hc"],[S.kf==="ml"?"ml":"tl","#app .pool,#app .kf","#app #legs,#app #reel,#app .tiles"]]:k?[["lv","#livebox"],["hc","#app .hc"],["ml","#ml-"+k],["tl","#tl-"+k],["sp","#sp-"+k]]:[];
+ const L=v==="picks"?[["lv","#livebox"],[S.kf==="ml"?"ml":"tl","#app .pool,#app .kf","#app #legs,#app #reel,#app .tiles"],["sp","#sp-all"],["hc","#app .hc"]]:k?[["lv","#livebox"],["hc","#app .hc"],["ml","#ml-"+k],["tl","#tl-"+k],["sp","#sp-"+k]]:[];
  for(const [id,q,qb] of L){const e=document.querySelector(q);if(!e)continue;const r=e.getBoundingClientRect(),b=qb&&document.querySelector(qb)?Math.max(r.bottom,document.querySelector(qb).getBoundingClientRect().bottom):r.bottom;if(r.top<=line&&b>line)on=id}
+ /* the last section can be too short to reach the top: at the end of the page it is the one on screen */
+ if(L.length&&scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-4){const e=document.querySelector(L[L.length-1][1]);if(e&&e.getBoundingClientRect().top<innerHeight*.6)on=L[L.length-1][0]}
  bar.querySelectorAll(".jb").forEach(b=>{const a=b.dataset.id===on;b.classList.toggle("on",a);if(a)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")});
 }
 addEventListener("scroll",()=>{if(jspyQ)return;jspyQ=true;requestAnimationFrame(()=>{jspyQ=false;jspy()})},{passive:true});
@@ -3389,7 +3409,7 @@ function fresh(){
 
 /* saving */
 const KEY="aimplified-page";const AIMSTORE=(()=>{try{return window.__AIM_TEST_NOKEY?window.sessionStorage:window.localStorage}catch(e){return null}})();
-function save(){try{AIMSTORE.setItem(KEY,JSON.stringify({slip:S.slip,skipped:S.skipped,theme:S.theme,mode:S.mode,size:S.size,type:S.type,sort:S.sort,rec:S.rec,look:S.look,acc:S.acc,simple:S.simple,fol:S.fol}))}catch(e){}}
+function save(){try{AIMSTORE.setItem(KEY,JSON.stringify({slip:S.slip,skipped:S.skipped,theme:S.theme,mode:S.mode,size:S.size,type:S.type,sort:S.sort,rec:S.rec,look:S.look,acc:S.acc,simple:S.simple,fol:S.fol,hcSort:S.hcSort}))}catch(e){}}
 function load(){try{return JSON.parse(AIMSTORE.getItem(KEY)||"{}")||{}}catch(e){return {}}}
 function fromHash(){const h=sxHashAlias(location.hash.slice(1));if(SPORT_KEYS.includes(h)){S.view="sport";S.sport=h;return}S.view=["picks","players","record","slip"].includes(h)?h:"picks"}
 function merge(o){
@@ -3401,7 +3421,7 @@ function merge(o){
  if(+o.size>=2&&+o.size<=6)S.size=+o.size;
  if(o.type==="flex"||o.type==="power")S.type=o.type;
  if(o.sort==="p"||o.sort==="time")S.sort=o.sort;
- if(o.rec==="pp"||o.rec==="ml")S.rec=o.rec;
+ if(o.rec==="pp"||o.rec==="ml")S.rec=o.rec;if(o.hcSort==="count"||o.hcSort==="lean")S.hcSort=o.hcSort;
  if(LOOKS.some(x=>x[0]===o.look))S.look=o.look;if(ACCS.some(a=>a[0]===o.acc))S.acc=o.acc;if(Array.isArray(o.fol))S.fol=o.fol.filter(x=>typeof x==="string").slice(0,40);
  if(o.game==="all"||byId(o.game))S.game=o.game;
  if(o.open===null||byId(o.open))S.open=o.open;
