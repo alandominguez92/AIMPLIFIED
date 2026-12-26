@@ -212,6 +212,22 @@ console.log('\n-- the other team\'s last five (the owner, 2026-12-26: "the oppos
   ok(/class="lq5 lq5o"/.test(html) && /Their opponent \\u00b7 /.test(html), 'list rows and the Why sheet name the opponent\'s record');
 }
 
+console.log('\n-- player photos on Picks (the owner, 2026-12-26: "add the player\'s image ... keep the team") --');
+{
+  const fa = html.indexOf('const faceUrl=(sp,id,team)=>{'), fb = html.indexOf('const legLogo=');
+  ok(fa > 0 && fb > fa, 'the page has a photo for each player');
+  const F = fa > 0 ? new Function('LG_REMOTE', 'lgo', 'esc', html.slice(fa, fb) + '\nreturn {faceUrl,face};')(true, (sp, t, sz) => `[logo ${t} ${sz}]`, (x) => x) : null;
+  // ids as the Dec 26 props feeds send them: Dyson Daniels (NBA, ESPN), Mike Gesicki (NFL, ESPN), Erik Cernak (NHL, the NHL's own)
+  ok(F && F.faceUrl('nba', '4869342', 'ATL') === 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/4869342.png&w=96&h=70', 'NBA: ESPN\'s headshot by the feed\'s id');
+  ok(F && F.faceUrl('nfl', '3116164', 'CIN') === 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/3116164.png&w=96&h=70', 'NFL: ESPN\'s headshot (the props feed sends ESPN ids)');
+  ok(F && F.faceUrl('nhl', '8478416', 'TBL') === 'https://assets.nhle.com/mugs/nhl/20262027/TBL/8478416.png', 'NHL: the NHL\'s own photo, by season and club');
+  ok(F && F.face('nba', '4869342', 'ATL', 'md').includes('<span class="pfb">[logo ATL xs]</span>'), 'the team\'s logo sits in the photo\'s corner');
+  ok(F && F.face('soccer', '123', 'ARS', 'md') === '[logo ARS md]' && F.face('nba', '', 'ATL', 'md') === '[logo ATL md]', 'no photo: the team logo, as before');
+  ok(/aria-expanded="\$\{open\}">\$\{face\(r\.k,r\.pid,r\.team,"md"\)\}/.test(html), 'Search props rows show the photo');
+  ok(/const legLogo=\(l,sz\)=>l\.prop&&l\.x&&l\.x\.pid\?face\(/.test(html) && /x:\{id:x\.legId,pid:P\?P\.id:null,/.test(html), 'Picks prop legs show the photo; moneylines keep the team logo');
+  ok(/t\.classList\.contains\("pfi"\)\)\{const p=t\.parentNode;t\.remove\(\);if\(p\)p\.classList\.add\("pfx"\)/.test(html), 'a photo that fails to load falls back to the team logo');
+}
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');

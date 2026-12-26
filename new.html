@@ -2475,7 +2475,7 @@ ${(r.fairs||[]).length?`<p class="fine">Sharp books' Under chance by line: ${r.f
 function spAllHTML(){if(!LIVE)return "";SP_ALL.forEach(s=>{if(hasBoard(s))loadExtras(s)});return spHTML("all")}
 function spListHTML(k){const all=spFilter(k),lim=S.splim[k]||(SIMPLE()?10:25);return (all.length?all.slice(0,lim).map(spRow).join(""):`<p class="fine">No line matches that search.</p>`)+(all.length>lim?`<button class="btn sm pmore" data-act="splim" data-id="${k}">Show ${Math.min(SIMPLE()?10:25,all.length-lim)} more (${all.length-lim} left)</button>`:"")}
 function spLeg(r,side,ln,lid){const hit=v=>side==="Under"?v<ln:v>ln,l5=r.last.slice(-5),ch=chanceAt(r,ln,side);
- const x={id:lid,sport:r.k,name:r.name,team:r.team,opp:r.opp,home:r.home,gid:r.gid,commence:r.commence,m:r.m,side,line:ln,u:ch??(r.ch??50),proj:r.proj,last:r.last,og:r.og,u5:l5.filter(hit).length,n5:l5.length,u10:r.last.filter(hit).length,n10:r.last.length,min:r.p.mw||r.p.min||null};
+ const x={id:lid,pid:r.pid,sport:r.k,name:r.name,team:r.team,opp:r.opp,home:r.home,gid:r.gid,commence:r.commence,m:r.m,side,line:ln,u:ch??(r.ch??50),proj:r.proj,last:r.last,og:r.og,u5:l5.filter(hit).length,n5:l5.length,u10:r.last.filter(hit).length,n10:r.last.length,min:r.p.mw||r.p.min||null};
  return {id:lid,prop:true,x,player:r.name,side,line:ln,m:r.m,sport:r.k,code:r.team,team:r.name+" "+(side==="Under"?"U":"O")+ln+" "+mkl(r.m),p:x.u,league:SNAME[r.k]||r.k.toUpperCase(),commence:r.commence,sub:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),game:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),kind:"prop",odds:null,firstP:x.u,hist:[],books:[],lineup:"Your own pick, not on the list"};
 }
 
@@ -2590,12 +2590,19 @@ function lgo(sp,code,sz,label,path){
  const img=LG_REMOTE&&p?`<img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/${p}&w=128&h=128" alt="" loading="lazy" decoding="async">`:"";
  return `<span class="tlg ${sz||"xs"}${img?"":" nf"}" role="img" aria-label="${esc(t)}" title="${esc(t)}">${img}<abbr${st}>${word}</abbr></span>`;
 }
-document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"){const p=t.parentNode;if(p&&p.classList&&p.classList.contains("tlg")){p.classList.add("nf");t.remove()}}},true);
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&t.classList.contains("pfi")){const p=t.parentNode;t.remove();if(p)p.classList.add("pfx");return}if(t&&t.tagName==="IMG"){const p=t.parentNode;if(p&&p.classList&&p.classList.contains("tlg")){p.classList.add("nf");t.remove()}}},true);
 const oppMark=(o,sp,id)=>{o=String(o==null?"":o);return lgo(sp||"",id||o,"xs",/^\d+$/.test(o)?"":o)};
 const legSide=l=>l&&l.prop?(l.side||(l.x&&l.x.side)||"Under"):null;
 const legSport=l=>l.sport||(l.x&&l.x.sport)||String(l.league||"").toLowerCase();
 const legTeam=l=>l.prop?((l.x&&l.x.team)||l.code):l.code;
-const legLogo=(l,sz)=>lgo(legSport(l),legTeam(l),sz);
+/* player photos (2026-12-26, the owner: "add the player's image on the picks ... keep the team"): the live page's sources */
+const faceUrl=(sp,id,team)=>{const n=String(id==null?"":id).replace(/\D/g,"");if(!n||!LG_REMOTE)return null;
+ if(sp==="nba"||sp==="nfl")return `https://a.espncdn.com/combiner/i?img=/i/headshots/${sp}/players/full/${n}.png&w=96&h=70`;
+ const c=String(team||"").toUpperCase();if(sp==="nhl"&&/^[A-Z]{2,3}$/.test(c))return `https://assets.nhle.com/mugs/nhl/20262027/${c}/${n}.png`;
+ return null};
+function face(sp,id,team,sz){const u=faceUrl(sp,id,team);if(!u)return lgo(sp,team,sz);
+ return `<span class="pfc ${sz||"md"}"><img class="pfi" src="${u}" alt="" loading="lazy" decoding="async"><span class="pfb">${lgo(sp,team,"xs")}</span></span>`}
+const legLogo=(l,sz)=>l.prop&&l.x&&l.x.pid?face(legSport(l),l.x.pid,legTeam(l),sz):lgo(legSport(l),legTeam(l),sz);
 
 /* What kind of leg it is, on every card: a moneyline, or a prop and its side */
 function kindTag(l,cls){
@@ -2790,7 +2797,7 @@ function spRow(r){
  const key=r.key,open=!!S.spo[key],side=S.spside[key]||r.side,ln=S.spl[key]!=null?S.spl[key]:r.line,hit=v=>side==="Under"?v<ln:v>ln;
  const ch=chanceAt(r,ln,side),lid="sp:"+key+":"+side+":"+ln,on=S.slip.includes(lid);
  return `<article class="spr${open?" open":""}">
-<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${lgo(r.k,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small></span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
+<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small></span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
 ${r.last.length?sqHTML(`Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b>`,r.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(r.og[i],r.k),"v "+(r.og[i]||"")]),"sm"):""}
 ${open?spDetail(r,side,ln):""}</article>`;
 }
@@ -3617,7 +3624,7 @@ async function loadBoard(){
    sub:String(x.sub||"").split(" \u00b7 ")[0],game,league:LG[sp]||String(sp).toUpperCase(),sport:sp,kind:x.kind,p:x.p,odds:null,firstP:x.firstP==null?x.p:x.firstP,firstAt:x.firstAt,commence:x.commence,
    hist:(x.hist||[]).map(h=>[h[0],h[1],h[2]]),books:(x.books||[]).map(b=>[b.book,b.price,b.sharp?1:0]),noDk:!!x.noDk,spec:s,
    gameMl:x.gameMl?{team:x.gameMl.pick,p:x.gameMl.p,odds:x.gameMl.odds}:null,lineup:x.inj&&x.inj.status?String(x.inj.status):"No injury listed",
-   x:{id:x.legId,sport:sp,name:s.player,team:P?P.team:"",opp:P?(home?G.awayAb:G.homeAb):"",home:!!home,commence:x.commence,m,side,line,u:x.p,proj:P&&P.proj&&P.proj[m]!=null?P.proj[m]:null,
+   x:{id:x.legId,pid:P?P.id:null,sport:sp,name:s.player,team:P?P.team:"",opp:P?(home?G.awayAb:G.homeAb):"",home:!!home,commence:x.commence,m,side,line,u:x.p,proj:P&&P.proj&&P.proj[m]!=null?P.proj[m]:null,
     last,og,u5:l5.filter(hit).length,n5:l5.length,u10:last.filter(hit).length,n10:last.length,min:P?(P.mw||P.min||null):null}});
  }
  const kinds={};
@@ -3976,6 +3983,16 @@ sxBoot((HOT&&HOT.data)||{});
 .sqrow.f5o{margin-top:4px;opacity:.92}
 .lq5.lq5o{margin-left:8px}
 .mlpopp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+</style>
+<style id="faces">
+.pfc{--pz:30px;position:relative;display:inline-block;flex:none;width:var(--pz);height:var(--pz);vertical-align:middle;line-height:0}
+.pfc.sm{--pz:22px}.pfc.md{--pz:32px}.pfc.lg{--pz:52px}.pfc.xl{--pz:68px}
+.pfi{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 15%;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);display:block}
+.pfb{position:absolute;right:-4px;bottom:-3px;line-height:0;border-radius:50%;background:var(--card,var(--s1));padding:1px}
+.pfb .tlg{--lz:calc(var(--pz)*.42)}
+.pfc.sm .pfb{display:none}
+.pfc.pfx .pfb{position:static;padding:0;background:none}
+.pfc.pfx .pfb .tlg{--lz:var(--pz)}
 </style>
 <style id="nored">
 /* The site's colour rule (no red, green or brown), over every look: hot is the live page's pink,
