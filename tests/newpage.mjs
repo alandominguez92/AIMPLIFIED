@@ -228,6 +228,19 @@ console.log('\n-- player photos on Picks (the owner, 2026-12-26: "add the player
   ok(/t\.classList\.contains\("pfi"\)\)\{const p=t\.parentNode;t\.remove\(\);if\(p\)p\.classList\.add\("pfx"\)/.test(html), 'a photo that fails to load falls back to the team logo');
 }
 
+console.log('\n-- projection on the wrong side of the line (the owner, 2026-12-26, after Dyson Daniels) --');
+{
+  const wa = html.indexOf('function pjWarn('), wb = html.indexOf('const ppChip=');
+  ok(wa > 0 && wb > wa, 'the page can flag a projection on the wrong side');
+  const pj = wa > 0 ? new Function('f1', html.slice(wa, wb) + '\nreturn pjWarn;')((n) => (Math.round(n * 10) / 10).toFixed(1)) : () => '';
+  // Dec 26: Dyson Daniels Pts+Ast, Over 15.5 at 62% sharp, projection 15.0 (/api/nba-props)
+  ok(/>\u26A0 0\.5 short<\/span>$/.test(pj(15, 15.5, 'Over')), 'Daniels Over 15.5, proj 15.0: "\u26A0 0.5 short"');
+  ok(/>\u26A0 1\.8 over<\/span>$/.test(pj(4.3, 2.5, 'Under')), 'an Under with the projection above: "\u26A0 1.8 over"');
+  ok(pj(16.2, 15.5, 'Over') === '' && pj(15.5, 15.5, 'Over') === '' && pj(null, 15.5, 'Over') === '', 'no tag with a cushion, on the line, or no projection');
+  ok(/\$\{pjWarn\(r\.proj,ln,side\)\}/.test(html) && /ppChip\(l\)\+pjWarn\(l\.x&&l\.x\.proj,l\.line,l\.side\)/.test(html), 'on Search props rows and Picks prop rows');
+  ok(/\.pjw\{[^}]*border:1px solid var\(--amb\)/.test(html), 'outlined, not red');
+}
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');

@@ -2797,7 +2797,7 @@ function spRow(r){
  const key=r.key,open=!!S.spo[key],side=S.spside[key]||r.side,ln=S.spl[key]!=null?S.spl[key]:r.line,hit=v=>side==="Under"?v<ln:v>ln;
  const ch=chanceAt(r,ln,side),lid="sp:"+key+":"+side+":"+ln,on=S.slip.includes(lid);
  return `<article class="spr${open?" open":""}">
-<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small></span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
+<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small>${pjWarn(r.proj,ln,side)}</span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
 ${r.last.length?sqHTML(`Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b>`,r.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(r.og[i],r.k),"v "+(r.og[i]||"")]),"sm"):""}
 ${open?spDetail(r,side,ln):""}</article>`;
 }
@@ -3240,6 +3240,10 @@ function bestElse(l){
  for(const r of (l.books||[])){const [b,p,sh]=r;if(sh||b==="draftkings"||b==="fanduel"||!BKN[b])continue;if(p>top&&(!best||p>best[1]))best=[b,p]}
  return best;
 }
+/* the projection on the wrong side of the line (2026-12-26, the owner, after Dyson Daniels: 62% Over, proj 15.0 at 15.5):
+   an outlined warning as the live page has it, "⚠ 0.5 short" on an Over, "⚠ 1.8 over" on an Under */
+function pjWarn(proj,line,side){if(proj==null||line==null)return "";const o=side==="Over",c=Math.round((o?proj-line:line-proj)*10)/10;
+ if(!(c<0))return "";const d=f1(-c);return `<span class="pjw" title="Projection ${f1(proj)} is ${d} ${o?"short of":"over"} the line ${line}">\u26A0 ${d} ${o?"short":"over"}</span>`}
 const ppChip=l=>`<span class="bkp pp"><i>PrizePicks</i>${esc((l.side==="Over"?"O ":"U ")+l.line)}</span>`;
 function pxHTML(l,cls){
  if(l.prop)return `<span class="bkps${cls?" "+cls:""}">${ppChip(l)}</span>`;
@@ -3378,7 +3382,7 @@ function lq5(l){const f=l.f5;if(!f||!f.g||!f.g.length)return "";const n=f.g.leng
 function listQ(){
  return `<div class="list q" id="legs">${shown().map(l=>{const on=S.slip.includes(l.id),k=whyK("list",l.id);return `<div class="lrow q${on?" on":""}" data-wk="${k}">
 <button class="lmain" data-act="why" data-id="${k}" aria-expanded="${anyOn("list",l.id)}">${legLogo(l,"md")}<span class="lt"><b class="lqn">${esc(winTxt(l))}</b><small>${qkTag(l)}${when(l.commence)} \u00B7 ${esc(vsTxt(l))}</small></span><span class="pc cond">${r0(l.p)}%</span></button>
-<button class="star${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(l.team)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button><div class="lqm" data-act="why" data-id="${k}"><span class="lqp">${l.prop?ppChip(l):pxHTML(l,"sm")}${l.prop?"":lq5(l)}</span><span class="lqi">${injCnt(l)}</span></div>${whyIn("list",l)}</div>`}).join("")}</div>`;
+<button class="star${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(l.team)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button><div class="lqm" data-act="why" data-id="${k}"><span class="lqp">${l.prop?ppChip(l)+pjWarn(l.x&&l.x.proj,l.line,l.side):pxHTML(l,"sm")}${l.prop?"":lq5(l)}</span><span class="lqi">${injCnt(l)}</span></div>${whyIn("list",l)}</div>`}).join("")}</div>`;
 }
 /* ---------- round 6 (mockups): the line move in plain numbers ---------- */
 /* "Chance since posted: 82.6% → 82.1%" instead of "Since posted: ▼ 0.5", so it can't be misread */
@@ -3993,6 +3997,12 @@ sxBoot((HOT&&HOT.data)||{});
 .pfc.sm .pfb{display:none}
 .pfc.pfx .pfb{position:static;padding:0;background:none}
 .pfc.pfx .pfb .tlg{--lz:var(--pz)}
+</style>
+<style id="pjw">
+.pjw{display:inline-block;margin-top:3px;font:700 12px/1.3 Inter,sans-serif;white-space:nowrap;color:var(--ink);border:1px solid var(--amb);border-radius:999px;padding:1px 8px}
+.lqp .pjw{margin:0 0 0 6px;vertical-align:middle}
+.spl:has(.pjw){flex-wrap:wrap;row-gap:2px}
+.spl .pjw{margin-top:0}
 </style>
 <style id="nored">
 /* The site's colour rule (no red, green or brown), over every look: hot is the live page's pink,
