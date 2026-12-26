@@ -198,6 +198,20 @@ ok(/tip\.sp="Search NBA, NHL and NFL props, here on Picks"/.test(html) && /off=i
 ok(/mkl\(r\.m\)\+" "\+r\.k\);/.test(html), 'typing nba, nhl or nfl narrows the search to that sport');
 ok(/\(S\.view==="picks"&&PROPS_EP\[k\]&&!\(document\.activeElement&&document\.activeElement\.id==="spq"\)\)\)render\(\)/.test(html), 'Picks fills in as each sport\'s props arrive, but not under a search being typed');
 
+console.log('\n-- the other team\'s last five (the owner, 2026-12-26: "the opposing team\'s win-loss history", as the live page shows) --');
+{
+  const ofx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-ml-teamform-20261226.json'), 'utf8'));
+  const oa = html.indexOf(' const oppKey=l=>{'), ob = html.indexOf(' const form5=(sp,key,before)=>{');
+  ok(oa > 0 && ob > oa, 'the page finds the team each moneyline plays');
+  const oppKey = oa > 0 ? new Function('TF', html.slice(oa, ob) + '\nreturn oppKey;')(ofx.tf) : () => null;
+  const want = { 'Bengals ML': 'IND', 'Hurricanes ML': 'PIT', 'Vikings ML': 'WSH', 'Grizzlies ML': 'LAC', 'Blazers ML': 'WSH', 'Wild ML': 'WPG' };
+  const got = ofx.legs.map((l) => [l.title, oppKey(l)]).map(([t, k]) => [t, k && (ofx.tf[ofx.legs.find((x) => x.title === t).sport].teams[k].ab || k)]);
+  ok(got.every(([t, ab]) => want[t] === ab), `all six Dec 26 moneylines get their opponent: ${got.map(([t, ab]) => t.replace(' ML', '') + ' v ' + ab).join(', ')}`);
+  ok(/o\.f5o=f5o;\(o\.form=o\.form\|\|\[\]\)\.push\(/.test(html), 'the opponent\'s last five is kept beside the pick\'s');
+  ok(/\+\(both\?f5Row\(o,sp,"v "/.test(html), 'the squares show the opponent\'s row under the pick\'s');
+  ok(/class="lq5 lq5o"/.test(html) && /Their opponent \\u00b7 /.test(html), 'list rows and the Why sheet name the opponent\'s record');
+}
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');

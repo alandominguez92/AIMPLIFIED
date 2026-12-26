@@ -2704,9 +2704,11 @@ function bestMini(l){const on=S.slip.includes(l.id),k=whyK("mlm",l.id);
  return `<div class="bmini" data-wk="${k}"><div class="bmh"><span class="bml">${esc(dayWord(l.commence))} best moneyline</span><button class="bmm" data-act="why" data-id="${k}" aria-expanded="${anyOn("mlm",l.id)}">${legLogo(l,"sm")}<b>${esc(l.team)}</b> to win <small>${esc(l.league)} · ${DT(l.commence)}</small></button></div><b class="bmp cond">${r0(l.p)}%</b><button class="star${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(l.team)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>${f5HTML(l,"sm")}${whyIn("mlm",l)}</div>`}
 
 /* form squares: who they played, by team mark */
-function f5HTML(l,cls){const f=l.f5;if(!f||!f.g||!f.g.length)return "";
- const sp=legSport(l),c=r=>f.g.filter(x=>x[0]===r).length,w=c("W"),lo=c("L"),ot=c("OTL"),dr=c("D"),rec=dr||ot?[w+"W",dr&&dr+"D",lo&&lo+"L",ot&&ot+"OT"].filter(Boolean).join(" "):w+"-"+lo;
- return sqHTML(`Last ${f.g.length} <b>${rec}</b>`,f.g.map(x=>[x[0]==="W"?"w":x[0]==="D"?"d":x[0]==="OTL"?"o":"l",x[0]==="OTL"?"OT":x[0],oppMark(x[2],sp,x[4]),(x[3]||"")+" "+x[1]+" v "+(x[2]||"")]),cls)}
+function f5Row(f,sp,lab,cls){const c=r=>f.g.filter(x=>x[0]===r).length,w=c("W"),lo=c("L"),ot=c("OTL"),dr=c("D"),rec=dr||ot?[w+"W",dr&&dr+"D",lo&&lo+"L",ot&&ot+"OT"].filter(Boolean).join(" "):w+"-"+lo;
+ return sqHTML(`${lab}Last ${f.g.length} <b>${rec}</b>`,f.g.map(x=>[x[0]==="W"?"w":x[0]==="D"?"d":x[0]==="OTL"?"o":"l",x[0]==="OTL"?"OT":x[0],oppMark(x[2],sp,x[4]),(x[3]||"")+" "+x[1]+" v "+(x[2]||"")]),cls)}
+function f5HTML(l,cls){const f=l.f5,o=l.f5o,sp=legSport(l);if(!f||!f.g||!f.g.length)return "";
+ const both=!!(o&&o.g&&o.g.length);
+ return f5Row(f,sp,both?esc(f.ab||l.code||"")+" \u00b7 ":"",cls)+(both?f5Row(o,sp,"v "+esc(o.ab||"")+" \u00b7 ",(cls||"")+" f5o"):"")}
 function l10HTML(l,cls){const x=l.x;if(!x||!x.last||!x.last.length)return "";
  const hit=v=>x.side==="Over"?v>x.line:v<x.line,sp=x.sport||legSport(l);
  return sqHTML(`${x.last.length===1?"Last game":"Last "+x.last.length} <b>${x.last.filter(hit).length}/${x.last.length}</b>`,x.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(x.og[i],sp),"v "+(x.og[i]||"")]),cls)}
@@ -3257,8 +3259,10 @@ const pkClose=()=>{S.pk=null;render();const k=pkTrig;pkTrig=null;const t=k&&docu
 const mdS=s=>{const d=new Date(String(s).length===10?s+"T12:00:00Z":s);return isNaN(d)?"":MON[d.getUTCMonth()]+" "+d.getUTCDate()};
 function f5Rows(l){
  const f=l.f5;if(!f||!f.g||!f.g.length)return `<p class="fine">No recent games on file.</p>`;
- const w=f.g.filter(x=>x[0]==="W").length;
- return `<div class="mlpf5h"><b>${esc(f.ab||l.code)} last 5: ${w}\u2013${f.g.length-w}</b>${f.rec?`<span>season ${esc(f.rec)}</span>`:""}</div><ul class="mlpf5">${f.g.map(([r,sc,op,dt])=>`<li class="${r==="W"?"w":"l"}"><span class="mlpr">${esc(r)}</span>${lgo(legSport(l),op,"sm")}<span class="mlpo">${r==="W"?"beat":"lost to"} <b>${esc(op)}</b></span><span class="mlpsc">${esc(sc)}</span><span class="mlpd">${mdS(dt)}</span></li>`).join("")}</ul>`;
+ const one=(f,lab)=>{const w=f.g.filter(x=>x[0]==="W").length;
+  return `<div class="mlpf5h"><b>${lab}${esc(f.ab||"")} last ${f.g.length}: ${w}\u2013${f.g.length-w}</b>${f.rec?`<span>season ${esc(f.rec)}</span>`:""}</div><ul class="mlpf5">${f.g.map(([r,sc,op,dt])=>`<li class="${r==="W"?"w":"l"}"><span class="mlpr">${esc(r)}</span>${lgo(legSport(l),op,"sm")}<span class="mlpo">${r==="W"?"beat":r==="D"?"drew":"lost to"} <b>${esc(op)}</b></span><span class="mlpsc">${esc(sc)}</span><span class="mlpd">${mdS(dt)}</span></li>`).join("")}</ul>`};
+ const o=l.f5o;
+ return one(Object.assign({},f,{ab:f.ab||l.code}),"")+(o&&o.g&&o.g.length?`<div class="mlpopp">${one(o,"Their opponent \u00b7 ")}</div>`:"");
 }
 function pkPrices(l){
  const rows=[["draftkings"],["fanduel"]].map(([b])=>{const p=bkP(l,b);if(p==null)return "";const need=imp(p),gap=need-l.p;
@@ -3361,7 +3365,9 @@ function injInP(l){
 const vsTxt=l=>{const g=String(l.game||"");const m=g.match(/^(.+?)\s+@\s+(.+)$/);if(l.prop||!m)return (l.league?l.league+" \u00B7 ":"")+g;return m[2]===l.code?"v "+m[1]:m[1]===l.code?"@ "+m[2]:g};
 const qkTag=l=>l.prop?`<i class="qk ${legSide(l)==="Over"?"ov":"un"}">${legSide(l)==="Over"?"Over":"Under"}</i>`:`<i class="qk ml">ML</i>`;
 function lq5(l){const f=l.f5;if(!f||!f.g||!f.g.length)return "";const n=f.g.length,w=f.g.filter(x=>x[0]==="W").length;
- return `<span class="lq5" title="Last ${n}: ${w} won, ${n-w} lost"><i class="lsq">${f.g.map(x=>`<i class="${x[0]==="W"?"w":"l"}"></i>`).join("")}</i>L${n} <b>${w}\u2013${n-w}</b></span>`}
+ const o=l.f5o,on=o&&o.g&&o.g.length?o.g.length:0,ow=on?o.g.filter(x=>x[0]==="W").length:0;
+ return `<span class="lq5" title="Last ${n}: ${w} won, ${n-w} lost"><i class="lsq">${f.g.map(x=>`<i class="${x[0]==="W"?"w":"l"}"></i>`).join("")}</i>L${n} <b>${w}\u2013${n-w}</b></span>`
+  +(on?`<span class="lq5 lq5o" title="${esc(o.ab||"Their opponent")} last ${on}: ${ow} won, ${on-ow} lost">v ${esc(o.ab||"")} <i class="lsq">${o.g.map(x=>`<i class="${x[0]==="W"?"w":"l"}"></i>`).join("")}</i><b>${ow}\u2013${on-ow}</b></span>`:"")}
 function listQ(){
  return `<div class="list q" id="legs">${shown().map(l=>{const on=S.slip.includes(l.id),k=whyK("list",l.id);return `<div class="lrow q${on?" on":""}" data-wk="${k}">
 <button class="lmain" data-act="why" data-id="${k}" aria-expanded="${anyOn("list",l.id)}">${legLogo(l,"md")}<span class="lt"><b class="lqn">${esc(winTxt(l))}</b><small>${qkTag(l)}${when(l.commence)} \u00B7 ${esc(vsTxt(l))}</small></span><span class="pc cond">${r0(l.p)}%</span></button>
@@ -3557,14 +3563,21 @@ async function loadBoard(){
  const TF={};await Promise.all(sportsML.map(async s=>{TF[s]=await J("/api/team-form?sport="+s)}));
  const teamKey=l=>{const sp=l.sport,T=TF[sp]&&TF[sp].teams;if(!T)return null;
   if(sp==="soccer"){const ids=l.spec&&l.spec.clubIds,id=ids&&(l.spec.side==="home"?ids.home:ids.away);return id&&T[id]?id:null}
-  const team=(l.spec&&l.spec.team)||String(l.title||"").replace(/ ML$/,"");return Object.keys(T).find(k=>T[k].name===team||T[k].name.endsWith(" "+team))||null};
+  const team=(l.spec&&l.spec.team)||String(l.title||"").replace(/ ML$/,"");if(T[team])return team;return Object.keys(T).find(k=>T[k].name===team||T[k].name.endsWith(" "+team))||null};
+ const oppKey=l=>{const sp=l.sport,T=TF[sp]&&TF[sp].teams;if(!T)return null;
+  if(sp==="soccer"){const ids=l.spec&&l.spec.clubIds,id=ids&&(l.spec.side==="home"?ids.away:ids.home);return id&&T[id]?id:null}
+  const team=(l.spec&&l.spec.team)||String(l.title||"").replace(/ ML$/,""),[a,h]=String(l.sub||"").split(" @ ");
+  const gp=String(l.spec&&l.spec.gamePk||"").split("|")[0].split(" @ ");if(gp.length===2&&T[gp[0]]&&T[gp[1]]&&gp.includes(team))return gp[0]===team?gp[1]:gp[0];
+  if(!a||!h)return null;
+  const sd=l.spec&&l.spec.side,is=x=>x===team||x.endsWith(" "+team)||team.endsWith(" "+x),other=is(h)?a:is(a)?h:sd==="home"?a:sd==="away"?h:null;if(!other)return null;
+  return Object.keys(T).find(k=>T[k].name===other||T[k].name.endsWith(" "+other))||null};
  const form5=(sp,key,before)=>{const T=TF[sp].teams,tm=T[key];if(!tm)return null;
   const G=(tm.games||[]).filter(g=>new Date(g[0])<new Date(before)&&g[3]!=null&&g[4]!=null).slice(-5);
   return {ab:tm.ab,rec:tm.rec||null,g:G.map(g=>{const us=+g[3],th=+g[4],r=us>th?"W":us<th?(sp==="nhl"&&g[5]?"OTL":"L"):"D";return [r,us+"\u2013"+th,sp==="soccer"?((T[g[1]]&&T[g[1]].ab)||String(g[1])):g[1],g[0].slice(0,10)]})}};
  const rec5=g=>{const c=r=>g.filter(x=>x[0]===r).length,w=c("W"),l=c("L"),o=c("OTL"),d=c("D");return d||o?[w+"W",d&&d+"D",l&&l+"L",o&&o+"OT"].filter(Boolean).join(" "):w+"-"+l};
  const legs=j.legs.map((l,i)=>{
   const sp=l.sport,team=(l.spec&&l.spec.team)||String(l.title||"").replace(/ ML$/,"");
-  const ab=AB[sp],key=teamKey(l),f5=key?form5(sp,key,l.commence):null;
+  const ab=AB[sp],key=teamKey(l),f5=key?form5(sp,key,l.commence):null,okey=oppKey(l),f5o=okey&&okey!==key?form5(sp,okey,l.commence):null;
   let game=l.sub;if(ab){const [x,y]=String(l.sub||"").split(" @ ");if(ab[x]&&ab[y])game=ab[x]+" @ "+ab[y]}
   const code=(ab&&ab[team])||(f5&&f5.ab)||(CODE[sp]&&CODE[sp][team])||(l.spec&&/^[A-Z]{2,4}$/.test(l.spec.team||"")?l.spec.team:"")||team.replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase();
   const o={id:l.legId||("l"+sxFnv(sp+"|"+team+"|"+l.commence)),code,team,sub:l.sub,game,league:l.league||LG[sp]||String(sp).toUpperCase(),sport:sp,kind:l.kind,p:l.p,odds:l.odds,
@@ -3578,12 +3591,14 @@ async function loadBoard(){
    const g={team:T.team,out:(T.out||[]).map(row),gtd:(T.gtd||[]).map(row)};if((T.gtd||[]).some(x=>/day-to-day/i.test(x.s||"")))g.gl="day-to-day";return g})}
   if(l.goalies&&(l.goalies.home||l.goalies.away))o.extra="Goalies: "+lastName(l.goalies.away)+" @ "+lastName(l.goalies.home)+", "+(l.goalies.confirmed?"confirmed":"expected")+".";
   if(f5&&f5.g.length){o.f5=f5;o.form=[{team,rec:"last "+f5.g.length+" \u00b7 "+rec5(f5.g),l5:f5.g.map(x=>[x[0],x[2],x[1]])}]}
+  // the team they play (2026-12-25, the owner: "the opposing team's win-loss history", as the live page shows)
+  if(f5o&&f5o.g.length){const on=TF[sp].teams[okey].name||f5o.ab;o.f5o=f5o;(o.form=o.form||[]).push({team:on,rec:"last "+f5o.g.length+" \u00b7 "+rec5(f5o.g),l5:f5o.g.map(x=>[x[0],x[2],x[1]])})}
   return o});
  // soccer opponents outside today's slate come as ESPN club ids: look up their short codes
  {const AB2=window.__ESPNAB||(window.__ESPNAB={}),need=new Set();
-  for(const l of legs)if(l.f5)for(const g of l.f5.g)if(/^\d+$/.test(g[2])&&!AB2[g[2]])need.add(g[2]);
+  for(const l of legs)for(const F of [l.f5,l.f5o])if(F)for(const g of F.g)if(/^\d+$/.test(g[2])&&!AB2[g[2]])need.add(g[2]);
   await Promise.all([...need].map(async id=>{try{const r=await fetch("https://sports.core.api.espn.com/v2/sports/soccer/teams/"+id);if(r.ok){const t=await r.json();if(t.abbreviation)AB2[id]=t.abbreviation}}catch(e){}}));
-  for(const l of legs)if(l.f5){for(const g of l.f5.g)if(AB2[g[2]]){g[4]=g[2];g[2]=AB2[g[2]]}for(const f of l.form||[])for(const x of f.l5)if(AB2[x[1]])x[1]=AB2[x[1]]}}
+  for(const l of legs){for(const F of [l.f5,l.f5o])if(F)for(const g of F.g)if(AB2[g[2]]){g[4]=g[2];g[2]=AB2[g[2]]}for(const f of l.form||[])for(const x of f.l5)if(AB2[x[1]])x[1]=AB2[x[1]]}}
  // PrizePicks prop legs: the pool's props only. A moneyline in the entry pool is already on the board above.
  const propsFor=async sp=>{const c=SX_PROPS[sp];if(c&&now-c.at<10*60e3)return c.d;const d=await J("/api/"+sp+"-props");SX_PROPS[sp]={at:now,d};return d};
  const plegs=[];
@@ -3956,6 +3971,11 @@ sxBoot((HOT&&HOT.data)||{});
 .pcx-out{display:block;margin-top:8px;font-size:14px;line-height:1.45;color:var(--mut)}
 .pcx-out b{color:var(--ink)}
 .pcx-out b.ok{color:var(--skyT)}
+</style>
+<style id="opp5">
+.sqrow.f5o{margin-top:4px;opacity:.92}
+.lq5.lq5o{margin-left:8px}
+.mlpopp{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 </style>
 <style id="nored">
 /* The site's colour rule (no red, green or brown), over every look: hot is the live page's pink,
