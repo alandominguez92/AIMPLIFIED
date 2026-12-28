@@ -3407,7 +3407,7 @@ function lq5(l){const f=l.f5;if(!f||!f.g||!f.g.length)return "";const n=f.g.leng
 function listQ(){
  return `<div class="list q" id="legs">${shown().map(l=>{const on=S.slip.includes(l.id),k=whyK("list",l.id);return `<div class="lrow q${on?" on":""}" data-wk="${k}">
 <button class="lmain" data-act="why" data-id="${k}" aria-expanded="${anyOn("list",l.id)}">${legLogo(l,"md")}<span class="lt"><b class="lqn">${esc(winTxt(l))}</b><small>${qkTag(l)}${when(l.commence)} \u00B7 ${esc(vsTxt(l))}</small></span><span class="pc cond">${r0(l.p)}%</span></button>
-<button class="star${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(l.team)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button><div class="lqm" data-act="why" data-id="${k}"><span class="lqp">${l.prop?ppChip(l)+pjWarn(l.x&&l.x.proj,l.line,l.side):pxHTML(l,"sm")}${l.prop?"":lq5(l)}</span><span class="lqi">${injCnt(l)}</span></div>${whyIn("list",l)}</div>`}).join("")}</div>`;
+<button class="star${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(l.team)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button><div class="lqm" data-act="why" data-id="${k}"><span class="lqp">${l.prop?ppChip(l)+pjWarn(l.x&&l.x.proj,l.line,l.side):pxHTML(l,"sm")}${l.prop?"":lq5(l)}</span><span class="lqi">${injCnt(l)}</span>${l.prop&&propFoot(l.x)?`<span class="hcf pft lqf">${esc(propFoot(l.x))}</span>`:""}</div>${whyIn("list",l)}</div>`}).join("")}</div>`;
 }
 /* ---------- round 6 (mockups): the line move in plain numbers ---------- */
 /* "Chance since posted: 82.6% → 82.1%" instead of "Since posted: ▼ 0.5", so it can't be misread */

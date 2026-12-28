@@ -1,0 +1,77 @@
+// Top legs show the minutes and opponent line where it can be seen without opening a leg (2026-12-28, the
+// owner, after 35581fa put it only inside an opened leg on /new: "on the top leg it still doesn't show
+// those stats. Lets push and add it"). What has to hold:
+//   - /new: a closed prop row in the Simple list (the phone's default) carries the line, as the Detailed
+//     list, the tiles and the best card already did under their last ten
+//   - the main page: the Top legs cards on the NBA, NHL and NFL tabs say it under their chips, in the Hot
+//     cards' words: "Ice time 17.4 → 17 (down 0.4) · Predators allow the 15th most assists"; the NFL's
+//     opponent only (no minutes in its box scores); a moneyline card says nothing
+//
+// Real data: the Dec 28 /api/picks response (picks-ptd-20261228.json) and that day's /api/nhl-props and
+// /api/nfl-props, cut to `allow` and the players on Picks (props-allow-20261228.json).
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.join(import.meta.dirname, '..');
+let fail = 0;
+const ok = (c, m) => { console.log(`  ${c ? 'ok  ' : 'FAIL'}  ${m}`); if (!c) fail++; };
+// From `start` to the brace that closes its first `{`, and the statement's `;` if one follows.
+const liftAt = (code, start) => {
+  const at = code.indexOf(start);
+  if (at < 0) throw new Error(`no ${start}`);
+  let d = 0, open = false;
+  for (let i = code.indexOf('{', at); i < code.length; i++) {
+    const c = code[i];
+    if ('{(['.includes(c)) { d++; open = true; }
+    else if ('})]'.includes(c)) { d--; if (open && d === 0) { const end = code[i + 1] === ';' ? i + 2 : i + 1; return code.slice(at, end); } }
+  }
+  throw new Error(`could not close ${start}`);
+};
+
+console.log('-- /new: the closed Simple row --');
+const html = fs.readFileSync(path.join(ROOT, 'new.html'), 'utf8').replace(/\r\n/g, '\n');
+let listQ = '';
+try { listQ = liftAt(html, 'function listQ('); } catch (e) { ok(false, `listQ is in new.html (${e.message})`); }
+ok(/propFoot\(l\.x\)/.test(listQ), 'a closed Simple row asks for the minutes and opponent line');
+ok(/l\.prop&&propFoot\(l\.x\)/.test(listQ), 'only a prop row does (a moneyline row has no such line)');
+const lqm = listQ.slice(listQ.indexOf('class="lqm"'));
+ok(lqm.indexOf('propFoot(') > 0 && lqm.indexOf('propFoot(') < lqm.indexOf('${whyIn('), 'it sits in the row itself, before the opened part');
+
+console.log('-- the main page: Top legs cards --');
+const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').replace(/\r\n/g, '\n');
+let F = null;
+try {
+  const parts = ['const NBA_CODE_NICK = {', 'const NHL_CODE_NICK = {', 'const NFL_CODE_NICK = {', 'const NBA_HOT_MK = {', 'const NBA_HOT_ALLOW = {',
+    'const nbaHotOrd = (n) => {', 'const HOT_LEAGUE = {', 'const NB_ALLOW_MK = {', 'function legMinutes(', 'function legOppCode(', 'function nbCardFootText('].map((s) => liftAt(app, s));
+  const propCodes = 'const propCodes = (sport) => (sport === \'nhl\' ? NHL_CODE_NICK : sport === \'nfl\' ? NFL_CODE_NICK : NBA_CODE_NICK);';
+  F = new Function('state', 'pickIsTeam', 'SOC_HOT_REPLAYED', parts.join('\n') + '\n' + propCodes + '\nreturn { nbCardFootText };');
+} catch (e) { ok(false, `the card's line lifts out of app.js (${e.message})`); }
+if (F) {
+  const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'props-allow-20261228.json'), 'utf8'));
+  const J = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'picks-ptd-20261228.json'), 'utf8'));
+  const legs = (J.ppPool || []).concat(J.legs || []);
+  const state = { props: { nhl: P.nhl, nfl: P.nfl }, picks: J };
+  const team = (x) => /_ml$/.test(String(x.kind || '')) || /^(ml|moneyline|h2h)$/i.test(String((x.spec && x.spec.market) || ''));
+  const { nbCardFootText } = F(state, team, new Set());
+  const leg = (who) => legs.find((l) => l.spec && l.spec.player === who && !team(l));
+  const tk = leg('Matthew Tkachuk'), jj = leg('J.J. McCarthy'), ku = leg('Nikita Kucherov');
+  const t1 = tk ? nbCardFootText(tk, 'nhl') : '';
+  console.log(`     Tkachuk: ${t1}`);
+  ok(t1 === 'Ice time 17.4 → 17 (down 0.4) · Predators allow the 15th most assists', "Tkachuk's card: ice time, then the Predators' rank in assists");
+  const t2 = jj ? nbCardFootText(jj, 'nfl') : '';
+  console.log(`     McCarthy: ${t2}`);
+  ok(t2 === 'Lions allow the 2nd most passing TDs', "McCarthy's card: the Lions' rank in passing TDs, no minutes");
+  const t3 = ku ? nbCardFootText(ku, 'nhl') : '';
+  console.log(`     Kucherov: ${t3}`);
+  ok(/^Ice time 20\.7 → 22\.7 \(up 2\) · Hurricanes allow the /.test(t3), "Kucherov's card: ice time up, the Hurricanes' rank");
+  const ml = legs.find((l) => team(l));
+  ok(ml && nbCardFootText(ml, 'nhl') === '' && nbCardFootText(ml, 'nfl') === '', 'a moneyline card has no line');
+  const none = nbCardFootText({ spec: { sport: 'nhl', player: 'Nobody', market: 'ast', team: 'FLA', playerId: '1' }, sub: 'Predators @ Panthers' }, 'nhl');
+  ok(none === 'Predators allow the 15th most assists', 'a player the read has no minutes for still gets the opponent');
+}
+ok(/\+ \(ft \? `<p class="nb-cmo">\$\{esc\(ft\)\}<\/p>` : ''\)/.test(app), 'the card prints it under its chips');
+const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+ok(/\.nb-cmo \{[^}]*overflow-wrap:anywhere/.test(css), 'the line wraps on a narrow phone');
+
+console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
+process.exit(fail ? 1 : 0);

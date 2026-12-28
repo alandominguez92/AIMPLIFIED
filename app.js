@@ -10027,6 +10027,43 @@
       : legMinutesMoved(nbSp, mins) ? rfChip('n', `Playing ${mins.min > mins.mw ? 'more' : 'less'}: ${mins.min} min`) : rfChip('n', `${mins.min} min last 5`));
     return out.length ? `<div class="rf-chips">${out.join('')}</div>` : '';
   }
+  // A Top legs card's minutes and opponent (2026-12-28, the owner: "for the top legs let's also add
+  // this ... the NFL and also the NHL"), as the Hot cards say it: "Minutes 23.5 → 24 (up 0.5) ·
+  // Warriors allow the 11th most pts+ast". His usual against his last five (the NHL's ice time over ten
+  // games against the last five); the NFL has no minutes, so only the opponent. The rank is the props
+  // read's (allow), over its 45 days of box scores (the NFL's season). A moneyline card has neither.
+  const NB_ALLOW_MK = { pass_tds: 'pass_td', passing_tds: 'pass_td', points: 'pts', rebounds: 'reb', assists: 'ast', blocks: 'blk', steals: 'stl', shots_on_goal: 'sog', shots: 'sog' };
+  function nbCardFootText(x, sp) {
+    const s = (x && x.spec) || {};
+    if (!s.market || !s.player || pickIsTeam(x) || /^(ml|moneyline|h2h)$/i.test(String(s.market))) return '';
+    const r1 = (v) => String(Math.round(v * 10) / 10);
+    // Picks' own minutes can come without his usual (its NHL ones did before Dec 28): the props read's then.
+    const d = state.props && state.props[sp];
+    let mins = legMinutes(sp, s.playerId);
+    if (mins && typeof mins.mw !== 'number' && d && Array.isArray(d.players)) {
+      const q = d.players.find((p) => String(p.id) === String(s.playerId));
+      if (q && typeof q.min === 'number' && typeof q.mw === 'number') mins = { min: q.min, mw: q.mw };
+    }
+    let mt = '';
+    if (mins && typeof mins.mw === 'number' && typeof mins.min === 'number') {
+      const dd = Math.round((mins.min - mins.mw) * 10) / 10;
+      mt = `${sp === 'nhl' ? 'Ice time' : 'Minutes'} ${r1(mins.mw)} → ${r1(mins.min)} (${dd ? `${dd > 0 ? 'up' : 'down'} ${r1(Math.abs(dd))}` : 'no change'})`;
+    }
+    const mk = NB_ALLOW_MK[s.market] || s.market;
+    const a = d && d.allow && d.allow[mk];
+    const opp = legOppCode(x);
+    const pos = a && opp && a.t ? a.t[opp] : null;
+    let al = '';
+    if (pos && a.of) {
+      const most = pos <= a.of / 2, place = most ? pos : a.of - pos + 1;
+      const w = `${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'}`;
+      const nick = propCodes(sp)[opp] || opp;
+      const lg = HOT_LEAGUE[sp];
+      al = lg ? `${nick} ${lg.allow && lg.allow[mk] ? lg.allow[mk](w) : `allow the ${w} ${String(lg.mk[mk] || mk).toLowerCase().replace(/\btds\b/, 'TDs')}`}`
+        : `${nick} allow the ${w} ${NBA_HOT_ALLOW[mk] || String(NBA_HOT_MK[mk] || mk).toLowerCase()}`;
+    }
+    return [mt, al].filter(Boolean).join(' · ');
+  }
   // A Top legs card: the face, the name over the pick and team · game · start, the big chance and
   // whose it is; the chips; DraftKings' line and the gap to the entry size's bar; the projection
   // against the line, drawn; the six tiles; his last ten as bars; Why opens the leg's full card.
@@ -10046,11 +10083,13 @@
     const bar = vd != null ? rfChip('n', `${rfNum(Math.abs(vd))} ${vd < 0 ? 'below' : 'over'} ${state.entrySize || 2}-pick bar`) : '';
     const dk = rfDkHtml(x) + legMlHtml(x);
     const simple = pickLegView() === 'simple';
+    const ft = nbCardFootText(x, nbSp);
     return `<article class="nb-card${lead ? ' lead' : ''}${on ? ' on' : ''}">`
       + `<div class="nb-ct">${pickFace(x, 44)}<div class="nb-cw"><h3>${esc(pk.name)}</h3>${pk.side ? `<p class="nb-cp">${esc(`${pk.side} ${pk.line} ${pk.rest}`.trim())}</p>` : ''}`
       + `<p class="nb-cs">${esc([pickIsTeam(x) ? '' : s.team, pickGameLabel(x), nbTime(x.commence)].filter(Boolean).join(' · '))}</p></div>`
       + `<div class="nb-cn"><b class="${m.up ? 'up' : ''}">${pct0(x.p)}</b><span>${rfSrc(x)} chance</span></div></div>`
       + nbCardChips(x, ctx)
+      + (ft ? `<p class="nb-cmo">${esc(ft)}</p>` : '')
       + ((dk || bar) ? `<div class="nb-cd">${dk}${bar}</div>` : '')
       + (k ? `<p class="nb-cl">Proj ${rfNum(k.proj)} · line ${esc(String(k.line))} · ${rfCushText(k)}</p>${simple ? '' : rfProjBarHtml(x, true)}` : '')
       + (simple ? '' : nbTilesHtml(x) + nbChartHtml(x))
@@ -10138,7 +10177,7 @@
     const opp = p.oppNick || nbNick(p.oppName);
     const w = `${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'}`;
     const lg = HOT_LEAGUE[nbSp] || null, soc = nbSp === 'soccer';
-    const allows = lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase()}`}`
+    const allows = lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase().replace(/\btds\b/, 'TDs')}`}`
       : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`;
     const { untested, r } = nbaHotRead(m);
     const tile = (k, v, title) => `<div class="nb-ht"${title ? ` title="${esc(title)}"` : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
