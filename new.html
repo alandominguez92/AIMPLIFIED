@@ -142,6 +142,8 @@ html[data-look=bold] .gm.onp{background:color-mix(in srgb,var(--amb) 22%,var(--s
 .prh .lt{flex:1;min-width:0;gap:2px}
 .prh .lt b{font-size:16px}
 .prh .lt small{color:var(--mut);font-size:12.5px}
+.prh .lt small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.prft{margin:0}
 .prp{display:flex;flex-direction:column;align-items:flex-end}
 .prp b{font-size:28px;line-height:1}
 .prp small{font-size:var(--fsXs);color:var(--mut)}
@@ -2765,7 +2767,9 @@ function topLegs(k,pr){
   const g=G[p.g]||{},home=p.team===g.homeAb,last=(p.log||[]).map(r=>val(r,m)).filter(v=>v!=null).slice(-10),og=(p.og||[]).map(o=>o&&o[0]).slice(-10);
   const hit=v=>sd==="Under"?v<L.l:v>L.l,l5=last.slice(-5);
   out.push({id:"pp:"+k+":"+p.id+":"+m+(sd==="Over"?":o":""),sport:k,name:p.name,team:p.team,opp:home?g.awayAb:g.homeAb,home,gid:g.id,commence:g.commence,m,side:sd,line:L.l,u:sd==="Under"?u:Math.round((100-u)*100)/100,proj:p.proj&&p.proj[m]!=null?p.proj[m]:null,
-   last,og,u5:l5.filter(hit).length,n5:l5.length,u10:last.filter(hit).length,n10:last.length,min:p.mw||p.min||null});
+   last,og,u5:l5.filter(hit).length,n5:l5.length,u10:last.filter(hit).length,n10:last.length,min:p.mw||p.min||null,
+   mt:p.mw!=null&&p.min!=null&&(k==="nba"||k==="nhl")?[p.mw,p.min]:null,oppName:(home?g.away:g.home)||"",
+   al:pr.allow&&pr.allow[m]?{pos:pr.allow[m].t[home?g.awayAb:g.homeAb]||null,of:pr.allow[m].of}:null});
  }
  return out.sort((a,b)=>b.u-a.u);
 }
@@ -2777,7 +2781,8 @@ function propCard(x){
  return `<article class="prc${on?" in":""}${q?" qopen":""}" data-wk="${k}" data-k="${esc((x.name+" "+x.team+" "+(x.opp||"")+" "+mkl(x.m)).toLowerCase())}">
 <div class="prh">${lgo(x.sport,x.team,"md")}<span class="lt"><b>${esc(x.name)}</b><small><span class="ktag ${o?"ov":"un"} sm">${o?"Over \u25B2":"Under \u25BC"}</span> ${x.line} ${esc(mkl(x.m))} · ${x.home?"v":"@"} ${esc(x.opp||"")} · ${when(x.commence)}</small></span><span class="prp"><b class="cond">${r0(x.u)}%</b><small>${SIMPLE()?"chance":"sharp chance"}</small></span></div>
 ${x.last.length?barsHTML(x):""}
-<div class="prs">${SIMPLE()?`<span>Projected <b>${x.proj!=null?f1(x.proj):"\u2013"}</b> vs PrizePicks <b>${x.line}</b></span><span>${sd} hit <b>${x.u5}</b> of last ${x.n5} \u00B7 <b>${x.u10}</b> of ${x.n10}</span>`:`<span>Proj <b>${x.proj!=null?f1(x.proj):"\u2013"}</b> · line ${x.line}</span><span>${sd} L5 <b>${x.u5}/${x.n5}</b></span><span>L10 <b>${x.u10}/${x.n10}</b></span>`}${x.min&&(x.sport==="nba"||x.sport==="nhl")?`<span><b>${f1(x.min)}</b> min</span>`:""}</div>
+<div class="prs">${SIMPLE()?`<span>Projected <b>${x.proj!=null?f1(x.proj):"\u2013"}</b> vs PrizePicks <b>${x.line}</b></span><span>${sd} hit <b>${x.u5}</b> of last ${x.n5} \u00B7 <b>${x.u10}</b> of ${x.n10}</span>`:`<span>Proj <b>${x.proj!=null?f1(x.proj):"\u2013"}</b> · line ${x.line}</span><span>${sd} L5 <b>${x.u5}/${x.n5}</b></span><span>L10 <b>${x.u10}/${x.n10}</b></span>`}${x.min&&!x.mt&&(x.sport==="nba"||x.sport==="nhl")?`<span><b>${f1(x.min)}</b> min</span>`:""}</div>
+${propFoot(x)?`<p class="hcf pft prft">${esc(propFoot(x))}</p>`:""}
 ${fl.length?`<p class="prf">${fl.map(f=>"\u26A0 "+esc(f)).join("<br>")}</p>`:""}
 <div class="prx"><span class="${d>=0?"okt":"mut"}">${SIMPLE()?barTxtS(d):(d>=0?"+"+f1(d)+" over":f1(-d)+" below")+" the "+eSize()+"-pick bar"}</span><button class="lnk" data-act="why" data-id="${k}" aria-expanded="${q||fu}">${q||fu?"Hide why":"Why"}</button><button class="star${on?" on":""}" data-act="ptoggle" data-id="${x.id}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(x.name)} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button></div>
 ${fu&&l?fullIn("prc",l):""}${q&&l?qwhyHTML("prc",l,"ptoggle"):""}</article>`;

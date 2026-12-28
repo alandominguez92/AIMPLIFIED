@@ -37,6 +37,17 @@ ok(/l\.prop&&propFoot\(l\.x\)/.test(listQ), 'only a prop row does (a moneyline r
 const lqm = listQ.slice(listQ.indexOf('class="lqm"'));
 ok(lqm.indexOf('propFoot(') > 0 && lqm.indexOf('propFoot(') < lqm.indexOf('${whyIn('), 'it sits in the row itself, before the opened part');
 
+// /new's sport tabs (2026-12-28, the owner over the NHL and NBA tabs' Top legs cards: "i want those stats
+// to also show on the tabs ... For the NHL where the shots on goal are part of the time isnt fully showing").
+console.log('-- /new: the sport tabs\' Top legs cards --');
+let tl = '', pc = '';
+try { tl = liftAt(html, 'function topLegs('); pc = liftAt(html, 'function propCard('); } catch (e) { ok(false, `topLegs and propCard are in new.html (${e.message})`); }
+ok(/mt:p\.mw!=null&&p\.min!=null&&\(k==="nba"\|\|k==="nhl"\)\?\[p\.mw,p\.min\]:null/.test(tl), 'a card carries his minutes (NBA) or ice time (NHL), usual against the last five');
+ok(/al:pr\.allow&&pr\.allow\[m\]\?\{pos:pr\.allow\[m\]\.t\[home\?g\.awayAb:g\.homeAb\]/.test(tl) && /oppName:/.test(tl), "and tonight's opponent's rank in the stat");
+ok(/propFoot\(x\)\?`<p class="hcf pft prft">/.test(pc), 'the card prints the line under its hit counts');
+ok(/x\.min&&!x\.mt&&/.test(pc), 'the plain "11.3 min" goes where the line says it');
+ok(/\.prh \.lt small\{white-space:normal;overflow:visible;text-overflow:clip/.test(html), 'the line under the name wraps, so "1.5 Shots on goal · v LAK · 6:40 PM" shows whole');
+
 console.log('-- the main page: Top legs cards --');
 const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').replace(/\r\n/g, '\n');
 let F = null;
