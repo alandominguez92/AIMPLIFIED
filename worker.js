@@ -22299,7 +22299,7 @@ function ppPropAt54(sharp, result) {
 const NBA_PROP_MIN = 18;                   // minutes over his last five, to be listed with no number up
 const PP_PROP_WINDOW_DAYS = 45;             // a free scan of what a last-ten needs, not a season's box scores
 const PP_PROP_LAST_DAYS = 21;               // how far back PrizePicks' last number for him is looked for
-const PP_PROP_FORM_V = 4;                   // a form saved before starts and last numbers (2), the NBA's minutes (3), or the clubs he played (4), is built again
+const PP_PROP_FORM_V = 5;                   // a form saved before starts and last numbers (2), the NBA's minutes (3), the clubs he played (4), or what each club allows and the NHL's minutes (5), is built again
 const NHL_PROP_GOALIE_START_MIN = 30;       // a goalie in net this long started, not came on in relief
 const NFL_PROP_ROLE_MIN = 0.5;              // his share of a game's passes, carries or targets that counts as a role
 const NBA_PROP_COLS = ['pts', 'reb', 'ast', 'threes', 'blk', 'stl', 'tov'];
@@ -22536,6 +22536,31 @@ function ppPropOpps(...sets) {
   }
   return (r) => { const t = [...(teams.get(r.game_id) || [])].filter((x) => x !== r.team); return t.length === 1 ? t[0] : null; };
 }
+// What each club allows a game, stat by stat, ranked 1 = the most (pure; 2026-12-28, the owner: the Hot
+// cards' "Warriors allow the 11th most pts+ast" on the Top legs too). From the same box rows as the form:
+// every line a club's opponents put up against it, over the games it has played. A combined stat is its
+// parts added up. A club with fewer than 3 games, or a stat fewer than 8 clubs have, is left out.
+function ppPropAllow(rows, c, oppOf = ppPropOpps(rows)) {
+  const sums = c.sums || {}, stats = [...c.cols, ...Object.keys(sums)], tot = new Map();
+  for (const r of rows || []) {
+    const o = oppOf(r);
+    if (!o || r.game_id == null) continue;
+    if (!tot.has(o)) tot.set(o, { g: new Set(), s: {} });
+    const t = tot.get(o);
+    t.g.add(r.game_id);
+    for (const st of stats) {
+      let v = 0, any = false;
+      for (const k of sums[st] || [st]) if (r[k] != null) { v += Number(r[k]) || 0; any = true; }
+      if (any) t.s[st] = (t.s[st] || 0) + v;
+    }
+  }
+  const teams = [...tot.entries()].filter(([, t]) => t.g.size >= 3), m = {};
+  for (const st of stats) {
+    const per = teams.filter(([, t]) => t.s[st] != null).map(([k, t]) => [k, t.s[st] / t.g.size]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    if (per.length >= 8) m[st] = { of: per.length, t: Object.fromEntries(per.map(([k], i) => [k, i + 1])) };
+  }
+  return Object.keys(m).length ? m : null;
+}
 // Rows newest first, each his box score's line: one entry a player (pure). `priorOf(id, stat)` is
 // last season's per game, or null; `nameOf` his full name where the box has less; `oppOf(row)` the
 // club he played.
@@ -22550,7 +22575,7 @@ function ppPropPlayers(rows, c, priorOf, nameOf = (r) => r.player, extra = {}, o
   for (const [id, last] of byId) {
     const mins = last.slice(0, 5).map((r) => r.min).filter((v) => v != null), name = nameOf(last[0]);
     // His usual minutes beside the last five's (the NBA): the page says when they've moved 4+.
-    const mm = c.perMin ? ppPropMinutes(last, c.k, priorOf(id, 'min')) : null;
+    const mm = c.perMin ? ppPropMinutes(last, c.k, priorOf(id, 'min')) : c.minTrend ? ppPropMinutes(last, 0, null) : null;
     out.push({ id, k: c.name(name), name, team: last[0].team, min: mins.length ? round1(mins.reduce((a, b) => a + b, 0) / mins.length) : null,
       ...(mm ? { mw: round1(mm.was) } : {}),
       log: last.slice().reverse().map((r) => c.cols.map((k) => (r[k] === undefined ? null : r[k]))),
@@ -22648,7 +22673,7 @@ async function nbaPropsFormTick(env, now = Date.now()) {
   const players = ppPropPlayers(rows, c, priorOf), started = ppPropStarts(rows, (r) => Number(r.starter) === 1);
   for (const p of players) p.st = started(p.id, p.team);
   await ppPropAddLast(db, 'nba', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(rows, c) });
   return true;
 }
 // The NHL's: skaters and goalies from their own tables, under the full names the box scores
@@ -22696,7 +22721,7 @@ async function nhlPropsFormTick(env, now = Date.now()) {
   const played = ppPropStarts(skaters, () => true), inGoal = ppPropStarts(goalies, (r) => (r.min || 0) >= NHL_PROP_GOALIE_START_MIN);
   for (const p of players) p.st = (p.goalie ? inGoal : played)(p.id, p.team);
   await ppPropAddLast(db, 'nhl', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(skaters, c, opps) });
   return true;
 }
 // The NFL's. A box score lists a player only in the tables he has a line in, so a stat he has none
@@ -22737,7 +22762,7 @@ async function nflPropsFormTick(env, now = Date.now()) {
   }
   for (const p of players) { p.st = roles(p.id, p.team); if (passer.has(p.team) && passer.get(p.team).player_id === p.id) p.qb1 = true; }
   await ppPropAddLast(db, 'nfl', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(rows, c) });
   return true;
 }
 // What the card needs of a game the NFL capture just bought (pure): PrizePicks' and the sharp
@@ -22896,6 +22921,7 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
       meta.set(`${r.date}|${k}`, { name: r.player, id: r.player_id, team: r.team, home: r.home, away: r.away, date: r.date });
     }
     const form = await loadFeedCache(db, PP_PROP_FORM + sport);
+    if (form.present && form.data && form.data.allow) out.allow = form.data.allow;
     const byTeam = new Map();
     for (const p of ((form.present && form.data && form.data.players) || [])) {
       if (!byTeam.has(p.team)) byTeam.set(p.team, []);
@@ -23119,7 +23145,7 @@ const PP_PROP_CFG = {
   // Shots on goal and saves: the two the sharp books price that the log doesn't read. Goals, blocked
   // shots and hits have no sharp book worth a credit (Pinnacle has none of them), so those rows are
   // PrizePicks' number set by hand, with the projection and his log beside it.
-  nhl: { lg: 'reg', sportKey: NHL_LEAGUES.reg, gamesKey: 'nhl_pp_games', cols: NHL_PROP_COLS, sums: {}, k: NHL_PRIOR_K, minMin: NHL_TOI_MIN,
+  nhl: { lg: 'reg', sportKey: NHL_LEAGUES.reg, gamesKey: 'nhl_pp_games', cols: NHL_PROP_COLS, sums: {}, k: NHL_PRIOR_K, minMin: NHL_TOI_MIN, minTrend: true,
     markets: { player_shots_on_goal: 'sog', player_total_saves: 'saves' }, sharpOnly: { player_shots_on_goal: 'sog', player_total_saves: 'saves' },
     name: nhlName, stat: (b, m) => (b && b[m] != null ? b[m] : null), dayBox: nhlPropDayBox, boxKey: nhlInitial, logTable: 'nhlpp',
     slate: (db, now, back) => ppPropsFeedSlate(db, 'nhl', 'nhl_pp_events:reg', PP_PROP_AHEAD_MS, now, back),

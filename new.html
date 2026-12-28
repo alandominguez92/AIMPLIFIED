@@ -316,6 +316,7 @@ html[data-look=bold] .gm.onp{background:color-mix(in srgb,var(--amb) 22%,var(--s
 .hcalso{margin:-4px 0 0;font-size:12px;color:var(--mut);text-align:right}
 .hcwhy{margin:0;font-size:12.5px;line-height:1.4}
 .hcf{margin:0;font-size:12px;color:var(--mut);line-height:1.4}
+.pft{margin:6px 0 0}
 .hctag{align-self:flex-start;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
 .hctag.tl{background:color-mix(in srgb,var(--teal) 22%,transparent);color:var(--teal)}
 .hctag.tn{background:var(--s2);color:var(--mut);font-weight:600}
@@ -2632,7 +2633,10 @@ function qFacts(l){
   if(x.n10)F.push(["Hit it",`<b>${x.u10} of his last ${x.n10}</b>${x.n5?` \u00B7 ${x.u5} of the last ${x.n5}`:""}`]);
   if(l.gameMl)F.push(["Game",`${esc(l.gameMl.team)} ${odds(l.gameMl.odds)} \u00B7 ${r0(l.gameMl.p)}% to win`]);else if(l.noDk)F.push(["Game","Not offered at DraftKings"]);
   if(l.lineup)F.push(["Lineup",esc(l.lineup)]);
-  if(x.min&&(x.sport==="nba"||x.sport==="nhl"))F.push(["Minutes",`${f1(x.min)} a game lately`]);
+  const PF=propFootParts(x);
+  if(PF.mt)F.push([x.sport==="nhl"?"Ice time":"Minutes",esc(PF.mt.replace(/^(Minutes|Ice time) /,""))]);
+  else if(x.min&&(x.sport==="nba"||x.sport==="nhl"))F.push(["Minutes",`${f1(x.min)} a game lately`]);
+  if(PF.al)F.push(["Opponent",esc(PF.al)]);
  }else{
   const g=imp(l.odds)-l.p,outs=(l.inj||[]).filter(t=>t.out&&t.out.length);
   F.push(["Win chance",`<b>${f1(l.p)}%</b> \u00B7 ${ov()}`]);
@@ -2721,9 +2725,18 @@ function f5Row(f,sp,lab,cls){const c=r=>f.g.filter(x=>x[0]===r).length,w=c("W"),
 function f5HTML(l,cls){const f=l.f5,o=l.f5o,sp=legSport(l);if(!f||!f.g||!f.g.length)return "";
  const both=!!(o&&o.g&&o.g.length);
  return f5Row(f,sp,both?esc(f.ab||l.code||"")+" \u00b7 ":"",cls)+(both?f5Row(o,sp,"v "+esc(o.ab||"")+" \u00b7 ",(cls||"")+" f5o"):"")}
+/* under a prop leg's last ten, as the Hot cards have it (2026-12-28, the owner): "Minutes 23.5 \u2192 24 (up 0.5) \u00B7 Warriors allow
+   the 11th most pts+ast". Minutes: his usual against his last five (the NBA), ice time over ten games against the last five (the NHL);
+   the NFL has no minutes in its box scores, so only the opponent. The rank is over the last 45 days of box scores (the NFL: the season). */
+function propFootParts(x){if(!x)return {mt:"",al:""};
+ const mt=x.mt?hcMins({minBefore:x.mt[0],min5:x.mt[1]}).replace(/^Minutes/,x.sport==="nhl"?"Ice time":"Minutes"):"";
+ const mk=x.sport==="nba"?(HC_MK[x.m]||mkl(x.m)):mkl(x.m),al=x.al&&x.al.pos?hcAllow(x.sport,{pos:x.al.pos,of:x.al.of,market:x.m},hcNick(x.oppName)||x.opp||"",mk):"";
+ return {mt,al}}
+function propFoot(x){const P=propFootParts(x);return [P.mt,P.al].filter(Boolean).join(" \u00B7 ")}
 function l10HTML(l,cls){const x=l.x;if(!x||!x.last||!x.last.length)return "";
  const hit=v=>x.side==="Over"?v>x.line:v<x.line,sp=x.sport||legSport(l);
- return sqHTML(`${x.last.length===1?"Last game":"Last "+x.last.length} <b>${x.last.filter(hit).length}/${x.last.length}</b>`,x.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(x.og[i],sp),"v "+(x.og[i]||"")]),cls)}
+ const ft=propFoot(x);
+ return sqHTML(`${x.last.length===1?"Last game":"Last "+x.last.length} <b>${x.last.filter(hit).length}/${x.last.length}</b>`,x.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(x.og[i],sp),"v "+(x.og[i]||"")]),cls)+(ft?`<p class="hcf pft">${esc(ft)}</p>`:"")}
 
 /* hot and cold cards get the player's team mark */
 function hcCardHTML(c){
@@ -3645,7 +3658,9 @@ async function loadBoard(){
    hist:(x.hist||[]).map(h=>[h[0],h[1],h[2]]),books:(x.books||[]).map(b=>[b.book,b.price,b.sharp?1:0]),noDk:!!x.noDk,spec:s,
    gameMl:x.gameMl?{team:x.gameMl.pick,p:x.gameMl.p,odds:x.gameMl.odds}:null,lineup:x.inj&&x.inj.status?String(x.inj.status):"No injury listed",
    x:{id:x.legId,pid:P?P.id:null,sport:sp,name:s.player,team:P?P.team:"",opp:P?(home?G.awayAb:G.homeAb):"",home:!!home,commence:x.commence,m,side,line,u:x.p,proj:P&&P.proj&&P.proj[m]!=null?P.proj[m]:null,
-    last,og,u5:l5.filter(hit).length,n5:l5.length,u10:last.filter(hit).length,n10:last.length,min:P?(P.mw||P.min||null):null}});
+    last,og,u5:l5.filter(hit).length,n5:l5.length,u10:last.filter(hit).length,n10:last.length,min:P?(P.mw||P.min||null):null,
+    mt:P&&P.mw!=null&&P.min!=null&&(sp==="nba"||sp==="nhl")?[P.mw,P.min]:null,oppName:P?(home?G.away:G.home)||"":"",
+    al:P&&pr&&pr.allow&&pr.allow[m]?{pos:pr.allow[m].t[home?G.awayAb:G.homeAb]||null,of:pr.allow[m].of}:null}});
  }
  const kinds={};
  for(const l of legs.concat(plegs)){const k=(j.kinds||{})[l.kind]||{},R=k.record||(j.ppPool||[]).find(x=>x.kind===l.kind)?.record||{n:0,hit:0};kinds[l.kind]={label:(j.rules&&j.rules[l.kind])||k.label||l.kind,short:SH[l.kind]||((k.label||l.kind)+" legs"),n:R.n||0,hit:R.hit||0}}

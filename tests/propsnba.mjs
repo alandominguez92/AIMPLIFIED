@@ -323,7 +323,7 @@ addProp('Franz Wagner', 'pra', 34.5, null);
 sq.prepare('INSERT INTO pp_props (sport, date, pkey, market, player, read_point, result) VALUES (?,?,?,?,?,?,?)').run('nba', '2026-10-10', P('Franz Wagner').k, 'pts_reb', 'Franz Wagner', 30.5, 'under');
 nbapp('Wendell Carter Jr.', 'reb', 7.5, '{}', { date: BEFORE, game_id: 'g-1103', close_point: 8.5, close_under: 55, close_at: new RealDate(TIP - 49 * 3600e3).toISOString() });
 const old0 = JSON.parse(sq.prepare("SELECT data FROM feed_cache WHERE key = 'pp_props_form:nba'").get().data);
-ok(old0.v === 4, 'the form row says which shape it is (4 since the clubs he played)');
+ok(old0.v === 5, 'the form row says which shape it is (5 since what each club allows, 2026-12-28)');
 old0.v = 2;
 save('pp_props_form:nba', old0);
 scans.length = 0;
