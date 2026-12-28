@@ -6365,6 +6365,21 @@
       state.propsAt = { ...(state.propsAt || {}), nba: Date.now() };
       renderPicks();
     }
+    // The NHL and NFL props reads for Picks' own legs' minutes and opponent line (2026-12-28): free, no
+    // credits, only for a sport Picks has a prop from, at most every five minutes.
+    if (state.sport === 'picks' && state.picks && !state.picks.error) {
+      const has = new Set([...(state.picks.legs || []), ...(state.picks.ppPool || [])].filter((x) => x && x.spec && x.spec.player && !pickIsTeam(x)).map((x) => x.sport || x.spec.sport));
+      for (const s of ['nhl', 'nfl']) {
+        const at = state.propsAt && state.propsAt[s];
+        if (!has.has(s) || (at && Date.now() - at <= 300e3)) continue;
+        fetchJson(`/api/${s}-props`).then((d) => {
+          if (!d || !Array.isArray(d.players)) return;
+          state.props = { ...(state.props || {}), [s]: d };
+          state.propsAt = { ...(state.propsAt || {}), [s]: Date.now() };
+          if (state.sport === 'picks') renderPicks();
+        }).catch(() => {});
+      }
+    }
     const nc = nbaCold && await nbaCold;
     if (nc && Array.isArray(nc.players)) { state.nbaCold = nc; state.nbaColdAt = Date.now(); renderPicks(); }
     const nh = nbaHot && await nbaHot;
@@ -7458,6 +7473,7 @@
       + `<button type="button" class="rf-ib rf-star${on ? ' on' : ''}" data-action="leg-add" data-leg="${id}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.title)} ${on ? 'from' : 'to'} your slip">${rfStarSvg}</button>`
       + '</div>'
       + (line2 ? `<div class="rf-r2">${line2}</div>` : '')
+      + rfFootHtml(x)
       + rfChips(x, ctx)
       + (opened ? rfOpenCard(x, ctx) : '')
       + '</li>';
@@ -7499,6 +7515,15 @@
     const xs = (side === 'Over' ? [one('Over', d[1]), one('Under', d[2])] : [one('Under', d[2]), one('Over', d[1])]).filter(Boolean);
     return xs.length ? `<span class="rf-px">DK ${xs.join(' · ')}</span>` : '';
   }
+  // Picks' own legs get the Top legs cards' minutes and opponent line (2026-12-28, the owner: "that only
+  // shows on the hot and cold but not on the top"): the best leg and every row of Today's legs, NBA,
+  // NHL and NFL props; a moneyline or another sport's leg has none.
+  function rfFootHtml(x) {
+    const sp = x && (x.sport || (x.spec && x.spec.sport));
+    if (sp !== 'nba' && sp !== 'nhl' && sp !== 'nfl') return '';
+    const t = nbCardFootText(x, sp);
+    return t ? `<p class="nb-cmo rf-cmo">${esc(t)}</p>` : '';
+  }
   // Today's best leg: the hero card, amber.
   function rfBestHtml(x, ctx) {
     const lg = pickLeg(x), id = esc(lg.id);
@@ -7514,6 +7539,7 @@
       + `<p class="rf-bs">${esc(x.league || PICK_SPORT[x.sport] || x.sport)} · ${esc(pickGameLabel(x))} · ${esc(soccerKick(x.commence))}</p></div>`
       + `<div class="rf-bn"><b>${pct0(x.p)}</b><span>${rfSrc(x)} chance</span></div></div>`
       + rfChips(x, ctx, true)
+      + rfFootHtml(x)
       + `<div class="rf-bg">${rfProjBarHtml(x)}${rfTenHtml(x)}</div>`
       + `<div class="rf-bb">${rfDkHtml(x)}${legMlHtml(x)}<span class="rf-sp"></span>`
       + `<button type="button" class="rf-btn lc-nb" data-action="leg-open" data-leg="${id}" aria-expanded="${opened}">${opened ? 'Less ▴' : 'Why ▸'}</button>`

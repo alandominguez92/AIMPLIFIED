@@ -70,6 +70,17 @@ if (F) {
   ok(none === 'Predators allow the 15th most assists', 'a player the read has no minutes for still gets the opponent');
 }
 ok(/\+ \(ft \? `<p class="nb-cmo">\$\{esc\(ft\)\}<\/p>` : ''\)/.test(app), 'the card prints it under its chips');
+
+// The Picks tab's own legs (2026-12-28, the owner: "that only shows on the hot and cold but not on the top").
+console.log('-- the main page: Picks tab legs --');
+let row = '', best = '', foot = '', refresh = '';
+try { row = liftAt(app, 'function rfRowHtml('); best = liftAt(app, 'function rfBestHtml('); foot = liftAt(app, 'function rfFootHtml('); refresh = liftAt(app, 'async function refreshPicks('); }
+catch (e) { ok(false, `the Picks cards lift out of app.js (${e.message})`); }
+ok(/\+ rfFootHtml\(x\)/.test(row), "every row of Today's legs prints the line");
+ok(/\+ rfFootHtml\(x\)/.test(best), "Today's best leg prints the line");
+ok(/nbCardFootText\(x, sp\)/.test(foot) && /sp !== 'nba' && sp !== 'nhl' && sp !== 'nfl'/.test(foot), "it is the Top legs cards' own words, NBA, NHL and NFL only");
+ok(/for \(const s of \['nhl', 'nfl'\]\)/.test(refresh) && /fetchJson\(`\/api\/\$\{s\}-props`\)/.test(refresh), 'Picks reads the NHL and NFL props feeds it needs (it read only the NBA\'s)');
+ok(/Date\.now\(\) - at <= 300e3/.test(refresh), 'at most every five minutes');
 const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
 ok(/\.nb-cmo \{[^}]*overflow-wrap:anywhere/.test(css), 'the line wraps on a narrow phone');
 
