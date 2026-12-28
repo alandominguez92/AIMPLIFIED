@@ -269,6 +269,18 @@ console.log('\n-- leaving a pick on a phone (the owner, 2026-12-28: "it won\'t l
   ok(/typing\|\|S\.sheet\|\|S\.hsheet\|\|S\.pk\)\)\{sxSchedule/.test(html), 'no redraw under an open pick');
 }
 
+console.log('\n-- a player prop on Picks is never a team to win (the owner, 2026-12-28: "NYG to win at 62%") --');
+{
+  const fxp = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-ptd-20261228.json'), 'utf8'));
+  const m = html.match(/ const isPropLeg=[^\n]*\n const ppSrc=[^\n]*\n const legs=\(j\.legs\|\|\[\]\)\.filter\(l=>!isPropLeg\(l\)\)/);
+  ok(!!m, 'team legs and prop legs are split before the moneyline list is built');
+  const split = m ? new Function('j', m[0].replace(/\.filter\(l=>!isPropLeg\(l\)\)$/, '.filter(l=>!isPropLeg(l))') + ';\nreturn {legs,ppSrc};')(fxp) : { legs: [], ppSrc: [] };
+  ok(split.legs.length === 5 && split.legs.every((l) => /_ml$/.test(l.kind)), `Dec 28: the five moneylines stay teams (${split.legs.map((l) => l.title).join(', ')})`);
+  ok(!split.legs.some((l) => /McCarthy/.test(l.title)), 'McCarthy Under 1.5 pass TDs is not drawn as "NYG to win"');
+  ok(split.ppSrc.filter((l) => /McCarthy/.test(l.title)).length === 1, 'he stays once, as a prop');
+  ok(/for\(const x of ppSrc\)\{/.test(html), 'the prop rows read from that list');
+}
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');

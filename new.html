@@ -3599,7 +3599,10 @@ async function loadBoard(){
   const G=(tm.games||[]).filter(g=>new Date(g[0])<new Date(before)&&g[3]!=null&&g[4]!=null).slice(-5);
   return {ab:tm.ab,rec:tm.rec||null,g:G.map(g=>{const us=+g[3],th=+g[4],r=us>th?"W":us<th?(sp==="nhl"&&g[5]?"OTL":"L"):"D";return [r,us+"\u2013"+th,sp==="soccer"?((T[g[1]]&&T[g[1]].ab)||String(g[1])):g[1],g[0].slice(0,10)]})}};
  const rec5=g=>{const c=r=>g.filter(x=>x[0]===r).length,w=c("W"),l=c("L"),o=c("OTL"),d=c("D");return d||o?[w+"W",d&&d+"D",l&&l+"L",o&&o+"OT"].filter(Boolean).join(" "):w+"-"+l};
- const legs=j.legs.map((l,i)=>{
+ // a player prop on Picks (NFL passing-TD Unders, Dec 28: McCarthy showed as "NYG to win") is drawn from the prop pool, never as a team
+ const isPropLeg=l=>{const k=String(l&&l.kind||""),mk=String(l&&l.spec&&l.spec.market||"");if(/_ml$/.test(k)||k==="soccer_fav"||/^(ml|moneyline|h2h)$/i.test(mk))return false;return !!(l.spec&&l.spec.player&&mk)};
+ const ppSrc=(j.ppPool||[]).concat((j.legs||[]).filter(l=>isPropLeg(l)&&!(j.ppPool||[]).some(x=>x.legId&&x.legId===l.legId)));
+ const legs=(j.legs||[]).filter(l=>!isPropLeg(l)).map((l,i)=>{
   const sp=l.sport,team=(l.spec&&l.spec.team)||String(l.title||"").replace(/ ML$/,"");
   const ab=AB[sp],key=teamKey(l),f5=key?form5(sp,key,l.commence):null,okey=oppKey(l),f5o=okey&&okey!==key?form5(sp,okey,l.commence):null;
   let game=l.sub;if(ab){const [x,y]=String(l.sub||"").split(" @ ");if(ab[x]&&ab[y])game=ab[x]+" @ "+ab[y]}
@@ -3626,7 +3629,7 @@ async function loadBoard(){
  // PrizePicks prop legs: the pool's props only. A moneyline in the entry pool is already on the board above.
  const propsFor=async sp=>{const c=SX_PROPS[sp];if(c&&now-c.at<10*60e3)return c.d;const d=await J("/api/"+sp+"-props");SX_PROPS[sp]={at:now,d};return d};
  const plegs=[];
- for(const x of (j.ppPool||[])){
+ for(const x of ppSrc){
   const sp=x.sport,s=x.spec||{},side=/over|more/i.test(s.side||"")?"Over":"Under",line=(s.pp&&s.pp.line)??(s.book&&s.book.line);
   if(line==null||/^(ml|moneyline|h2h)$/i.test(String(s.market||""))||/_ml$/.test(String(x.kind||"")))continue;
   const m=PK[s.market]||s.market,pr=await propsFor(sp),P=pr&&(pr.players||[]).find(q=>q.name===s.player);
