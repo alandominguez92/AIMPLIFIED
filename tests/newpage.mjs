@@ -241,6 +241,34 @@ console.log('\n-- projection on the wrong side of the line (the owner, 2026-12-2
   ok(/\.pjw\{[^}]*border:1px solid var\(--amb\)/.test(html), 'outlined, not red');
 }
 
+console.log('\n-- leaving a pick on a phone (the owner, 2026-12-28: "it won\'t let me leave that pick") --');
+{
+  const a = html.indexOf('let pkTrig='), c = html.indexOf('const pkClose='), b = html.indexOf('\n', c);
+  ok(a > 0 && c > a, 'the pick panel opens and closes');
+  const pop = (html.match(/addEventListener\("popstate",[^\n]*/) || [''])[0];
+  ok(pop !== '', 'Back is listened for');
+  const mk = new Function('S', 'history', 'render', 'hideToast', 'document', 'CSS', 'addEventListener', 'location',
+    html.slice(a, b) + '\n' + pop + '\nreturn {pkOpen,pkClose};');
+  const H = { stack: [null], state: null, pushState(st) { this.stack.push(st); this.state = st; }, back() { this.stack.pop(); this.state = this.stack[this.stack.length - 1]; setTimeout(() => L.popstate && L.popstate(), 0); } };
+  const L = {}, S = { pk: null };
+  const P = mk(S, H, () => {}, () => {}, { querySelector: () => null }, { escape: (x) => x }, (t, f) => { L[t] = f; }, { href: 'http://x/' });
+  P.pkOpen('nba_ml:Knicks', 'pool~x');
+  ok(S.pk === 'nba_ml:Knicks' && H.stack.length === 2, 'opening a pick adds one Back step');
+  P.pkOpen('nba_ml:Heat', 'pool~y');
+  ok(H.stack.length === 2, 'switching picks adds no second step');
+  H.back(); await new Promise((r) => setTimeout(r, 5));
+  ok(S.pk === null && H.stack.length === 1, "the phone's Back closes the pick and stays on the page");
+  P.pkOpen('nba_ml:Knicks'); P.pkClose(); await new Promise((r) => setTimeout(r, 5));
+  ok(S.pk === null && H.stack.length === 1, 'the X takes its Back step away, so Back later leaves nothing stuck');
+  ok(/addEventListener\("hashchange",\(\)=>\{[^\n]*S\.pk=null/.test(html), 'a tab in the dock (or any new address) closes it');
+  ok(/if\(S\.sheet\|\|S\.hsheet\|\|S\.pk\)\{S\.sheet=null;S\.hsheet=null;S\.pk=null;re=true\}/.test(html), 'a jump closes it');
+  ok(/\.mlpbg,\.lmbg,\.scrim\{cursor:pointer/.test(html), 'a tap on the dark area counts on an iPhone (it needs cursor:pointer)');
+  ok(/body\.mlpopen\{overflow:hidden/.test(html), 'the page behind stays put');
+  ok(/\.mlp\{max-height:min\(88vh,calc\(var\(--vvh,88vh\) - 40px\)\)\}/.test(html) && /visualViewport\.addEventListener\("resize",vvSet\)/.test(html), 'the panel fits the screen you can see, so its X stays in view (Dec 28 phone shot: the X was off the top)');
+  ok(/d>60&&S\.pk\)pkClose\(\)/.test(html), 'a swipe down on the top bar closes it');
+  ok(/typing\|\|S\.sheet\|\|S\.hsheet\|\|S\.pk\)\)\{sxSchedule/.test(html), 'no redraw under an open pick');
+}
+
 console.log('\n-- Check a price (the DraftKings price checker, ported from the live page) --');
 const fx = JSON.parse(fs.readFileSync(path.join(BOARD, 'tests', 'fixtures', 'picks-priced-20261225.json'), 'utf8'));
 const a = html.indexOf('/* Check a price (ported'), b = html.indexOf('const pcxDraw');

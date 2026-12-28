@@ -850,6 +850,11 @@ html[data-look=blitz] .bkp{border-radius:2px}
 @keyframes pkup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes pkin{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
 .mlpgrab{width:44px;height:5px;border-radius:99px;background:var(--line);margin:8px auto 2px;flex:none}
+.mlpbg,.lmbg,.scrim{cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+body.mlpopen{overflow:hidden;overscroll-behavior:none}
+/* fit the screen you can see: on a phone the browser bars hid the top bar with the X (Dec 28) */
+.mlp{max-height:min(88vh,calc(var(--vvh,88vh) - 40px))}
+.mlph{touch-action:none}
 .mlph{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid var(--line);flex:none}
 .mlpht{flex:1;min-width:0;display:flex;flex-direction:column}
 .mlpht b{font:800 22px/1.05 "Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em}
@@ -2886,7 +2891,7 @@ function jumpGo(id){
  const P=jumpPlan(id);if(!P)return;
  if(SIMPLEPH())jAway(true);
  const same=jHere()===P.hash;let re=!same;
- if(S.sheet||S.hsheet){S.sheet=null;S.hsheet=null;re=true}
+ if(S.sheet||S.hsheet||S.pk){S.sheet=null;S.hsheet=null;S.pk=null;re=true}
  if(P.kf&&S.kf!==P.kf){S.kf=P.kf;re=true}
  if(same){if(re)render()}else location.hash="#"+P.hash;
  if(P.top){JT=null;scrollTo({top:0,behavior:same&&!RMO()?"smooth":"auto"});return}
@@ -3264,9 +3269,10 @@ function gbkHTML(P,s){
 }
 
 /* ---------- the moneyline panel ---------- */
-let pkTrig=null,pkWas=null;
-const pkOpen=(id,key)=>{pkTrig=key||null;S.pk=id;S.lookOpen=false;hideToast();render()};
-const pkClose=()=>{S.pk=null;render();const k=pkTrig;pkTrig=null;const t=k&&document.querySelector('[data-act="why"][data-id="'+CSS.escape(k)+'"]');if(t){if(!t.matches("button,a,input,select,textarea,[tabindex]"))t.setAttribute("tabindex","-1");t.focus({preventScroll:true})}};
+let pkTrig=null,pkWas=null,pkPushed=false;
+const pkOpen=(id,key)=>{pkTrig=key||null;const was=S.pk;S.pk=id;S.lookOpen=false;hideToast();if(!was&&!pkPushed){try{history.pushState({pk:1},"",location.href);pkPushed=true}catch(e){}}render()};
+/* leaving a pick: the X, the dark area, Escape, Back, a swipe down, a tab or a jump all close it (Dec 28) */
+const pkClose=(fromBack)=>{if(!S.pk)return;if(!fromBack&&pkPushed&&history.state&&history.state.pk){pkPushed=false;history.back();return}pkPushed=false;S.pk=null;render();const k=pkTrig;pkTrig=null;const t=k&&document.querySelector('[data-act="why"][data-id="'+CSS.escape(k)+'"]');if(t){if(!t.matches("button,a,input,select,textarea,[tabindex]"))t.setAttribute("tabindex","-1");t.focus({preventScroll:true})}};
 const mdS=s=>{const d=new Date(String(s).length===10?s+"T12:00:00Z":s);return isNaN(d)?"":MON[d.getUTCMonth()]+" "+d.getUTCDate()};
 function f5Rows(l){
  const f=l.f5;if(!f||!f.g||!f.g.length)return `<p class="fine">No recent games on file.</p>`;
@@ -3299,7 +3305,13 @@ function pkHTML(l){
 <div class="mlpft"><button class="btn${on?" on":""}" data-act="toggle" data-id="${l.id}" aria-pressed="${on}">${on?CHECK_I+" In your slip":PLUS_I+" Add to slip"}</button>${folBtn(folKeyL(l))}</div>
 </div>`;
 }
+let pkY=null;
+document.addEventListener("touchstart",e=>{const h=e.target.closest&&e.target.closest("#pkhost .mlpgrab,#pkhost .mlph");pkY=h&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
+document.addEventListener("touchend",e=>{if(pkY==null)return;const t=e.changedTouches[0],d=t?t.clientY-pkY:0;pkY=null;if(d>60&&S.pk)pkClose()},{passive:true});
+const vvSet=()=>{const v=window.visualViewport,h=v?v.height:innerHeight;if(h>0)document.documentElement.style.setProperty("--vvh",Math.round(h)+"px")};
+if(window.visualViewport)visualViewport.addEventListener("resize",vvSet);addEventListener("resize",vvSet);
 function pkRender(){
+ vvSet();
  let host=document.getElementById("pkhost");
  if(!host){host=document.createElement("div");host.id="pkhost";document.body.appendChild(host)}
  const l=S.pk?byId(S.pk):null;
@@ -3463,7 +3475,8 @@ document.addEventListener("keydown",e=>{
  if(S.view==="picks"&&(S.mode==="cards"||DRAFTISH())&&(e.key==="ArrowRight"||e.key==="ArrowLeft"))act(e.key==="ArrowRight"?"rnext":"rprev");
  if(S.view==="players"&&(e.key==="ArrowRight"||e.key==="ArrowLeft"))act(e.key==="ArrowRight"?"hnext":"hprev");
 });
-addEventListener("hashchange",()=>{fromHash();S.sheet=null;render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{fromHash();S.sheet=null;S.pk=null;S.lookOpen=false;render();scrollTo(0,0)});
+addEventListener("popstate",()=>{if(!(history.state&&history.state.pk)){pkPushed=false;if(S.pk)pkClose(true)}});
 MQ.addEventListener("change",render);
 addEventListener("claude:export",e=>{if(e.detail&&e.detail.setRows)e.detail.setRows("#legs",DATA.legs.map(l=>({Leg:l.team+" to win",Game:l.sub,League:l.league,["Start ("+TZL+")"]:T(l.commence),Chance:f1(l.p)+"%","Since posted":(dMove(l)>0?"+":"")+f1(dMove(l)),DraftKings:odds(l.odds),"DK needs":f1(imp(l.odds))+"%","In slip":S.slip.includes(l.id)?"Yes":"No"})))});
 
@@ -3693,8 +3706,8 @@ document.addEventListener("click",e=>{
  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
  e.preventDefault();
  if(location.hash)history.replaceState(null,"",location.pathname+location.search);
- if(S.view==="picks"&&!S.sheet&&!S.hsheet){scrollTo({top:0,behavior:"smooth"});return}
- S.view="picks";S.sheet=null;S.hsheet=null;render();scrollTo(0,0);
+ if(S.view==="picks"&&!S.sheet&&!S.hsheet&&!S.pk){scrollTo({top:0,behavior:"smooth"});return}
+ S.view="picks";S.sheet=null;S.hsheet=null;S.pk=null;render();scrollTo(0,0);
 });
 
 /* ---------- a warning when a feed stops (the site's rule since Nov 4, tests/feedhealth.mjs) ----------
@@ -3727,7 +3740,7 @@ async function sxRefresh(why){
  if(SX_BUSY||!DATA)return;
  if(document.hidden&&why!=="manual")return;            // picks up again when the tab is back in view
  const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
- if(why!=="manual"&&(typing||S.sheet||S.hsheet)){sxSchedule(30e3);return}   // don't redraw under someone typing or reading a panel
+ if(why!=="manual"&&(typing||S.sheet||S.hsheet||S.pk)){sxSchedule(30e3);return}   // don't redraw under someone typing or reading a panel
  SX_BUSY=true;
  try{
   const nd=await loadBoard();
