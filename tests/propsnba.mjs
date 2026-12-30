@@ -66,7 +66,8 @@ const sq = new DatabaseSync(':memory:');
 const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 const scans = [];
 function exec(sql, args, mode) {
-  if (/FROM nba_box\s+WHERE date >= /.test(sql)) scans.push(sql);
+  // The form's own read of his games (the season's ranking read beside it, 2026-12-29, isn't counted).
+  if (/FROM nba_box\s+WHERE date >= [\s\S]*ORDER BY date DESC/.test(sql)) scans.push(sql);
   const st = sq.prepare(sql);
   const a = args.map(norm);
   if (mode === 'all') return { results: st.all(...a), meta: {} };
@@ -323,7 +324,7 @@ addProp('Franz Wagner', 'pra', 34.5, null);
 sq.prepare('INSERT INTO pp_props (sport, date, pkey, market, player, read_point, result) VALUES (?,?,?,?,?,?,?)').run('nba', '2026-10-10', P('Franz Wagner').k, 'pts_reb', 'Franz Wagner', 30.5, 'under');
 nbapp('Wendell Carter Jr.', 'reb', 7.5, '{}', { date: BEFORE, game_id: 'g-1103', close_point: 8.5, close_under: 55, close_at: new RealDate(TIP - 49 * 3600e3).toISOString() });
 const old0 = JSON.parse(sq.prepare("SELECT data FROM feed_cache WHERE key = 'pp_props_form:nba'").get().data);
-ok(old0.v === 5, 'the form row says which shape it is (5 since what each club allows, 2026-12-28)');
+ok(old0.v === 6, 'the form row says which shape it is (6 since the clubs are ranked over the season, 2026-12-29)');
 old0.v = 2;
 save('pp_props_form:nba', old0);
 scans.length = 0;

@@ -2729,7 +2729,7 @@ function f5HTML(l,cls){const f=l.f5,o=l.f5o,sp=legSport(l);if(!f||!f.g||!f.g.len
  return f5Row(f,sp,both?esc(f.ab||l.code||"")+" \u00b7 ":"",cls)+(both?f5Row(o,sp,"v "+esc(o.ab||"")+" \u00b7 ",(cls||"")+" f5o"):"")}
 /* under a prop leg's last ten, as the Hot cards have it (2026-12-28, the owner): "Minutes 23.5 \u2192 24 (up 0.5) \u00B7 Warriors allow
    the 11th most pts+ast". Minutes: his usual against his last five (the NBA), ice time over ten games against the last five (the NHL);
-   the NFL has no minutes in its box scores, so only the opponent. The rank is over the last 45 days of box scores (the NFL: the season). */
+   the NFL has no minutes in its box scores, so only the opponent. The rank is over the whole season (2026-12-29: the Hot cards' window, so the two agree). */
 function propFootParts(x){if(!x)return {mt:"",al:""};
  const mt=x.mt?hcMins({minBefore:x.mt[0],min5:x.mt[1]}).replace(/^Minutes/,x.sport==="nhl"?"Ice time":"Minutes"):"";
  const mk=x.sport==="nba"?(HC_MK[x.m]||mkl(x.m)):mkl(x.m),al=x.al&&x.al.pos?hcAllow(x.sport,{pos:x.al.pos,of:x.al.of,market:x.m},hcNick(x.oppName)||x.opp||"",mk):"";

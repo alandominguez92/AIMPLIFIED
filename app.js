@@ -10057,7 +10057,7 @@
   // this ... the NFL and also the NHL"), as the Hot cards say it: "Minutes 23.5 → 24 (up 0.5) ·
   // Warriors allow the 11th most pts+ast". His usual against his last five (the NHL's ice time over ten
   // games against the last five); the NFL has no minutes, so only the opponent. The rank is the props
-  // read's (allow), over its 45 days of box scores (the NFL's season). A moneyline card has neither.
+  // read's (allow), over the whole season, as the Hot cards rank it (2026-12-29). A moneyline card has neither.
   const NB_ALLOW_MK = { pass_tds: 'pass_td', passing_tds: 'pass_td', points: 'pts', rebounds: 'reb', assists: 'ast', blocks: 'blk', steals: 'stl', shots_on_goal: 'sog', shots: 'sog' };
   function nbCardFootText(x, sp) {
     const s = (x && x.spec) || {};

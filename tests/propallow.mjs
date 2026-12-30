@@ -49,9 +49,13 @@ if (W) {
   ok(few === null || Object.values(few).every((x) => x.of >= 8), 'clubs under 3 games are left out, and a stat under 8 clubs is not ranked');
 }
 ok(/minTrend: true/.test(wsrc) && /c\.minTrend \? ppPropMinutes\(last, 0, null\)/.test(wsrc), "the NHL's form carries ice time over ten games beside the last five's");
-ok((wsrc.match(/players, allow: ppPropAllow\(/g) || []).length === 3, "saved with the NBA's, NHL's and NFL's form");
+ok((wsrc.match(/players, allow: /g) || []).length === 3, "saved with the NBA's, NHL's and NFL's form");
+// Over the whole season, as the Hot cards rank (2026-12-29, the owner: "Lakers allow the 14th most 3's" on a Hot
+// card and "6th fewest" on a Top leg; both were right, over the season and over the form's 45 days).
+ok(/FROM nba_box\s+WHERE date >= \? AND season_type IN \(2,3\) AND dnp = 0`\)\.bind\(NBA_SEASON_FROM\)[\s\S]{0,200}allow: ppPropAllow\(season, c\)/.test(wsrc), "the NBA's ranks are over the season, not the form's 45 days");
+ok(/FROM nhl_box WHERE date >= \?'\)\.bind\(NHL_SEASON_FROM\)/.test(wsrc) && /FROM nhl_goalie_box WHERE date >= \?'\)\.bind\(NHL_SEASON_FROM\)/.test(wsrc), "the NHL's too, goalies' saves with them");
 ok(/if \(form\.present && form\.data && form\.data\.allow\) out\.allow = form\.data\.allow;/.test(wsrc), 'passed on the props board as allow');
-ok(/const PP_PROP_FORM_V = 5;/.test(wsrc), 'forms saved before are built again');
+ok(/const PP_PROP_FORM_V = 6;/.test(wsrc), 'forms saved before are built again');
 
 console.log('-- the page: the line under a prop leg --');
 const html = fs.readFileSync(path.join(ROOT, 'new.html'), 'utf8').replace(/\r\n/g, '\n');

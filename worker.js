@@ -22299,7 +22299,7 @@ function ppPropAt54(sharp, result) {
 const NBA_PROP_MIN = 18;                   // minutes over his last five, to be listed with no number up
 const PP_PROP_WINDOW_DAYS = 45;             // a free scan of what a last-ten needs, not a season's box scores
 const PP_PROP_LAST_DAYS = 21;               // how far back PrizePicks' last number for him is looked for
-const PP_PROP_FORM_V = 5;                   // a form saved before starts and last numbers (2), the NBA's minutes (3), the clubs he played (4), or what each club allows and the NHL's minutes (5), is built again
+const PP_PROP_FORM_V = 6;                   // a form saved before starts and last numbers (2), the NBA's minutes (3), the clubs he played (4), or what each club allows and the NHL's minutes (5), or that ranked over the season (6), is built again
 const NHL_PROP_GOALIE_START_MIN = 30;       // a goalie in net this long started, not came on in relief
 const NFL_PROP_ROLE_MIN = 0.5;              // his share of a game's passes, carries or targets that counts as a role
 const NBA_PROP_COLS = ['pts', 'reb', 'ast', 'threes', 'blk', 'stl', 'tov'];
@@ -22673,7 +22673,12 @@ async function nbaPropsFormTick(env, now = Date.now()) {
   const players = ppPropPlayers(rows, c, priorOf), started = ppPropStarts(rows, (r) => Number(r.starter) === 1);
   for (const p of players) p.st = started(p.id, p.team);
   await ppPropAddLast(db, 'nba', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(rows, c) });
+  // What each club allows, over the whole season (2026-12-29, the owner: the Hot card's "Lakers allow the
+  // 14th most threes" and the Top legs' "6th fewest" disagreed; the Hot card ranks the season, the form's
+  // rows are only its 45 days). Only the columns the ranking needs.
+  const season = (await db.prepare(`SELECT game_id, team, ${c.cols.join(', ')} FROM nba_box
+    WHERE date >= ? AND season_type IN (2,3) AND dnp = 0`).bind(NBA_SEASON_FROM).all()).results || [];
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(season, c) });
   return true;
 }
 // The NHL's: skaters and goalies from their own tables, under the full names the box scores
@@ -22721,7 +22726,13 @@ async function nhlPropsFormTick(env, now = Date.now()) {
   const played = ppPropStarts(skaters, () => true), inGoal = ppPropStarts(goalies, (r) => (r.min || 0) >= NHL_PROP_GOALIE_START_MIN);
   for (const p of players) p.st = (p.goalie ? inGoal : played)(p.id, p.team);
   await ppPropAddLast(db, 'nhl', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(skaters, c, opps) });
+  // What each club allows, over the whole season, as the NBA's (2026-12-29).
+  const season = (await db.prepare('SELECT game_id, team, goals, ast, pts, sog, blocks, hits FROM nhl_box WHERE date >= ?').bind(NHL_SEASON_FROM).all()).results || [];
+  const seasonG = (await db.prepare('SELECT game_id, team, saves FROM nhl_goalie_box WHERE date >= ?').bind(NHL_SEASON_FROM).all()).results || [];
+  const sOpps = ppPropOpps(season, seasonG);
+  const allow = ppPropAllow(season, { cols: c.cols.filter((k) => k !== 'saves'), sums: c.sums }, sOpps);
+  const allowG = ppPropAllow(seasonG, { cols: ['saves'], sums: {} }, sOpps);
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: allow || allowG ? { ...(allow || {}), ...(allowG || {}) } : null });
   return true;
 }
 // The NFL's. A box score lists a player only in the tables he has a line in, so a stat he has none
