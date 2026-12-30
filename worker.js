@@ -22678,7 +22678,9 @@ async function nbaPropsFormTick(env, now = Date.now()) {
   // rows are only its 45 days). Only the columns the ranking needs.
   const season = (await db.prepare(`SELECT game_id, team, ${c.cols.join(', ')} FROM nba_box
     WHERE date >= ? AND season_type IN (2,3) AND dnp = 0`).bind(NBA_SEASON_FROM).all()).results || [];
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(season, c) });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(season, c),
+    // And over the form's 45 days beside it, "(5th fewest lately)" (2026-12-29, the owner's pick).
+    allowRecent: ppPropAllow(rows, c) });
   return true;
 }
 // The NHL's: skaters and goalies from their own tables, under the full names the box scores
@@ -22732,7 +22734,9 @@ async function nhlPropsFormTick(env, now = Date.now()) {
   const sOpps = ppPropOpps(season, seasonG);
   const allow = ppPropAllow(season, { cols: c.cols.filter((k) => k !== 'saves'), sums: c.sums }, sOpps);
   const allowG = ppPropAllow(seasonG, { cols: ['saves'], sums: {} }, sOpps);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: allow || allowG ? { ...(allow || {}), ...(allowG || {}) } : null });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: allow || allowG ? { ...(allow || {}), ...(allowG || {}) } : null,
+    allowRecent: (() => { const a = ppPropAllow(skaters, { cols: c.cols.filter((k) => k !== 'saves'), sums: c.sums }, opps), g = ppPropAllow(goalies, { cols: ['saves'], sums: {} }, opps);
+      return a || g ? { ...(a || {}), ...(g || {}) } : null; })() });
   return true;
 }
 // The NFL's. A box score lists a player only in the tables he has a line in, so a stat he has none
@@ -22773,7 +22777,8 @@ async function nflPropsFormTick(env, now = Date.now()) {
   }
   for (const p of players) { p.st = roles(p.id, p.team); if (passer.has(p.team) && passer.get(p.team).player_id === p.id) p.qb1 = true; }
   await ppPropAddLast(db, 'nfl', c, players, now);
-  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(rows, c) });
+  await saveFeedCache(db, key, { v: PP_PROP_FORM_V, builtAt: now, done: due.done, players, allow: ppPropAllow(rows, c),
+    allowRecent: ppPropAllow(rows.filter((r) => r.date >= ppPropFrom(now, `${NFL_HOT_YEAR}-08-01`)), c) });
   return true;
 }
 // What the card needs of a game the NFL capture just bought (pure): PrizePicks' and the sharp
@@ -22933,6 +22938,7 @@ async function ppPropsBoard(env, sport, now = Date.now()) {
     }
     const form = await loadFeedCache(db, PP_PROP_FORM + sport);
     if (form.present && form.data && form.data.allow) out.allow = form.data.allow;
+    if (form.present && form.data && form.data.allowRecent) out.allowRecent = form.data.allowRecent;
     const byTeam = new Map();
     for (const p of ((form.present && form.data && form.data.players) || [])) {
       if (!byTeam.has(p.team)) byTeam.set(p.team, []);

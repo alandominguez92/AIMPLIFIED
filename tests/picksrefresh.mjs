@@ -56,6 +56,7 @@ try {
       'rfAm', 'rfUnits', 'AM', 'rfLastNightHtml', 'rfCushion', 'PP_BREAK_EVEN', 'pct0', 'pickIsTeam', 'rfMeasure',
       // The Hot/Cold switch (2026-12-16, tests/nbacold.mjs): no cold list here, so Hot as it was.
       'COLD_TAG', 'coldPlayers', 'hotColdSw', 'coldLine', 'coldDay', 'coldAllows', 'coldRate', 'rfColdCardHtml', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'nbaHotOrd', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcOld', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+    + '\nconst allowLately = () => ""; // the recent rank (tests/topfoot.mjs has the real one)'
     + '\nreturn { rfHotRuns, rfHotWhen, rfHotHtml, propVals, rfLastNightHtml, rfMeasure, rfCushion, PP_BREAK_EVEN };');
 } catch (e) { console.log(`  FAIL  the refresh lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const state = { props: { nba: PROPS }, nbaHotPk: HOT, entrySize: 2 };

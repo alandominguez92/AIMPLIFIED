@@ -102,6 +102,7 @@ try {
     + ['nbaNick', 'NBA_CODE_NICK', 'NHL_CODE_NICK', 'nhlNick', 'nbNick', 'HOT_LEAGUE', 'NBA_HOT_MK', 'NBA_HOT_ALLOW', 'NBA_HOT_EARLY_THIN', 'NBA_HOT_EARLY_LAND', 'NBA_HOT_TOP',
       'SOC_HOT_REPLAYED', 'injOut', 'outLast', 'rfHead', 'hotColdSw', 'nbaHotOrd', 'hotAvg', 'nbHotMk', 'nbHotCardHtml', 'nbHotHtml', 'nbaHotRead', 'oppRowHtml', 'PP_BREAK_EVEN',
       'coldDay', 'rfNum', 'CLUB_FILES', 'CLUB_FILE_ALIAS', 'clubLogoPath', 'clubMarkHtml', 'hcWhy', 'hcAlso', 'hcAlsoHtml', 'hcOld', 'hcByCount', 'hcSortSw'].map(lift).join('\n')
+    + '\nconst allowLately = () => ""; // the recent rank (tests/topfoot.mjs has the real one)'
     + '\nreturn { nbHotHtml, setSp: (s) => { nbSp = s; } };');
 } catch (e) { console.log(`  FAIL  the tab's Hot section lifts out of app.js (${e.message})`); console.log('\n1 FAILED'); process.exit(1); }
 const RealDate = Date;

@@ -64,7 +64,7 @@ const src = ['const HC_MK=', 'const HC_ALLOW=', 'const HC_ALLOW_SP='].map((k) =>
   + grab('const HC_ALLOW_SP={', '};\n') + '};\n' + grab('function hcAllow(', '\n}\n') + '\n}\n' + grab('function hcMins(', '\n}\n') + '\n}\n'
   + grab('const n1=', '\n') + '\n' + grab('const hcNick=', '\n') + '\n' + grab('function propFootParts(', 'function l10HTML(');
 let F = null;
-try { F = new Function('mkl', 'ordn', src.replace(/^const HC_ALLOW_SP=\{\n?$/m, '') + '\nreturn propFoot;')((m) => ({ pass_td: 'Pass TDs', ast: 'AST', pts_ast: 'Pts+Ast' }[m] || m), (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')); }
+try { F = new Function('mkl', 'ordn', src.replace(/^const HC_ALLOW_SP=\{\n?$/m, '') + '\nconst hcLately = () => ""; // the recent rank (tests/topfoot.mjs)\nreturn propFoot;')((m) => ({ pass_td: 'Pass TDs', ast: 'AST', pts_ast: 'Pts+Ast' }[m] || m), (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th')); }
 catch (e) { ok(false, `the line lifts out of new.html (${e.message})`); }
 if (F) {
   ok(F({ sport: 'nba', m: 'pts_ast', mt: [23.5, 24], al: { pos: 11, of: 30 }, oppName: 'Golden State Warriors' }) === 'Minutes 23.5 \u2192 24 (up 0.5) \u00B7 Warriors allow the 11th most pts+ast', 'NBA: "Minutes 23.5 \u2192 24 (up 0.5) \u00B7 Warriors allow the 11th most pts+ast", as the Hot card');

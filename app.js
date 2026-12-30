@@ -7747,7 +7747,8 @@
   const coldDay = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
   function coldAllows(p, m, nick) {
     const most = m.pos <= m.of / 2, place = most ? m.pos : m.of - m.pos + 1;
-    return `${nick(p.oppName)} allow the ${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'} ${NBA_HOT_ALLOW[m.market] || String(NBA_HOT_MK[m.market] || m.market).toLowerCase()}`;
+    return `${nick(p.oppName)} allow the ${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'} ${NBA_HOT_ALLOW[m.market] || String(NBA_HOT_MK[m.market] || m.market).toLowerCase()}`
+      + allowLately('nba', m.market, null, p.oppName);
   }
   function coldRate(m, rates) {
     const r = (rates || {})[m.lead || 'none'];
@@ -10059,6 +10060,25 @@
   // games against the last five); the NFL has no minutes, so only the opponent. The rank is the props
   // read's (allow), over the whole season, as the Hot cards rank it (2026-12-29). A moneyline card has neither.
   const NB_ALLOW_MK = { pass_tds: 'pass_td', passing_tds: 'pass_td', points: 'pts', rebounds: 'reb', assists: 'ast', blocks: 'blk', steals: 'stl', shots_on_goal: 'sog', shots: 'sog' };
+  // " (5th fewest lately)": the club's rank over the props read's last 45 days, beside the season's
+  // (2026-12-29, the owner: "Lakers allow the 14th most threes (5th fewest lately)"). By its code, else
+  // its full name off the read's games, else its nickname. Nothing where the read hasn't loaded.
+  function allowLately(sp, mk, code, name) {
+    const d = state.props && state.props[sp];
+    const a = d && d.allowRecent && d.allowRecent[NB_ALLOW_MK[mk] || mk];
+    if (!a || !a.of || !a.t) return '';
+    let c = code || null;
+    if (!c && name) {
+      const gs = Array.isArray(d.games) ? d.games : Object.values(d.games || {});
+      const g = gs.find((x) => x && (x.home === name || x.away === name));
+      c = g ? (g.home === name ? g.homeAb : g.awayAb) : null;
+      if (!c) { const nick = String(name).split(' ').pop(), codes = propCodes(sp); c = Object.keys(codes).find((k) => codes[k] === nick || name.endsWith(` ${codes[k]}`)) || null; }
+    }
+    const pos = c ? a.t[c] : null;
+    if (!pos) return '';
+    const most = pos <= a.of / 2, place = most ? pos : a.of - pos + 1;
+    return ` (${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'} lately)`;
+  }
   function nbCardFootText(x, sp) {
     const s = (x && x.spec) || {};
     if (!s.market || !s.player || pickIsTeam(x) || /^(ml|moneyline|h2h)$/i.test(String(s.market))) return '';
@@ -10087,6 +10107,7 @@
       const lg = HOT_LEAGUE[sp];
       al = lg ? `${nick} ${lg.allow && lg.allow[mk] ? lg.allow[mk](w) : `allow the ${w} ${String(lg.mk[mk] || mk).toLowerCase().replace(/\btds\b/, 'TDs')}`}`
         : `${nick} allow the ${w} ${NBA_HOT_ALLOW[mk] || String(NBA_HOT_MK[mk] || mk).toLowerCase()}`;
+      al += allowLately(sp, mk, opp, null);
     }
     return [mt, al].filter(Boolean).join(' · ');
   }
@@ -10203,8 +10224,9 @@
     const opp = p.oppNick || nbNick(p.oppName);
     const w = `${place > 1 ? `${nbaHotOrd(place)} ` : ''}${most ? 'most' : 'fewest'}`;
     const lg = HOT_LEAGUE[nbSp] || null, soc = nbSp === 'soccer';
-    const allows = lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase().replace(/\btds\b/, 'TDs')}`}`
-      : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`;
+    const allows = (lg ? `${opp} ${lg.allow && lg.allow[m.market] ? lg.allow[m.market](w) : `allow the ${w} ${nbHotMk(m.market).toLowerCase().replace(/\btds\b/, 'TDs')}`}`
+      : `${opp} allow the ${w} ${NBA_HOT_ALLOW[m.market] || String(nbHotMk(m.market)).toLowerCase()}`)
+      + (soc ? '' : allowLately(nbSp, m.market, null, p.oppName));
     const { untested, r } = nbaHotRead(m);
     const tile = (k, v, title) => `<div class="nb-ht"${title ? ` title="${esc(title)}"` : ''}><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
     // The NBA's as Picks' (2026-12-17, the owner: "switch the NBA tab hot cards to match"): how many of

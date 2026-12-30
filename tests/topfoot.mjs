@@ -53,9 +53,9 @@ const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').replace(/\r\n/g, 
 let F = null;
 try {
   const parts = ['const NBA_CODE_NICK = {', 'const NHL_CODE_NICK = {', 'const NFL_CODE_NICK = {', 'const NBA_HOT_MK = {', 'const NBA_HOT_ALLOW = {',
-    'const nbaHotOrd = (n) => {', 'const HOT_LEAGUE = {', 'const NB_ALLOW_MK = {', 'function legMinutes(', 'function legOppCode(', 'function nbCardFootText('].map((s) => liftAt(app, s));
+    'const nbaHotOrd = (n) => {', 'const HOT_LEAGUE = {', 'const NB_ALLOW_MK = {', 'function legMinutes(', 'function legOppCode(', 'function allowLately(', 'function nbCardFootText('].map((s) => liftAt(app, s));
   const propCodes = 'const propCodes = (sport) => (sport === \'nhl\' ? NHL_CODE_NICK : sport === \'nfl\' ? NFL_CODE_NICK : NBA_CODE_NICK);';
-  F = new Function('state', 'pickIsTeam', 'SOC_HOT_REPLAYED', parts.join('\n') + '\n' + propCodes + '\nreturn { nbCardFootText };');
+  F = new Function('state', 'pickIsTeam', 'SOC_HOT_REPLAYED', parts.join('\n') + '\n' + propCodes + '\nreturn { nbCardFootText, allowLately };');
 } catch (e) { ok(false, `the card's line lifts out of app.js (${e.message})`); }
 if (F) {
   const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'props-allow-20261228.json'), 'utf8'));
@@ -63,7 +63,7 @@ if (F) {
   const legs = (J.ppPool || []).concat(J.legs || []);
   const state = { props: { nhl: P.nhl, nfl: P.nfl }, picks: J };
   const team = (x) => /_ml$/.test(String(x.kind || '')) || /^(ml|moneyline|h2h)$/i.test(String((x.spec && x.spec.market) || ''));
-  const { nbCardFootText } = F(state, team, new Set());
+  const { nbCardFootText, allowLately } = F(state, team, new Set());
   const leg = (who) => legs.find((l) => l.spec && l.spec.player === who && !team(l));
   const tk = leg('Matthew Tkachuk'), jj = leg('J.J. McCarthy'), ku = leg('Nikita Kucherov');
   const t1 = tk ? nbCardFootText(tk, 'nhl') : '';
@@ -79,7 +79,26 @@ if (F) {
   ok(ml && nbCardFootText(ml, 'nhl') === '' && nbCardFootText(ml, 'nfl') === '', 'a moneyline card has no line');
   const none = nbCardFootText({ spec: { sport: 'nhl', player: 'Nobody', market: 'ast', team: 'FLA', playerId: '1' }, sub: 'Predators @ Panthers' }, 'nhl');
   ok(none === 'Predators allow the 15th most assists', 'a player the read has no minutes for still gets the opponent');
+
+  // "(5th fewest lately)" beside the season's rank (2026-12-29, the owner's pick of the two). The fixture's ranks
+  // were the 45-day ones the read served on Dec 28, so they stand in as the recent table here.
+  console.log('-- the recent rank beside the season\'s --');
+  ok(!/lately/.test(t1), 'no "lately" while the read has no recent table');
+  state.props.nhl = { ...P.nhl, allowRecent: P.nhl.allow };
+  state.props.nfl = { ...P.nfl, allowRecent: P.nfl.allow };
+  const r1 = nbCardFootText(tk, 'nhl'), r2 = nbCardFootText(jj, 'nfl');
+  console.log(`     Tkachuk: ${r1}\n     McCarthy: ${r2}`);
+  ok(r1 === 'Ice time 17.4 → 17 (down 0.4) · Predators allow the 15th most assists (15th most lately)', 'a Top leg: the season\'s rank, then the recent one');
+  ok(r2 === 'Lions allow the 2nd most passing TDs (2nd most lately)', 'the NFL\'s too');
+  ok(allowLately('nhl', 'ast', null, 'Nashville Predators') === ' (15th most lately)', 'a Hot card finds the club by its full name');
+  ok(allowLately('nhl', 'ast', null, 'Carolina Hurricanes') === ' (fewest lately)', 'the last place reads "fewest", no ordinal');
+  ok(allowLately('nhl', 'fga', 'NSH', null) === '' && allowLately('nba', 'pts', 'LAL', null) === '', 'nothing for a stat or a sport the read has no recent rank for');
 }
+ok((app.match(/allowLately\(/g) || []).length >= 4, 'the Top legs line, the tabs\' Hot cards and Picks\' Hot and cold cards all add it');
+ok(/if\(pr&&pr\.allowRecent&&HOTX\.lists\)HOTX\.lists=null;/.test(html), '/new: the Hot cards, built once, are built again when a props read with the recent ranks arrives');
+ok(/hcLately\(k,m\.market,code,name\)/.test(html) && /hcAllow\(k,m,opp,mk,null,p\.oppName\)/.test(html) && /mk,x\.opp,x\.oppName\)/.test(html), '/new: the Hot cards and the prop legs add it too');
+const wsrc = fs.readFileSync(path.join(ROOT, 'worker.js'), 'utf8').replace(/\r\n/g, '\n');
+ok((wsrc.match(/allowRecent: /g) || []).length === 3 && /out\.allowRecent = form\.data\.allowRecent/.test(wsrc), 'the worker saves the 45-day ranks beside the season\'s, all three sports, and the board passes them on');
 ok(/\+ \(ft \? `<p class="nb-cmo">\$\{esc\(ft\)\}<\/p>` : ''\)/.test(app), 'the card prints it under its chips');
 
 // The Picks tab's own legs (2026-12-28, the owner: "that only shows on the hot and cold but not on the top").
