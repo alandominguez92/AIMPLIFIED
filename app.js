@@ -10082,7 +10082,6 @@
   function nbCardFootText(x, sp) {
     const s = (x && x.spec) || {};
     if (!s.market || !s.player || pickIsTeam(x) || /^(ml|moneyline|h2h)$/i.test(String(s.market))) return '';
-    const r1 = (v) => String(Math.round(v * 10) / 10);
     // Picks' own minutes can come without his usual (its NHL ones did before Dec 28): the props read's then.
     const d = state.props && state.props[sp];
     let mins = legMinutes(sp, s.playerId);
@@ -10090,14 +10089,21 @@
       const q = d.players.find((p) => String(p.id) === String(s.playerId));
       if (q && typeof q.min === 'number' && typeof q.mw === 'number') mins = { min: q.min, mw: q.mw };
     }
+    return footLine(sp, s.market, mins, legOppCode(x));
+  }
+  // The line itself, for a sport, a stat, his minutes ({ min, mw }) and tonight's opponent's code: the
+  // Top legs cards' and the Search props rows' (2026-12-29, the owner: "For the search bar when looking up
+  // a player, let's also add that").
+  function footLine(sp, market, mins, opp) {
+    const r1 = (v) => String(Math.round(v * 10) / 10);
+    const d = state.props && state.props[sp];
     let mt = '';
     if (mins && typeof mins.mw === 'number' && typeof mins.min === 'number') {
       const dd = Math.round((mins.min - mins.mw) * 10) / 10;
       mt = `${sp === 'nhl' ? 'Ice time' : 'Minutes'} ${r1(mins.mw)} → ${r1(mins.min)} (${dd ? `${dd > 0 ? 'up' : 'down'} ${r1(Math.abs(dd))}` : 'no change'})`;
     }
-    const mk = NB_ALLOW_MK[s.market] || s.market;
+    const mk = NB_ALLOW_MK[market] || market;
     const a = d && d.allow && d.allow[mk];
-    const opp = legOppCode(x);
     const pos = a && opp && a.t ? a.t[opp] : null;
     let al = '';
     if (pos && a.of) {
@@ -10519,6 +10525,8 @@
       + `<span class="rf-pick nb-pk"><span>${esc(pick)}</span>${dated}</span>`
       + `<span class="rf-m${mUp ? ' up' : ''}"><b>${esc(mBig)}</b><span>${v.p != null ? 'Chance' : edge != null ? 'Edge' : ''}</span></span>${chev}${star}</div>`
       + (r2 ? `<div class="rf-r2">${r2}</div>` : '')
+      // His minutes and what tonight's opponent allows in the stat, as the Top legs and Hot cards say it (2026-12-29).
+      + (out ? '' : (() => { const t = footLine(sport, s, sport !== 'nfl' && !p.goalie && typeof p.min === 'number' && typeof p.mw === 'number' ? { min: p.min, mw: p.mw } : null, tonight); return t ? `<p class="nb-cmo rf-cmo">${esc(t)}</p>` : ''; })())
       + (out ? `<div class="rf-chips">${rfChip('w', injuryTag({ ...p, sport }).text)}</div>` : nbPropChips(p, v, hits, last10.length, byStat))
       + chart + setter + '</li>';
   }

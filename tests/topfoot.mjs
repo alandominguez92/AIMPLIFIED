@@ -53,9 +53,9 @@ const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').replace(/\r\n/g, 
 let F = null;
 try {
   const parts = ['const NBA_CODE_NICK = {', 'const NHL_CODE_NICK = {', 'const NFL_CODE_NICK = {', 'const NBA_HOT_MK = {', 'const NBA_HOT_ALLOW = {',
-    'const nbaHotOrd = (n) => {', 'const HOT_LEAGUE = {', 'const NB_ALLOW_MK = {', 'function legMinutes(', 'function legOppCode(', 'function allowLately(', 'function nbCardFootText('].map((s) => liftAt(app, s));
+    'const nbaHotOrd = (n) => {', 'const HOT_LEAGUE = {', 'const NB_ALLOW_MK = {', 'function legMinutes(', 'function legOppCode(', 'function allowLately(', 'function footLine(', 'function nbCardFootText('].map((s) => liftAt(app, s));
   const propCodes = 'const propCodes = (sport) => (sport === \'nhl\' ? NHL_CODE_NICK : sport === \'nfl\' ? NFL_CODE_NICK : NBA_CODE_NICK);';
-  F = new Function('state', 'pickIsTeam', 'SOC_HOT_REPLAYED', parts.join('\n') + '\n' + propCodes + '\nreturn { nbCardFootText, allowLately };');
+  F = new Function('state', 'pickIsTeam', 'SOC_HOT_REPLAYED', parts.join('\n') + '\n' + propCodes + '\nreturn { nbCardFootText, allowLately, footLine };');
 } catch (e) { ok(false, `the card's line lifts out of app.js (${e.message})`); }
 if (F) {
   const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'props-allow-20261228.json'), 'utf8'));
@@ -63,7 +63,7 @@ if (F) {
   const legs = (J.ppPool || []).concat(J.legs || []);
   const state = { props: { nhl: P.nhl, nfl: P.nfl }, picks: J };
   const team = (x) => /_ml$/.test(String(x.kind || '')) || /^(ml|moneyline|h2h)$/i.test(String((x.spec && x.spec.market) || ''));
-  const { nbCardFootText, allowLately } = F(state, team, new Set());
+  const { nbCardFootText, allowLately, footLine } = F(state, team, new Set());
   const leg = (who) => legs.find((l) => l.spec && l.spec.player === who && !team(l));
   const tk = leg('Matthew Tkachuk'), jj = leg('J.J. McCarthy'), ku = leg('Nikita Kucherov');
   const t1 = tk ? nbCardFootText(tk, 'nhl') : '';
@@ -92,8 +92,15 @@ if (F) {
   ok(r2 === 'Lions allow the 2nd most passing TDs (2nd most lately)', 'the NFL\'s too');
   ok(allowLately('nhl', 'ast', null, 'Nashville Predators') === ' (15th most lately)', 'a Hot card finds the club by its full name');
   ok(allowLately('nhl', 'ast', null, 'Carolina Hurricanes') === ' (fewest lately)', 'the last place reads "fewest", no ordinal');
+  // Search props rows (2026-12-29, the owner: "For the search bar when looking up a player, let's also add that").
+  ok(footLine('nhl', 'ast', { min: 17, mw: 17.4 }, 'NSH') === r1.replace(/^.*?(Ice)/, '$1'), 'a Search props row says it as the Top legs card does');
+  ok(footLine('nfl', 'pass_td', null, 'DET') === 'Lions allow the 2nd most passing TDs (2nd most lately)', 'an NFL row: the opponent only');
   ok(allowLately('nhl', 'fga', 'NSH', null) === '' && allowLately('nba', 'pts', 'LAL', null) === '', 'nothing for a stat or a sport the read has no recent rank for');
 }
+const prow = liftAt(app, 'function nbPropRowHtml(');
+ok(/footLine\(sport, s, sport !== 'nfl' && !p\.goalie && typeof p\.min === 'number' && typeof p\.mw === 'number' \? \{ min: p\.min, mw: p\.mw \} : null, tonight\)/.test(prow), "the main page's Search props rows (NBA, NHL, NFL tabs) print the line, a goalie's minutes left out");
+const sprow = liftAt(html, 'function spRow('), spfoot = liftAt(html, 'function spFoot(');
+ok(/\$\{spFoot\(r\)\}/.test(sprow) && /propFoot\(x\)/.test(spfoot) && /al:pr\.allow&&pr\.allow\[r\.m\]/.test(spfoot) && /oppName:/.test(spfoot), "/new's Search props rows print it too, the recent rank with it");
 ok((app.match(/allowLately\(/g) || []).length >= 4, 'the Top legs line, the tabs\' Hot cards and Picks\' Hot and cold cards all add it');
 ok(/if\(pr&&pr\.allowRecent&&HOTX\.lists\)HOTX\.lists=null;/.test(html), '/new: the Hot cards, built once, are built again when a props read with the recent ranks arrives');
 ok(/hcLately\(k,m\.market,code,name\)/.test(html) && /hcAllow\(k,m,opp,mk,null,p\.oppName\)/.test(html) && /mk,x\.opp,x\.oppName\)/.test(html), '/new: the Hot cards and the prop legs add it too');

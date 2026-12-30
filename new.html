@@ -2835,7 +2835,16 @@ function spRow(r){
  return `<article class="spr${open?" open":""}">
 <div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small>${pjWarn(r.proj,ln,side)}</span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
 ${r.last.length?sqHTML(`Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b>`,r.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(r.og[i],r.k),"v "+(r.og[i]||"")]),"sm"):""}
-${open?spDetail(r,side,ln):""}</article>`;
+${spFoot(r)}${open?spDetail(r,side,ln):""}</article>`;
+}
+/* a Search props row's minutes and what tonight's opponent allows in the stat, as the Top legs and Hot cards say it
+   (2026-12-29, the owner: "For the search bar when looking up a player, let's also add that") */
+function spFoot(r){
+ const pr=PX[r.k]&&PX[r.k].pr,p=r.p;if(!pr||!p)return "";
+ const g=(pr.games||[])[p.g]||{};
+ const x={sport:r.k,m:r.m,opp:r.opp,oppName:(r.home?g.away:g.home)||"",mt:p.mw!=null&&p.min!=null&&(r.k==="nba"||r.k==="nhl")&&!p.goalie?[p.mw,p.min]:null,
+  al:pr.allow&&pr.allow[r.m]?{pos:pr.allow[r.m].t[r.opp]||null,of:pr.allow[r.m].of}:null};
+ const t=propFoot(x);return t?`<p class="hcf pft">${esc(t)}</p>`:"";
 }
 function spHTML(k){
  const X=k==="all"?{pr:SP_ALL.some(s=>PX[s]&&PX[s].pr)}:PX[k];if(!X||!X.pr)return "";spS();
