@@ -120,6 +120,9 @@ ok(/for \(const s of \['nhl', 'nfl'\]\)/.test(refresh) && /fetchJson\(`\/api\/\$
 ok(/Date\.now\(\) - at <= 300e3/.test(refresh), 'at most every five minutes');
 const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
 ok(/\.nb-cmo \{[^}]*overflow-wrap:anywhere/.test(css), 'the line wraps on a narrow phone');
+// Dec 30 page check: "Tomorrow 12:10 PM" was cut 6px on a Picks Hot card at 320 (Zuby Ejiofor, a wide corner).
+ok(/\.rf-hh > div:first-child \.rf-hw \{[^}]*white-space:normal/.test(css) && (fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').match(/rf-hw">\$\{esc\(rfHotWhen\(p\.commence\)\)\.replace\(\/ \(AM\|PM\)\$\/, '&nbsp;\$1'\)\}/g) || []).length === 2,
+  'the Hot and cold cards\' start time wraps after the day, the time itself kept whole');
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

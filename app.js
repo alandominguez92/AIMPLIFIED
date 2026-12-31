@@ -7643,7 +7643,7 @@
     const cells = (m.last10 || []).map((v, i) => `<b class="${(ln ? v != null && v > ln.l : Array.isArray(m.up) && m.up[i] === 1) ? 'h' : ''}">${esc(String(v))}</b>`).join('');
     const mins = p.minBefore != null && p.min5 != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
     const pct = (v) => `${Number(v).toFixed(1)}%`;
-    return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
+    return `<div class="rf-hc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence)).replace(/ (AM|PM)$/, '&nbsp;$1')}</span></div>`
       + `<div class="rf-hn"><b${ln && ln.d ? ' class="old"' : ''}>${ln ? `${ln.cleared} of ${seen}` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}`) : 'above his average'}</span>${also ? `<span class="rf-hdk">${hcAlsoHtml(also)}</span>` : ''}</div></div>`
       + `<span class="rf-why">${esc(hcWhy('above', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${(m.last10 || []).join(', ')}`)}">${cells}</div>${oppRowHtml(m.o10, 'nba')}`
@@ -7758,7 +7758,7 @@
     const m = p.markets[0], ln = coldLine(p, m), rates = (state.nbaCold || {}).rates, r = coldRate(m, rates);
     const home = !!p.isHome, mk = NBA_HOT_MK[m.market] || m.market, run = (state.nbaCold || {}).run || 5;
     const mins = p.minBefore != null ? `Minutes ${rfNum(p.minBefore)} → ${rfNum(p.min5)} · ` : '';
-    return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}${m.run >= run ? '' : ' · cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence))}</span></div>`
+    return `<div class="rf-hc cd-rc"><div class="rf-hh"><div><b>${esc(p.name)}</b><span>${esc(`${p.team || ''} · ${home ? 'v' : '@'} ${nbaNick(p.oppName)} · ${mk}${m.run >= run ? '' : ' · cold v the line'}`)}</span><span class="rf-hw">${esc(rfHotWhen(p.commence)).replace(/ (AM|PM)$/, '&nbsp;$1')}</span></div>`
       + `<div class="rf-hn"><b${ln && ln.d ? ' class="old"' : ''}>${ln ? `${ln.cleared} of 10` : `${m.run} in a row`}</b><span>${ln ? esc(`Over ${ln.l}`) : 'below his average'}</span>${hcOld(ln) ? `<span class="rf-hdk">${hcAlsoHtml(hcOld(ln))}</span>` : ''}</div></div>`
       + `<span class="rf-why">${esc(hcWhy('below', m, ln))}</span>`
       + `<div class="rf-hcells" role="img" aria-label="${esc(`His last 10, oldest first: ${m.last10.join(', ')}`)}">${m.last10.map((v) => `<b class="${ln && v > ln.l ? 'h' : ''}">${esc(String(v))}</b>`).join('')}</div>${oppRowHtml(m.o10, 'nba')}`

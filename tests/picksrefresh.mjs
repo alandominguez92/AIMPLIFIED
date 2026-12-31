@@ -140,13 +140,13 @@ ok(!/data-action="leg-add"/.test(H), 'a look, not a pick: no star');
 ok(/oppRowHtml\(m\.o10, 'nba'\)/.test(lift('rfHotRunCardHtml')), 'the clubs he played under his last ten');
 // The day he plays (2026-12-14, the owner's "add the day they are playing"): each card under his team line.
 const T = '(?:1[0-2]|[1-9]):[0-5]\\d\\s?[AP]M';
-const whens = [...H.matchAll(/<span class="rf-hw">([^<]*)<\/span>/g)].map((m) => m[1]);
+const whens = [...H.matchAll(/<span class="rf-hw">([^<]*)<\/span>/g)].map((m) => m[1].replace(/&nbsp;/g, ' ')); // the time kept whole (2026-12-30)
 ok(whens.length === 3 && whens.every((w, i) => w === AH.rfHotWhen(hot[i].p.commence) && new RegExp(`^Today ${T}$`).test(w)), `each card says when he plays: ${whens.join(' · ')}`);
 const g0 = hot[0].p.commence, d = (h) => new Date(Date.parse(g0) + h * 3600e3).toISOString();
 ok(new RegExp(`^Tomorrow ${T}$`).test(AH.rfHotWhen(d(24))) && new RegExp(`^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${T}$`).test(AH.rfHotWhen(d(48))) && !/^(Today|Tomorrow)/.test(AH.rfHotWhen(d(48))),
   `a later day by name: ${AH.rfHotWhen(d(24))} · ${AH.rfHotWhen(d(48))}`);
 ok(A.rfHotWhen('') === '' && A.rfHotWhen(null) === '', 'no start, nothing said');
-ok(/\.rf-hh > div:first-child \.rf-hw \{[^}]*color:var\(--text2\)[^}]*white-space:nowrap/.test(css), 'set apart from the team line, kept on one line');
+ok(/\.rf-hh > div:first-child \.rf-hw \{[^}]*color:var\(--text2\)[^}]*white-space:normal/.test(css) && /&nbsp;[AP]M<\/span>/.test(H), 'set apart from the team line; wraps after the day at 320, the time kept whole (2026-12-30)');
 ok(AH.rfHotRuns(HOT, Date.parse('2026-12-18T03:00:00Z')).length === 0, 'once the games have started, nobody');
 ok(AH.rfHotRuns({ ...HOT, ready: false }, NOWH).length === 0 && F({ props: {} }, esc, clockAt('2026-12-17T09:58:00Z'), nick, avatar).rfHotHtml() === '', 'and no section before the runs are in');
 ok(/const nbaHot = state\.sport === 'picks' && \(!state\.nbaHotPkAt \|\| Date\.now\(\) - state\.nbaHotPkAt > 300e3\) \? fetchJson\('\/api\/nba-pp'\)/.test(src) && /if \(pp && pp\.hot\) \{ state\.nbaHotPk = pp\.hot;/.test(src), 'Picks reads /api/nba-pp every five minutes, the NBA tab\'s read fills the same copy');
