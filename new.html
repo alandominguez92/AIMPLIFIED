@@ -2382,7 +2382,7 @@ async function liveSports(){
 }
 const PROPS_EP={nba:"/api/nba-props",nhl:"/api/nhl-props",nfl:"/api/nfl-props"};
 /* soccer's Search props (2027-01-02, the owner: "make it similar to the NBA's one"): its own feed, the live page's socProps */
-const SOC_EP="/api/soccer-props";
+const SOC_EP="/api/soccer-props?expected=1"; /* with each club's regulars before the lineups post, as the live Soccer tab asks */
 const HOT_EP={nba:"/api/nba-pp",nhl:"/api/hot-players?sport=nhl",nfl:"/api/hot-players?sport=nfl",soccer:"/api/hot-players?sport=soccer"};
 function loadExtras(k){
  if(!LIVE||PX[k]||!(PROPS_EP[k]||HOT_EP[k]))return;
@@ -2972,10 +2972,10 @@ const jHere=()=>{const v=JV();return v==="sport"?S.sport:v};
 const hasBoard=k=>{const B=SPD().boards[k];return !!(B&&(B.games||[]).length)};
 function hcHere(k){if(!LIVE||!hasBoard(k))return false;const Ls=hcLists();return !Ls||Ls.hot.some(x=>x.sport===k)||Ls.cold.some(x=>x.sport===k)}
 function propSport(){
- const ok=k=>k&&PROPS_EP[k]&&hasBoard(k);
+ const ok=k=>k&&(PROPS_EP[k]||k==="soccer")&&hasBoard(k);
  if(JV()==="sport"&&ok(S.sport))return S.sport;
  if(ok(S.lastProps))return S.lastProps;
- return ["nba","nhl","nfl"].find(ok)||null;
+ return SP_ALL.find(ok)||null;
 }
 function mlCount(k){
  const B=SPD().boards[k];if(!B||!(B.games||[]).length)return 0;
@@ -3006,8 +3006,8 @@ function jbarHTML(){
  else{n.hc=Ls?Ls.hot.length:null;tip.hc="Hot and cold players on Picks"}
  if(!n.hc)n.hc=null;
  const spAll=v==="picks"&&SP_ALL.some(hasBoard);
- if(spAll){const R=propRows("all");n.sp=R.length?new Set(R.map(r=>r.k+r.pid)).size:null;tip.sp="Search NBA, NHL and NFL props, here on Picks"}
- else if(p){if(k===p){const X=PX[p];n.sp=X&&X.pr&&propRows(p).length?new Set(propRows(p).map(r=>r.pid)).size:null}else tag.sp=SP3[p]||p.toUpperCase();tip.sp="Search "+(SP3[p]||p.toUpperCase())+" props"}
+ if(spAll){const R=propRows("all");n.sp=R.length?new Set(R.map(r=>r.k+r.pid)).size:null;tip.sp="Search NBA, NHL, NFL and soccer props, here on Picks"}
+ else if(p){if(k===p){const X=PX[p];n.sp=X&&(X.pr||X.sp)&&propRows(p).length?new Set(propRows(p).map(r=>r.pid)).size:null}else tag.sp=SP3[p]||p.toUpperCase();tip.sp="Search "+(SP3[p]||p.toUpperCase())+" props"}
  else tip.sp="No props on today's board";
  n.lv=liveCount()||null;tip.lv="Games in progress";
  return `<span class="jbl">Jump to</span>`+jumpOrder().map(id=>JUMPS.find(j=>j[0]===id)).filter(([id])=>id!=="lv"||liveCount()>0).map(([id,t])=>{const c=n[id],g=tag[id],off=id==="sp"&&!p&&!spAll;
@@ -3546,7 +3546,7 @@ function render(){if(!DATA)return;
  $("#looks").innerHTML=LOOKS.map(([k,n])=>`<button data-act="look" data-id="${k}" aria-pressed="${S.look===k}">${n}</button>`).join("");$("#ldesc").textContent=(LOOKS.find(x=>x[0]===S.look)||["","",""])[2];{const a=$("#accs");if(a)a.innerHTML=accsHTML()}{const ph=$("#phs");if(ph)ph.innerHTML=phsHTML()}document.documentElement.classList.toggle("simple",SIMPLE());if(!SIMPLEPH())jAway(false);{const sb=$("#slipbar");if(sb){const show=SIMPLEPH()&&S.slip.length>0&&v!=="slip";sb.hidden=!show;document.body.classList.toggle("hasslip",show);if(show)sb.innerHTML=slipbarHTML()}}
  $("#mDark").setAttribute("aria-pressed",S.theme==="dark");$("#mLight").setAttribute("aria-pressed",S.theme==="light");
  {const sk=v==="sport"?S.sport:v==="picks"?"picks":"",sb=$("#sbar");if(sb){const x=sb.scrollLeft;sb.innerHTML=sbarHTML(sk);sb.scrollLeft=x;if(S._sk!==sk){S._sk=sk;const a=sb.querySelector(".spt.on");if(a){const L=a.offsetLeft-sb.offsetLeft,R=L+a.offsetWidth;if(L<sb.scrollLeft+8)sb.scrollLeft=Math.max(0,L-16);else if(R>sb.scrollLeft+sb.clientWidth-40)sb.scrollLeft=R-sb.clientWidth+48}}sbarFade()}}
- {const jb=$("#jbar");if(jb){if(v==="sport"&&PROPS_EP[S.sport])S.lastProps=S.sport;const x=jb.scrollLeft;jb.innerHTML=jbarHTML();jb.scrollLeft=x}}
+ {const jb=$("#jbar");if(jb){if(v==="sport"&&(PROPS_EP[S.sport]||S.sport==="soccer"))S.lastProps=S.sport;const x=jb.scrollLeft;jb.innerHTML=jbarHTML();jb.scrollLeft=x}}
  $("#app").innerHTML=v==="sport"?boardHTML(S.sport):v==="players"?playersHTML(desk):v==="record"?recordHTML():v==="slip"?slipPage():DRAFTISH()?(desk?picksDraftDesk():picksDraftPhone()):desk?picksDesk():picksPhone();
  const g2=$(".games");if(g2)g2.scrollLeft=gx;const r2=$("#reel");if(r2)r2.scrollLeft=rx;KS.forEach(([q,x])=>{const e=$(q);if(e&&x)e.scrollLeft=x});
  document.querySelectorAll("#tabs a,#dock a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));

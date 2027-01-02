@@ -22,7 +22,8 @@ let fails = 0;
 const ok = (c, msg) => { if (c) console.log('ok  ', msg); else { fails++; console.log('FAIL', msg); } };
 
 // Wiring: the feed, the Picks search, the tab's section.
-ok(/const SOC_EP="\/api\/soccer-props"/.test(html), '/new reads /api/soccer-props');
+ok(/const SOC_EP="\/api\/soccer-props\?expected=1"/.test(html), '/new reads /api/soccer-props with the expected starters, so players show two days out, not only an hour before kickoff');
+ok(/if\(k==="soccer"\)\{const X=PX\.soccer/.test(html) && /const ok=k=>k&&\(PROPS_EP\[k\]\|\|k==="soccer"\)&&hasBoard\(k\);/.test(html), 'the Jump bar\'s Search props goes to soccer\'s on the Soccer tab');
 ok(/const SP_ALL=\["nba","nhl","nfl","soccer"\]/.test(html), 'the search on Picks covers soccer');
 ok(/if\(k==="soccer"\)\{const X=PX\.soccer;if\(!X\|\|!X\.sp\)return \[\];/.test(html), 'propRows builds the soccer rows from that feed');
 ok(/if\(r\.k==="soccer"\)return socDetail\(r,side,ln\);/.test(html) && /if\(r\.k==="soccer"\)return socFoot\(r\);/.test(html), 'the open row and the foot line have soccer versions');

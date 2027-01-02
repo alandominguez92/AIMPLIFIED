@@ -194,7 +194,7 @@ ok(/const SP_ALL=\["nba","nhl","nfl","soccer"\];/.test(html) && /function propRo
 ok(/function spAllHTML\(\)\{if\(!LIVE\)return "";SP_ALL\.forEach\(s=>\{if\(hasBoard\(s\)\)loadExtras\(s\)\}\);return spHTML\("all"\)\}/.test(html), 'Picks loads each sport with a board today and draws one search box');
 ok((html.match(/<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>(?:<\/section>)?\$\{spAllHTML\(\)\}|<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>\$\{spAllHTML\(\)\}<\/section>/g) || []).length === 2, 'on the phone and the desktop Picks, under the legs');
 ok(/if\(id==="sp"\)\{if\(v==="picks"\)return SP_ALL\.some\(hasBoard\)\?\{hash:"picks",sel:"#sp-all"/.test(html), 'the jump bar\'s Search props stays on Picks, at the box');
-ok(/tip\.sp="Search NBA, NHL and NFL props, here on Picks"/.test(html) && /off=id==="sp"&&!p&&!spAll/.test(html), 'and says so, with no sport tag');
+ok(/tip\.sp="Search NBA, NHL, NFL and soccer props, here on Picks"/.test(html) && /off=id==="sp"&&!p&&!spAll/.test(html), 'and says so, with no sport tag');
 ok(/mkl\(r\.m\)\+" "\+r\.k\);/.test(html), 'typing nba, nhl or nfl narrows the search to that sport');
 ok(/\(S\.view==="picks"&&SP_ALL\.includes\(k\)&&!\(document\.activeElement&&document\.activeElement\.id==="spq"\)\)\)render\(\)/.test(html), 'Picks fills in as each sport\'s props arrive, but not under a search being typed');
 
