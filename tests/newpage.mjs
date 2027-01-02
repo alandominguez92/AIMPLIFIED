@@ -190,13 +190,13 @@ ok(/view:"picks",mode:"list",/.test(html), 'today\'s legs open as a list');
 ok(/theme:"dark",rec:"pp",look:"broadcast"\}/.test(html) && /LOOKN=\{broadcast:"Classic"\}/.test(html) && /<html lang="en" data-mode="dark">/.test(html), 'it opens on Classic, dark');
 
 console.log('\n-- Search props on Picks, every sport in one search (the owner, 2026-12-25: option 1) --');
-ok(/const SP_ALL=\["nba","nhl","nfl"\];\nfunction propRows\(k\)\{\n if\(k==="all"\)return SP_ALL\.flatMap\(propRows\);/.test(html), 'the rows for "all" are the NBA, NHL and NFL rows together, each keeping its sport');
+ok(/const SP_ALL=\["nba","nhl","nfl","soccer"\];/.test(html) && /function propRows\(k\)\{\n if\(k==="all"\)return SP_ALL\.flatMap\(propRows\);/.test(html), 'the rows for "all" are the NBA, NHL, NFL and (since Jan 2) soccer rows together, each keeping its sport');
 ok(/function spAllHTML\(\)\{if\(!LIVE\)return "";SP_ALL\.forEach\(s=>\{if\(hasBoard\(s\)\)loadExtras\(s\)\}\);return spHTML\("all"\)\}/.test(html), 'Picks loads each sport with a board today and draws one search box');
 ok((html.match(/<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>(?:<\/section>)?\$\{spAllHTML\(\)\}|<p class="propsnote">\$\{esc\(DATA\.propsNote\)\}<\/p>\$\{spAllHTML\(\)\}<\/section>/g) || []).length === 2, 'on the phone and the desktop Picks, under the legs');
 ok(/if\(id==="sp"\)\{if\(v==="picks"\)return SP_ALL\.some\(hasBoard\)\?\{hash:"picks",sel:"#sp-all"/.test(html), 'the jump bar\'s Search props stays on Picks, at the box');
 ok(/tip\.sp="Search NBA, NHL and NFL props, here on Picks"/.test(html) && /off=id==="sp"&&!p&&!spAll/.test(html), 'and says so, with no sport tag');
 ok(/mkl\(r\.m\)\+" "\+r\.k\);/.test(html), 'typing nba, nhl or nfl narrows the search to that sport');
-ok(/\(S\.view==="picks"&&PROPS_EP\[k\]&&!\(document\.activeElement&&document\.activeElement\.id==="spq"\)\)\)render\(\)/.test(html), 'Picks fills in as each sport\'s props arrive, but not under a search being typed');
+ok(/\(S\.view==="picks"&&SP_ALL\.includes\(k\)&&!\(document\.activeElement&&document\.activeElement\.id==="spq"\)\)\)render\(\)/.test(html), 'Picks fills in as each sport\'s props arrive, but not under a search being typed');
 
 console.log('\n-- the other team\'s last five (the owner, 2026-12-26: "the opposing team\'s win-loss history", as the live page shows) --');
 {
@@ -223,7 +223,7 @@ console.log('\n-- player photos on Picks (the owner, 2026-12-26: "add the player
   ok(F && F.faceUrl('nhl', '8478416', 'TBL') === 'https://assets.nhle.com/mugs/nhl/20262027/TBL/8478416.png', 'NHL: the NHL\'s own photo, by season and club');
   ok(F && F.face('nba', '4869342', 'ATL', 'md').includes('<span class="pfb">[logo ATL xs]</span>'), 'the team\'s logo sits in the photo\'s corner');
   ok(F && F.face('soccer', '123', 'ARS', 'md') === '[logo ARS md]' && F.face('nba', '', 'ATL', 'md') === '[logo ATL md]', 'no photo: the team logo, as before');
-  ok(/aria-expanded="\$\{open\}">\$\{face\(r\.k,r\.pid,r\.team,"md"\)\}/.test(html), 'Search props rows show the photo');
+  ok(/aria-expanded="\$\{open\}">\$\{r\.k==="soccer"\?lgo\("soccer",r\.tid,"md",r\.team\):face\(r\.k,r\.pid,r\.team,"md"\)\}/.test(html), 'Search props rows show the photo (a soccer row its club crest: no soccer photos)');
   ok(/const legLogo=\(l,sz\)=>l\.prop&&l\.x&&l\.x\.pid\?face\(/.test(html) && /x:\{id:x\.legId,pid:P\?P\.id:null,/.test(html), 'Picks prop legs show the photo; moneylines keep the team logo');
   ok(/t\.classList\.contains\("pfi"\)\)\{const p=t\.parentNode;t\.remove\(\);if\(p\)p\.classList\.add\("pfx"\)/.test(html), 'a photo that fails to load falls back to the team logo');
 }

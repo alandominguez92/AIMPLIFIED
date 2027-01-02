@@ -2193,7 +2193,8 @@ function act(a,id){
  case "spsort":{spS();const [k,v]=id.split("|");S.spsort[k]=v;break}
  case "splim":spS();S.splim[id]=(S.splim[id]||(SIMPLE()?10:25))+(SIMPLE()?10:25);break;
  case "spside":{spS();const [key,sd]=id.split("|");S.spside[key]=sd;break}
- case "spl":{spS();const [key,d]=id.split("|"),r=spRowByKey(key);if(r){if(d==="reset")delete S.spl[key];else{const cur=S.spl[key]!=null?S.spl[key]:r.line;S.spl[key]=Math.max(0,Math.round((cur+ +d)*2)/2)}}break}
+ case "spl":{spS();const [key,d]=id.split("|"),r=spRowByKey(key);if(r){if(d==="reset")delete S.spl[key];else{const cur=S.spl[key]!=null?S.spl[key]:r.line;S.spl[key]=Math.max(r.k==="soccer"?0.5:0,Math.round((cur+ +d)*2)/2)}}break}
+ case "socsave":{const i=id.lastIndexOf("|");socLineSend(id.slice(0,i),+id.slice(i+1));break}
  case "spadd":{spS();const r=spRowByKey(id);if(r){const sd=S.spside[id]||spDefSide(r),ln=S.spl[id]!=null?S.spl[id]:r.line,lid="sp:"+id+":"+sd+":"+ln;if(!XL.some(l=>l.id===lid))XL.push(spLeg(r,sd,ln,lid));if(S.slip.includes(lid))removeLeg(lid);else addLeg(lid)}break}
  case "again":S.skipped=[];break;
  case "game":S.game=id;break;
@@ -2380,15 +2381,18 @@ async function liveSports(){
  render();
 }
 const PROPS_EP={nba:"/api/nba-props",nhl:"/api/nhl-props",nfl:"/api/nfl-props"};
+/* soccer's Search props (2027-01-02, the owner: "make it similar to the NBA's one"): its own feed, the live page's socProps */
+const SOC_EP="/api/soccer-props";
 const HOT_EP={nba:"/api/nba-pp",nhl:"/api/hot-players?sport=nhl",nfl:"/api/hot-players?sport=nfl",soccer:"/api/hot-players?sport=soccer"};
 function loadExtras(k){
  if(!LIVE||PX[k]||!(PROPS_EP[k]||HOT_EP[k]))return;
  PX[k]={st:"loading",legs:[],hot:[]};
- Promise.all([PROPS_EP[k]?fetchJ(PROPS_EP[k]):null,HOT_EP[k]?fetchJ(HOT_EP[k]):null]).then(([pr,ho])=>{
-  PX[k]={st:"ok",pr,legs:pr?topLegs(k,pr):[],at54:pr&&pr.record&&pr.record.at54||null,hot:ho?hotList(ho).map(h=>(h.sport=k,h.key=k+":"+h.key,h)):[],asOf:pr&&pr.at};
+ Promise.all([PROPS_EP[k]?fetchJ(PROPS_EP[k]):null,HOT_EP[k]?fetchJ(HOT_EP[k]):null,k==="soccer"?fetchJ(SOC_EP):null]).then(([pr,ho,sp])=>{
+  PX[k]={st:"ok",pr,sp,legs:pr?topLegs(k,pr):[],at54:pr&&pr.record&&pr.record.at54||null,hot:ho?hotList(ho).map(h=>(h.sport=k,h.key=k+":"+h.key,h)):[],asOf:pr&&pr.at};
   /* the Hot cards are built once; build them again so they get this read's "(5th fewest lately)" (2026-12-29) */
   if(pr&&pr.allowRecent&&HOTX.lists)HOTX.lists=null;
-  if((S.view==="sport"&&S.sport===k)||(S.view==="picks"&&PROPS_EP[k]&&!(document.activeElement&&document.activeElement.id==="spq")))render();
+  if(sp)socSavedLoad();
+  if((S.view==="sport"&&S.sport===k)||(S.view==="picks"&&SP_ALL.includes(k)&&!(document.activeElement&&document.activeElement.id==="spq")))render();
  });
 }
 function hotList(ho){
@@ -2451,12 +2455,96 @@ function hotRailHTML(list,o){
 <div class="hrow">${list.slice(0,12).map(hotChip).join("")}</div></section>`;
 }
 /* Search props: every player with a line */
-const SPQ_PH={all:"Find a player, team or stat (pts, shots, passing)",nba:"Find a player, team or stat (pts, ast, PRA)",nhl:"Find a player, team or stat (shots, saves)",nfl:"Find a player, team or stat (passing, catches)"};
+const SPQ_PH={all:"Find a player, team or stat (pts, shots, passing)",soccer:"Find a player, club or stat (shots, fouls, G+A)",nba:"Find a player, team or stat (pts, ast, PRA)",nhl:"Find a player, team or stat (shots, saves)",nfl:"Find a player, team or stat (passing, catches)"};
 const STATW={points:"pts",pts:"pts",rebounds:"reb",reb:"reb",assists:"ast",ast:"ast",threes:"threes","3s":"threes","3pm":"threes",blocks:"blk",blk:"blk",steals:"stl",stl:"stl",turnovers:"tov",pra:"pra",goals:"goals",shots:"sog",sog:"sog",saves:"saves",hits:"hits",passing:"pass_yds",yards:"pass_yds",tds:"pass_td",touchdowns:"pass_td",rushing:"rush_yds",catches:"rec",receptions:"rec",receiving:"rec_yds"};
+/* soccer's stat words: "shots" is the NHL's shots on goal and soccer's shots alike */
+const SOCW={shots:"shots",shot:"shots",sot:"sot",target:"sot",fouls:"fouls",foul:"fouls",drawn:"fouls_drawn",conceded:"conceded",ga:"goal_ast","g+a":"goal_ast"};
 function spS(){for(const k of ["spq","sps","spsort","splim","spo","spside","spl","spf","tls"])if(!S[k])S[k]={}}
-const SP_ALL=["nba","nhl","nfl"];
+const SP_ALL=["nba","nhl","nfl","soccer"];
+/* ---- soccer rows (2027-01-02): the live page's Search props for soccer, in the NBA rows' shape ----
+   Its six stats, every lineup posted or expected (the regulars, two days out), at the app's line until
+   PrizePicks' is saved; the chance is the worker's negative binomial at the projection, so any line has one. */
+const SOC_SP_STATS=["shots","sot","goal_ast","fouls","fouls_drawn","conceded"];
+Object.assign(MKS,{conceded:"Goals conceded",goal_ast:"Goals + assists"});
+const SOC_SX={saved:{},lines:{},saving:{},loaded:false};
+function nbCdf(k,mean,phi){
+ if(!(mean>0))return 1;if(k<0)return 0;
+ if(!(phi>1)){let t=Math.exp(-mean),s=t;for(let i=1;i<=k;i++){t*=mean/i;s+=t}return Math.min(1,s)}
+ const r=mean/(phi-1),q=mean/(r+mean);let t=Math.pow(r/(r+mean),r),s=t;
+ for(let i=1;i<=k;i++){t*=(r+i-1)/i*q;s+=t}return Math.min(1,s);
+}
+const socUnder=(ln,mean,phi)=>nbCdf(Math.ceil(ln)-1,mean,phi)*100,socOver=(ln,mean,phi)=>(1-nbCdf(Math.floor(ln),mean,phi))*100;
+const socKeyOf=(m,r)=>m.id+":"+r.id+":"+r.stat;
+function socRows(){
+ const X=PX.soccer,d=X&&X.sp;if(!d||!Array.isArray(d.matches))return [];
+ const cols=d.logCols||[],now=NOWT(),rows=[],days=[sxPT(now),sxPT(now+864e5),sxPT(now+2*864e5)];
+ for(const m of d.matches){
+  if(!(new Date(m.commence)>now)||!days.includes(sxPT(new Date(m.commence).getTime()))||!(m.lineup==="posted"||m.lineup==="expected"))continue;
+  for(const r of m.rows||[]){if(!SOC_SP_STATS.includes(r.stat)||typeof r.proj!=="number")continue;
+   const sk=socKeyOf(m,r),ln=SOC_SX.lines[sk]!=null?SOC_SX.lines[sk]:r.line,at=cols.indexOf(r.stat);
+   const log=((m.logs||{})[String(r.id)]||[]).filter(e=>Array.isArray(e)&&typeof e[3+at]==="number").slice(-10);
+   const u=socUnder(ln,r.proj,r.phi),o=socOver(ln,r.proj,r.phi),side=u>=o?"Under":"Over",home=r.team===m.home;
+   rows.push({key:"soccer:"+sk,sk,k:"soccer",pid:String(r.id),name:r.player,team:r.team,opp:r.opp,home,gid:m.id,commence:m.commence,m:r.stat,
+    line:ln,appLine:r.line,u,ch:Math.max(u,o),side,proj:r.proj,cush:side==="Under"?ln-r.proj:r.proj-ln,
+    last:log.map(e=>e[3+at]),og:log.map(e=>e[1]),ogid:log.map(e=>e[2]),ld:log.map(e=>e[0]),fairs:[],nb:[r.proj,r.phi],
+    tid:home?m.homeId:m.awayId,oid:home?m.awayId:m.homeId,oppName:home?m.awayName:m.homeName,
+    p:{soc:1,r,m},expected:r.expected||null,ctx:r.ctx,early:r.early,phi:r.phi});
+  }}
+ return rows;
+}
+/* what the soccer row says under its squares: expected starter, the opponent, subbed early (the live page's chips) */
+function socFoot(r){
+ const t=[];if(r.expected)t.push(`Expected starter, started ${r.expected} of 5`);
+ if(r.ctx!=null&&r.ctx<0.9)t.push(`${r.oppName||r.opp} allow ${Math.round((1-r.ctx)*100)}% less of it than the league`);
+ if(r.ctx!=null&&r.ctx>1.1)t.push(`${r.oppName||r.opp} allow ${Math.round((r.ctx-1)*100)}% more of it than the league`);
+ if(r.early!=null&&r.early>=25)t.push(`Off before 70' in ${r.early}% of starts`);
+ return t.length?`<p class="hcf pft">${esc(t.join(" \u00B7 "))}</p>`:"";
+}
+/* the open soccer row: side, the line (PrizePicks' number, saved and graded there), the chance by line, his last starts */
+function socDetail(r,side,ln){
+ const d=PX.soccer.sp,cols=(d.logCols||[]).filter(c=>SOC_SP_STATS.includes(c)),all=d.logCols||[],m=r.p.m,hit=v=>side==="Under"?v<ln:v>ln,l5=r.last.slice(-5);
+ const log=((m.logs||{})[r.pid]||[]).slice(-10).reverse(),seen=cols.filter(c=>log.some(e=>typeof e[3+all.indexOf(c)]==="number")).sort((a,b)=>(b===r.m)-(a===r.m));
+ const lines=[...new Set([Math.max(0.5,ln-1),ln,ln+1])],pu=x=>r0(side==="Under"?socUnder(x,r.proj,r.phi):socOver(x,r.proj,r.phi));
+ const saved=SOC_SX.saved[r.sk]===ln,saving=SOC_SX.saving[r.sk];
+ return `<div class="spd">
+<div class="spctl"><div class="tg sm" role="group" aria-label="Side"><button data-act="spside" data-id="${esc(r.key)}|Under" aria-pressed="${side==="Under"}">Under</button><button data-act="spside" data-id="${esc(r.key)}|Over" aria-pressed="${side==="Over"}">Over</button></div>
+<div class="spline" role="group" aria-label="PrizePicks' line"><button class="rbtn" data-act="spl" data-id="${esc(r.key)}|-0.5" aria-label="Lower the line">\u2212</button><b>${ln}</b><button class="rbtn" data-act="spl" data-id="${esc(r.key)}|0.5" aria-label="Raise the line">+</button>${ln!==r.line?`<button class="lnk" data-act="spl" data-id="${esc(r.key)}|reset">Back to ${r.line}</button>`:""}</div>
+<span class="socsv">${saving?`<span class="fine">Saving\u2026</span>`:saved?`<span class="okt" title="Saved as PrizePicks' line: graded at this number">PP line \u2713</span>`:`<button class="btn sm" data-act="socsave" data-id="${esc(r.key)}|${ln}">Save as PP line</button>`}</span></div>
+<div class="prs"><span>${side} last 5 <b>${l5.filter(hit).length}/${l5.length}</b></span><span>Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b></span><span>Proj <b>${f1(r.proj)}</b> · cushion ${f1(side==="Under"?ln-r.proj:r.proj-ln)}</span></div>
+<p class="fine">${side} chance by line: ${lines.map(x=>`${x} <b>${pu(x)}%</b>`).join(" · ")}. Set PrizePicks' number with \u2212 and +, then save it: it's graded at that number if he starts. ${r.appLine!==r.line?"":"Until then it's the app's line, the half point nearest his projection."}</p>
+${log.length?`<div class="scroll"><table class="glog"><thead><tr><th>Date</th><th>Opp</th>${seen.map(c=>`<th class="${c===r.m?"hl":""}">${esc(mkl(c))}</th>`).join("")}</tr></thead><tbody>${log.map(e=>`<tr><td>${esc(e[0]||"")}</td><td>${esc(e[1]||"")}</td>${seen.map(c=>{const v=e[3+all.indexOf(c)];return `<td class="${c===r.m?"hl":""}">${v==null?"\u2013":v}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="fine">No starts logged for him yet this season.</p>`}
+</div>`;
+}
+/* a line saved here is PrizePicks' number: private to this device's entries key, as the live page saves it (/api/soc-lines) */
+async function socLineSend(key,ln){
+ const r=spRowByKey(key);if(!r)return;
+ SOC_SX.lines[r.sk]=ln;SOC_SX.saving[r.sk]=true;if(PX.soccer)PX.soccer.rows=null;render();
+ try{
+  if(SX_TEST)throw new Error(SX_TEST_MSG);
+  const k=sxEntryKey();if(!k)throw new Error("This browser is blocking storage, so it cannot hold an entries key.");
+  const res=await fetch("/api/soc-lines",{method:"POST",cache:"no-store",headers:{"content-type":"application/json","x-entry-key":k},body:JSON.stringify({gameId:r.gid,playerId:r.pid,stat:r.m,line:ln,proj:r.proj})});
+  const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||"The log answered "+res.status+".");
+  SOC_SX.saved[r.sk]=j.line;
+ }catch(e){toast("Line not saved: "+e.message)}
+ SOC_SX.saving[r.sk]=false;render();
+}
+/* after a reload: the lines this device's key saved for matches not yet graded (only a device that already has a key asks) */
+async function socSavedLoad(){
+ if(SOC_SX.loaded||SX_TEST)return;SOC_SX.loaded=true;
+ let k=null;try{k=SX_LS&&SX_LS.getItem(SX_EKEY)}catch(e){}if(!k)return;
+ try{const r=await fetch("/api/soc-lines",{cache:"no-store",headers:{"x-entry-key":k}});if(!r.ok)return;const j=await r.json();
+  for(const x of j.lines||[]){const sk=x.game_id+":"+x.player_id+":"+x.market;SOC_SX.saved[sk]=x.line;if(SOC_SX.lines[sk]==null)SOC_SX.lines[sk]=x.line}
+  if(PX.soccer)PX.soccer.rows=null;render();
+ }catch(e){}
+}
+/* no lineup posted or expected yet: when the next ones come (the live page says the same) */
+function socWaitHTML(){
+ const d=PX.soccer&&PX.soccer.sp,now=NOWT(),nx=d&&(d.matches||[]).filter(m=>new Date(m.commence)>now).sort((a,b)=>new Date(a.commence)-new Date(b.commence))[0];
+ return `<section class="box sprops" id="sp-soccer"><div class="dh"><h3>Search props</h3><span>Waiting on lineups</span></div><p class="fine">Each starter's line, chance and last starts show here when the lineups post, about an hour before kickoff.${nx?` Next: ${esc(nx.away)} @ ${esc(nx.home)}, ${when(nx.commence)}, lineups about ${when(new Date(new Date(nx.commence).getTime()-3600e3).toISOString())}.`:""}</p></section>`;
+}
 function propRows(k){
  if(k==="all")return SP_ALL.flatMap(propRows);
+ if(k==="soccer"){const X=PX.soccer;if(!X||!X.sp)return [];return X.rows||(X.rows=socRows())}
  const X=PX[k];if(!X||!X.pr)return [];if(X.rows)return X.rows;
  const pr=X.pr,cols=pr.cols||[],sums=pr.sums||{},G=pr.games||[],rows=[];
  const val=(row,m)=>{if(!row)return null;if(sums[m])return sums[m].reduce((t,c)=>t+(+row[cols.indexOf(c)]||0),0);const i=cols.indexOf(m);return i<0?null:row[i]};
@@ -2470,8 +2558,9 @@ function propRows(k){
  return X.rows=rows;
 }
 const spRowByKey=key=>propRows(key.split(":")[0]).find(r=>r.key===key)||null;
-function chanceAt(r,ln,side){let u=null;if(ln===r.line&&r.u!=null)u=r.u;else{const f=(r.fairs||[]).find(x=>+x[0]===ln);if(f)u=+f[1]}return u==null?null:side==="Under"?u:100-u}
+function chanceAt(r,ln,side){if(r.nb)return side==="Under"?socUnder(ln,r.nb[0],r.nb[1]):socOver(ln,r.nb[0],r.nb[1]);let u=null;if(ln===r.line&&r.u!=null)u=r.u;else{const f=(r.fairs||[]).find(x=>+x[0]===ln);if(f)u=+f[1]}return u==null?null:side==="Under"?u:100-u}
 function spDetail(r,side,ln){
+ if(r.k==="soccer")return socDetail(r,side,ln);
  const pr=PX[r.k].pr,cols=pr.cols||[],sm=(pr.sums||{})[r.m],p=r.p,hit=v=>side==="Under"?v<ln:v>ln,l5=r.last.slice(-5);
  const rows=(p.log||[]).map((row,i)=>({row,o:(p.og||[])[i]})).slice(-10).reverse(),isC=c=>c===r.m||(sm||[]).includes(c),cell=(row,c)=>row[cols.indexOf(c)];
  return `<div class="spd">
@@ -2486,7 +2575,8 @@ function spAllHTML(){if(!LIVE)return "";SP_ALL.forEach(s=>{if(hasBoard(s))loadEx
 function spListHTML(k){const all=spFilter(k),lim=S.splim[k]||(SIMPLE()?10:25);return (all.length?all.slice(0,lim).map(spRow).join(""):`<p class="fine">No line matches that search.</p>`)+(all.length>lim?`<button class="btn sm pmore" data-act="splim" data-id="${k}">Show ${Math.min(SIMPLE()?10:25,all.length-lim)} more (${all.length-lim} left)</button>`:"")}
 function spLeg(r,side,ln,lid){const hit=v=>side==="Under"?v<ln:v>ln,l5=r.last.slice(-5),ch=chanceAt(r,ln,side);
  const x={id:lid,pid:r.pid,sport:r.k,name:r.name,team:r.team,opp:r.opp,home:r.home,gid:r.gid,commence:r.commence,m:r.m,side,line:ln,u:ch??(r.ch??50),proj:r.proj,last:r.last,og:r.og,u5:l5.filter(hit).length,n5:l5.length,u10:r.last.filter(hit).length,n10:r.last.length,min:r.p.mw||r.p.min||null};
- return {id:lid,prop:true,x,player:r.name,side,line:ln,m:r.m,sport:r.k,code:r.team,team:r.name+" "+(side==="Under"?"U":"O")+ln+" "+mkl(r.m),p:x.u,league:SNAME[r.k]||r.k.toUpperCase(),commence:r.commence,sub:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),game:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),kind:"prop",odds:null,firstP:x.u,hist:[],books:[],lineup:"Your own pick, not on the list"};
+ return {id:lid,prop:true,x,player:r.name,side,line:ln,m:r.m,sport:r.k,code:r.team,team:r.name+" "+(side==="Under"?"U":"O")+ln+" "+mkl(r.m),p:x.u,league:SNAME[r.k]||r.k.toUpperCase(),commence:r.commence,sub:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),game:r.team+" "+(r.home?"v":"@")+" "+(r.opp||""),kind:"prop",odds:null,firstP:x.u,hist:[],books:[],lineup:"Your own pick, not on the list",
+  ...(r.k==="soccer"?{spec:{sport:"soccer",date:sxPT(new Date(r.commence).getTime()),gamePk:r.gid,playerId:Number(r.pid),player:r.name,team:r.team||null,market:r.m,side,book:{line:null,price:null,under:null},pp:{line:ln,under:Math.round(chanceAt(r,ln,"Under")*10)/10}}}:{})};
 }
 
 /* round 3: Why opens in place; Hot and cold */
@@ -2822,8 +2912,8 @@ function spView(r,f){if(!f||f==="best")return r;const ch=r.u==null?null:f==="Und
 function spFilter(k){
  spS();const fold=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""),rows=propRows(k),q=fold((S.spq[k]||"").trim()),st=S.sps[k]||"best",gf=S.gf,sf=S.spf[k]||"best";
  let R=(gf&&rows.some(r=>r.gid===gf)?rows.filter(r=>r.gid===gf):rows).map(r=>spView(r,sf)),qm=null;const rest=[];
- for(const w of q.split(/\s+/).filter(Boolean)){if(!qm&&STATW[w])qm=STATW[w];else rest.push(w)}
- const mk=qm||(st!=="best"?st:null);if(mk)R=R.filter(r=>r.m===mk);
+ let qs=null;for(const w of q.split(/\s+/).filter(Boolean)){if(!qm&&!qs&&(STATW[w]||SOCW[w])){qm=STATW[w]||null;qs=SOCW[w]||null}else rest.push(w)}
+ const mk=qm||qs||(st!=="best"?st:null);if(mk)R=R.filter(r=>qm||qs?r.m===(r.k==="soccer"?qs:qm):r.m===mk);
  if(rest.length)R=R.filter(r=>{const t=fold(r.name+" "+r.team+" "+(r.opp||"")+" "+mkl(r.m)+" "+r.k);return rest.every(w=>t.includes(w))});
  if(!mk&&!rest.length){const by={};for(const r of R){const b=by[r.pid];if(!b||(r.ch??-1)>(b.ch??-1)||((r.ch??-1)===(b.ch??-1)&&(r.cush??-99)>(b.cush??-99)))by[r.pid]=r}R=Object.values(by)}
  const so=S.spsort[k]||"chance";
@@ -2833,13 +2923,14 @@ function spRow(r){
  const key=r.key,open=!!S.spo[key],side=S.spside[key]||r.side,ln=S.spl[key]!=null?S.spl[key]:r.line,hit=v=>side==="Under"?v<ln:v>ln;
  const ch=chanceAt(r,ln,side),lid="sp:"+key+":"+side+":"+ln,on=S.slip.includes(lid);
  return `<article class="spr${open?" open":""}">
-<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small>${pjWarn(r.proj,ln,side)}</span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
-${r.last.length?sqHTML(`Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b>`,r.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(r.og[i],r.k),"v "+(r.og[i]||"")]),"sm"):""}
+<div class="sph"><button class="spht" data-act="spo" data-id="${esc(key)}" aria-expanded="${open}">${r.k==="soccer"?lgo("soccer",r.tid,"md",r.team):face(r.k,r.pid,r.team,"md")}<span class="lt"><b>${esc(r.name)}</b><small>${esc(r.team)} · ${esc(mkl(r.m))} · ${r.home?"v":"@"} ${esc(r.opp||"")} · ${when(r.commence)}</small></span><span class="spl"><b class="${side==="Over"?"sov":"sun"}">${side==="Over"?"\u25B2":"\u25BC"} ${side} ${ln}</b><small>${r.k==="soccer"?(SOC_SX.saved[r.sk]===ln?"PP line \u2713":ln!==r.appLine&&ln===r.line?"your line":"proj "+f1(r.proj)):ln!==r.line?"PrizePicks "+r.line:r.proj!=null?"proj "+f1(r.proj):"PrizePicks"}</small>${pjWarn(r.proj,ln,side)}</span><span class="spp"><b class="cond${ch!=null&&ch>=54?" okt":""}">${ch!=null?r0(ch)+"%":"\u2013"}</b><small>${ch!=null?(SIMPLE()||r.k==="soccer"?"chance":"sharp"):"no price"}</small></span></button>${ch==null?`<button class="star" disabled aria-label="No sharp price at ${ln}">${PLUS_I}</button>`:`<button class="star${on?" on":""}" data-act="spadd" data-id="${esc(key)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(r.name)} ${side} ${ln} ${on?"from":"to"} slip">${on?CHECK_I:PLUS_I}</button>`}</div>
+${r.last.length?sqHTML(`Last ${r.last.length} <b>${r.last.filter(hit).length}/${r.last.length}</b>`,r.last.map((v,i)=>[hit(v)?"w":"l",v,oppMark(r.og[i],r.k,r.ogid&&r.ogid[i]),"v "+(r.og[i]||"")]),"sm"):""}
 ${spFoot(r)}${open?spDetail(r,side,ln):""}</article>`;
 }
 /* a Search props row's minutes and what tonight's opponent allows in the stat, as the Top legs and Hot cards say it
    (2026-12-29, the owner: "For the search bar when looking up a player, let's also add that") */
 function spFoot(r){
+ if(r.k==="soccer")return socFoot(r);
  const pr=PX[r.k]&&PX[r.k].pr,p=r.p;if(!pr||!p)return "";
  const g=(pr.games||[])[p.g]||{};
  const x={sport:r.k,m:r.m,opp:r.opp,oppName:(r.home?g.away:g.home)||"",mt:p.mw!=null&&p.min!=null&&(r.k==="nba"||r.k==="nhl")&&!p.goalie?[p.mw,p.min]:null,
@@ -2847,14 +2938,14 @@ function spFoot(r){
  const t=propFoot(x);return t?`<p class="hcf pft">${esc(t)}</p>`:"";
 }
 function spHTML(k){
- const X=k==="all"?{pr:SP_ALL.some(s=>PX[s]&&PX[s].pr)}:PX[k];if(!X||!X.pr)return "";spS();
- const rows=propRows(k);if(!rows.length)return "";
+ const X=k==="all"?{pr:SP_ALL.some(s=>PX[s]&&(PX[s].pr||PX[s].sp))}:PX[k];if(!X||!(X.pr||X.sp))return "";spS();
+ const rows=propRows(k);if(!rows.length)return k==="soccer"?socWaitHTML():"";
  const st=S.sps[k]||"best",so=S.spsort[k]||"chance",sf=S.spf[k]||"best",gf=S.gf&&rows.some(r=>r.gid===S.gf)?S.gf:null,cnt={},tot={},sides={Over:0,Under:0};
  const chOf=r=>r.u==null?null:sf==="Under"?r.u:sf==="Over"?100-r.u:r.ch;
  for(const r of rows){tot[r.m]=(tot[r.m]||0)+1;if(gf&&r.gid!==gf)continue;const c=chOf(r);if(c!=null&&c>=54)cnt[r.m]=(cnt[r.m]||0)+1;if(r.u!=null){if(r.u>=54)sides.Under++;if(100-r.u>=54)sides.Over++}}
  const stats=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);
  return `<section class="box sprops" id="sp-${k}"><div class="dh"><h3>Search props</h3><span>${new Set(rows.map(r=>r.pid)).size} players · ${rows.length} lines</span></div>
-<p class="fine">${k==="all"?"Every NBA, NHL and NFL player with a PrizePicks line, in one search: type a name, a team or a stat, or nba, nhl or nfl. Tap a player for his last 10 games and other lines.":SIMPLE()?"Every player with a PrizePicks line. Tap a player for his last 10 games and other lines.":"Every player with a PrizePicks line and his last 10 games. Pick a side to see its best lines, or tap a player for his game log and another line."}</p>
+<p class="fine">${k==="all"?"Every NBA, NHL, NFL and soccer player with a line, in one search: type a name, a team or a stat, or nba, nhl, nfl or soccer. Tap a player for his last 10 games and other lines.":k==="soccer"?"Every starter, posted or expected, at the app\u2019s line until you save PrizePicks\u2019: tap a player, set the number with \u2212 and +, and save it. A saved line is graded at that number if he starts.":SIMPLE()?"Every player with a PrizePicks line. Tap a player for his last 10 games and other lines.":"Every player with a PrizePicks line and his last 10 games. Pick a side to see its best lines, or tap a player for his game log and another line."}</p>
 ${SIMPLE()?'<div class="sprow">':""}<input id="spq" class="pxs" type="search" data-k="${k}" placeholder="${esc(SPQ_PH[k]||"Find a player")}" value="${esc(S.spq[k]||"")}" aria-label="Find a player" autocomplete="off">${SIMPLE()?fltBtn("sp",(st!=="best"?1:0)+(so!=="chance"?1:0))+"</div>":""}
 <div class="spsides" role="group" aria-label="Side">${[["best",'<span class="lf">Best side</span><span class="ls">Best</span>',""],["Over","Overs \u25B2",sides.Over],["Under","Unders \u25BC",sides.Under]].map(([v,t,n])=>`<button class="kfb sps-${v.toLowerCase()}${sf===v?" on":""}" data-act="spf" data-id="${k}|${v}" aria-pressed="${sf===v}">${t}${n!==""?`<b title="${n} at a sharp 54%+">${n}</b>`:""}</button>`).join("")}</div>
 <div class="spchips" role="group" aria-label="Stat"${SIMPLE()&&!S.flt.sp?" hidden":""}><button class="g${st==="best"?" on":""}" data-act="sps" data-id="${k}|best">Best line</button>${stats.map(m=>`<button class="g${st===m?" on":""}" data-act="sps" data-id="${k}|${m}">${esc(mkl(m))}${cnt[m]?`<span class="spn" title="${cnt[m]} at 54%+">${cnt[m]}</span>`:""}</button>`).join("")}</div>
@@ -4061,6 +4152,9 @@ sxBoot((HOT&&HOT.data)||{});
 .lqp .pjw{margin:0 0 0 6px;vertical-align:middle}
 .spl:has(.pjw){flex-wrap:wrap;row-gap:2px}
 .spl .pjw{margin-top:0}
+/* a narrow phone: "proj 1.0" drops under "Under 1.5" instead of running into it (2027-01-02, seen at 320 on soccer and NBA rows) */
+@media(max-width:560px){.spht .spl{flex-wrap:wrap;row-gap:0}}
+@media(max-width:360px){.spht .spl b{font-size:12.5px}}
 </style>
 <style id="nored">
 /* The site's colour rule (no red, green or brown), over every look: hot is the live page's pink,
