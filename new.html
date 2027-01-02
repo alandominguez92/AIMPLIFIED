@@ -2455,16 +2455,17 @@ function hotRailHTML(list,o){
 <div class="hrow">${list.slice(0,12).map(hotChip).join("")}</div></section>`;
 }
 /* Search props: every player with a line */
-const SPQ_PH={all:"Find a player, team or stat (pts, shots, passing)",soccer:"Find a player, club or stat (shots, fouls, G+A)",nba:"Find a player, team or stat (pts, ast, PRA)",nhl:"Find a player, team or stat (shots, saves)",nfl:"Find a player, team or stat (passing, catches)"};
+const SPQ_PH={all:"Find a player, team or stat (pts, shots, passing)",soccer:"Find a player, club or stat (shots, saves, G+A)",nba:"Find a player, team or stat (pts, ast, PRA)",nhl:"Find a player, team or stat (shots, saves)",nfl:"Find a player, team or stat (passing, catches)"};
 const STATW={points:"pts",pts:"pts",rebounds:"reb",reb:"reb",assists:"ast",ast:"ast",threes:"threes","3s":"threes","3pm":"threes",blocks:"blk",blk:"blk",steals:"stl",stl:"stl",turnovers:"tov",pra:"pra",goals:"goals",shots:"sog",sog:"sog",saves:"saves",hits:"hits",passing:"pass_yds",yards:"pass_yds",tds:"pass_td",touchdowns:"pass_td",rushing:"rush_yds",catches:"rec",receptions:"rec",receiving:"rec_yds"};
 /* soccer's stat words: "shots" is the NHL's shots on goal and soccer's shots alike */
-const SOCW={shots:"shots",shot:"shots",sot:"sot",target:"sot",fouls:"fouls",foul:"fouls",drawn:"fouls_drawn",conceded:"conceded",ga:"goal_ast","g+a":"goal_ast"};
+const SOCW={shots:"shots",shot:"shots",sot:"sot",target:"sot",fouls:"fouls",foul:"fouls",saves:"saves",save:"saves",goalie:"saves",keeper:"saves",goalkeeper:"saves",ga:"goal_ast","g+a":"goal_ast"};
 function spS(){for(const k of ["spq","sps","spsort","splim","spo","spside","spl","spf","tls"])if(!S[k])S[k]={}}
 const SP_ALL=["nba","nhl","nfl","soccer"];
 /* ---- soccer rows (2027-01-02): the live page's Search props for soccer, in the NBA rows' shape ----
    Its six stats, every lineup posted or expected (the regulars, two days out), at the app's line until
    PrizePicks' is saved; the chance is the worker's negative binomial at the projection, so any line has one. */
-const SOC_SP_STATS=["shots","sot","goal_ast","fouls","fouls_drawn","conceded"];
+/* fouls drawn and goals conceded out, goalie saves in (2027-01-02, the owner); passes and dribbles wait for a source */
+const SOC_SP_STATS=["shots","sot","goal_ast","fouls","saves"];
 Object.assign(MKS,{conceded:"Goals conceded",goal_ast:"Goals + assists"});
 const SOC_SX={saved:{},lines:{},saving:{},loaded:false};
 function nbCdf(k,mean,phi){
@@ -2495,8 +2496,9 @@ function socRows(){
 /* what the soccer row says under its squares: expected starter, the opponent, subbed early (the live page's chips) */
 function socFoot(r){
  const t=[];if(r.expected)t.push(`Expected starter, started ${r.expected} of 5`);
- if(r.ctx!=null&&r.ctx<0.9)t.push(`${r.oppName||r.opp} allow ${Math.round((1-r.ctx)*100)}% less of it than the league`);
- if(r.ctx!=null&&r.ctx>1.1)t.push(`${r.oppName||r.opp} allow ${Math.round((r.ctx-1)*100)}% more of it than the league`);
+ const who=r.oppName||r.opp,gkw=r.m==="saves";
+ if(r.ctx!=null&&r.ctx<0.9)t.push(gkw?`${who} give keepers ${Math.round((1-r.ctx)*100)}% fewer saves than the league`:`${who} allow ${Math.round((1-r.ctx)*100)}% less of it than the league`);
+ if(r.ctx!=null&&r.ctx>1.1)t.push(gkw?`${who} give keepers ${Math.round((r.ctx-1)*100)}% more saves than the league`:`${who} allow ${Math.round((r.ctx-1)*100)}% more of it than the league`);
  if(r.early!=null&&r.early>=25)t.push(`Off before 70' in ${r.early}% of starts`);
  return t.length?`<p class="hcf pft">${esc(t.join(" \u00B7 "))}</p>`:"";
 }

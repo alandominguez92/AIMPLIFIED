@@ -12956,7 +12956,9 @@
   // page brief's step 7, 2026-11-17): the record, today's legs, the props card, the moneylines over
   // the table, Hot players, with league buttons over the lot.
   const SOC_JUMPS = [['.nb-legs', 'Top legs', 'legs'], ['.nb-price', 'Prices', 'price'], ['.nb-hot', 'Hot players', 'hot'], ['.nb-search', 'Search props', 'props'], ['.nb-mls', 'Moneylines', 'ml']];
-  const SOC_SEARCH_STATS = ['shots', 'sot', 'goal_ast', 'fouls', 'fouls_drawn', 'conceded'];
+  // Fouls drawn and goals conceded out, goalie saves in (2027-01-02, the owner). Passes and dribbles wait for a
+  // source: ESPN stopped sending passes to the Worker about Oct 12, and its box score never had dribbles.
+  const SOC_SEARCH_STATS = ['shots', 'sot', 'goal_ast', 'fouls', 'saves'];
   const SOC_STAT_SHORT = { shots: 'Shots', sot: 'SOT', goal_ast: 'G+A', fouls: 'Fouls', fouls_drawn: 'Fouls drawn', conceded: 'Conceded', saves: 'Saves', passes: 'Passes', tackles: 'Tackles', clear: 'Clearances', crosses: 'Crosses', shot_ast: 'Shot ast' };
   const SOC_SEARCH_NAME = { goal_ast: 'Goals + assists', conceded: 'Goals conceded' };
   const scClock = '<svg class="sc-clock" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';

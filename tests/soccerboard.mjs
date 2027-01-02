@@ -101,7 +101,7 @@ ok(/lgBox\.innerHTML = ''; lgBox\.hidden = true;/.test(rg), 'the strip filters t
 const pr = lift('socPriceHtml');
 ok(["'Fixture', 'Home', 'Draw', 'Away', 'Closest to value', 'Fair', 'Value'"].every((h) => pr.includes(h)) && !/1X2 lead/.test(pr), 'the 3-way table: "Closest to value", not "1X2 lead"');
 ok(/fav === w \? ' fav' : ''/.test(pr) && /\.sc-c\.fav, \.sc-ct\.fav p \{ font-weight:800;/.test(css), 'the favourite\'s price in bold');
-ok(/'shots', 'sot', 'goal_ast', 'fouls', 'fouls_drawn', 'conceded'/.test(src), 'search in the board\'s six stats');
+ok(/const SOC_SEARCH_STATS = \['shots', 'sot', 'goal_ast', 'fouls', 'saves'\];/.test(src), 'search in shots, shots on target, goals + assists, fouls and goalie saves (fouls drawn and conceded out, Jan 2 2027)');
 ok(/Props open when lineups post/.test(lift('socSearchHtml')) && /No soccer leg on the board yet/.test(lift('socLegsHtml')), 'the waiting cards in the board\'s words');
 ok(/No side vs PrizePicks\\' line \(no soccer line history yet\)/.test(src) && /Next start above his average/.test(src), 'Hot players: the next start\'s chance, no side vs PrizePicks');
 const pd = { day: '2026-12-12', overBy: Date.parse('2026-12-13T04:00:00Z'), toStart: 0 };
